@@ -1,4 +1,4 @@
-import { Building2, ClipboardList, FileText, LayoutDashboard, LogOut, Settings, Tags, UserCog, Users } from 'lucide-react'
+import { BarChart3, Building2, ClipboardList, FileText, History, LayoutDashboard, LogOut, Settings, Tags, UserCog, Users } from 'lucide-react'
 import { NavLink, Outlet, useNavigate } from 'react-router'
 import { ROLE_LABELS } from '../api'
 import { useAuth } from '../auth'
@@ -6,6 +6,8 @@ import { useAuth } from '../auth'
 const NAV = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/requests', label: 'Job requests', techLabel: 'My jobs', icon: FileText },
+  { to: '/reports', label: 'Reports', icon: BarChart3, roles: ['ADMIN'] },
+  { to: '/activity', label: 'Activity log', icon: History, roles: ['ADMIN'] },
   { to: '/users', label: 'Users', icon: Users, roles: ['ADMIN'], group: 'Setup' },
   { to: '/departments', label: 'Departments', icon: Building2, roles: ['ADMIN'], group: 'Setup' },
   { to: '/categories', label: 'Categories', icon: Tags, roles: ['ADMIN'], group: 'Setup' },
@@ -31,7 +33,7 @@ export default function Layout() {
       <a href="#main" className="sr-only z-10 rounded-md bg-surface px-3 py-2 focus:not-sr-only focus:absolute focus:top-2 focus:left-2">
         Skip to content
       </a>
-      <aside className="sticky top-0 flex h-screen w-60 shrink-0 flex-col bg-nav text-nav-text">
+      <aside className="sticky top-0 flex h-screen w-60 shrink-0 flex-col bg-nav text-nav-text print:hidden">
         <div className="flex items-center gap-3 px-5 py-5">
           <span className="grid size-9 place-items-center rounded-md bg-brand text-white">
             <ClipboardList size={20} aria-hidden="true" />

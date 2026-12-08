@@ -45,3 +45,14 @@ export function fieldErrors(error) {
 }
 
 export default api
+
+/** Hours as "5.5 h", or days past two days ("3.2 d"). */
+export const formatHours = (h) => (h == null ? '—' : h >= 48 ? `${(h / 24).toFixed(1)} d` : `${h.toFixed(1)} h`)
+
+/** "2 days ago"-style age of a timestamp. */
+export function since(iso) {
+  const mins = Math.round((Date.now() - new Date(iso)) / 60000)
+  if (mins < 60) return `${Math.max(mins, 0)} min`
+  if (mins < 48 * 60) return `${Math.round(mins / 60)} h`
+  return `${Math.round(mins / 1440)} days`
+}

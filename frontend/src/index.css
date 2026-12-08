@@ -41,6 +41,11 @@
   --color-success: #166534;
   --color-success-soft: #DCFCE7;
 
+  /* Chart series (dataviz reference slots 1-2; validated: CVD and normal-vision separation pass).
+     Orange is under 3:1 on white, so every chart also has a table view. */
+  --color-series-1: #257de0;
+  --color-series-2: #f47230;
+
   /* Job request status badges: text / background, all >= 4.5:1. */
   --color-st-pending: #92400E;      --color-st-pending-bg: #FEF3C7;
   --color-st-approved: #1E40AF;     --color-st-approved-bg: #DBEAFE;

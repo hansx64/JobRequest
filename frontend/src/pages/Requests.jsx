@@ -4,6 +4,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router'
 import api, { PRIORITY_LABELS, STATUS_LABELS, formatDateTime } from '../api'
 import { useAuth } from '../auth'
 import PageHeader from '../components/PageHeader'
+import Priority from '../components/Priority'
 import Pagination from '../components/Pagination'
 import StatusBadge from '../components/StatusBadge'
 
@@ -133,9 +134,4 @@ export default function Requests() {
       </div>
     </>
   )
-}
-
-export function Priority({ value }) {
-  const urgent = value === 'URGENT' || value === 'HIGH'
-  return <span className={urgent ? 'font-semibold text-danger' : ''}>{PRIORITY_LABELS[value]}</span>
 }

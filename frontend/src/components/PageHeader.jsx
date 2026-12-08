@@ -5,7 +5,7 @@ export default function PageHeader({ title, description, children }) {
         <h1 className="text-xl font-semibold">{title}</h1>
         {description && <p className="mt-0.5 text-sm text-muted">{description}</p>}
       </div>
-      {children}
+      <div className="print:hidden">{children}</div>
     </header>
   )
 }

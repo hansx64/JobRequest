@@ -2,11 +2,13 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { AuthProvider, useAuth } from './auth'
 import Layout from './components/Layout'
 import Account from './pages/Account'
+import ActivityLog from './pages/ActivityLog'
 import Categories from './pages/Categories'
 import Dashboard from './pages/Dashboard'
 import Departments from './pages/Departments'
 import JobOrderPrint from './pages/JobOrderPrint'
 import Login from './pages/Login'
+import Reports from './pages/Reports'
 import RequestDetail from './pages/RequestDetail'
 import RequestForm from './pages/RequestForm'
 import Requests from './pages/Requests'
@@ -35,6 +37,8 @@ export default function App() {
             <Route path="requests/new" element={<RequireAuth roles={['FRONT_DESK']}><RequestForm /></RequireAuth>} />
             <Route path="requests/:id" element={<RequestDetail />} />
             <Route path="requests/:id/edit" element={<RequireAuth roles={['ADMIN', 'FRONT_DESK']}><RequestForm /></RequireAuth>} />
+            <Route path="reports" element={<RequireAuth roles={['ADMIN']}><Reports /></RequireAuth>} />
+            <Route path="activity" element={<RequireAuth roles={['ADMIN']}><ActivityLog /></RequireAuth>} />
             <Route path="users" element={<RequireAuth roles={['ADMIN']}><Users /></RequireAuth>} />
             <Route path="departments" element={<RequireAuth roles={['ADMIN']}><Departments /></RequireAuth>} />
             <Route path="categories" element={<RequireAuth roles={['ADMIN']}><Categories /></RequireAuth>} />

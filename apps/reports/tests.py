@@ -1,0 +1,117 @@
+import io
+from datetime import datetime, timedelta
+from types import SimpleNamespace as H
+from zoneinfo import ZoneInfo
+
+from django.test import SimpleTestCase
+from openpyxl import load_workbook
+
+from apps.job_requests.models import RequestStatusHistory, Status
+from apps.job_requests.test_workflow import RESULT, WorkflowBase
+
+from .metrics import timings
+
+S = Status
+T0 = datetime(2026, 3, 2, 8, 0, tzinfo=ZoneInfo('Asia/Manila'))
+
+
+def at(hours):
+    return T0 + timedelta(hours=hours)
+
+
+class TimingTests(SimpleTestCase):
+    def test_active_time_excludes_paused_periods_and_approval_wait(self):
+        history = [H(to_status=S.PENDING_APPROVAL, changed_at=at(0)), H(to_status=S.APPROVED, changed_at=at(5)),
+                   H(to_status=S.ASSIGNED, changed_at=at(6)), H(to_status=S.IN_PROGRESS, changed_at=at(7)),
+                   H(to_status=S.FOR_RECOMMENDATION, changed_at=at(10)), H(to_status=S.ASSIGNED, changed_at=at(58)),
+                   H(to_status=S.IN_PROGRESS, changed_at=at(59)), H(to_status=S.FOR_RECOMMENDATION, changed_at=at(60)),
+                   H(to_status=S.ASSIGNED, changed_at=at(70)), H(to_status=S.IN_PROGRESS, changed_at=at(71)),
+                   H(to_status=S.COMPLETED, changed_at=at(75))]
+        t = timings(history)
+        self.assertEqual(t['approval_wait'], timedelta(hours=5))
+        self.assertEqual(t['active'], timedelta(hours=75 - 5 - 48 - 10))
+
+    def test_unfinished_requests_have_no_times(self):
+        self.assertEqual(timings([H(to_status=S.PENDING_APPROVAL, changed_at=at(0))]),
+                         {'approval_wait': None, 'active': None})
+        t = timings([H(to_status=S.PENDING_APPROVAL, changed_at=at(0)), H(to_status=S.APPROVED, changed_at=at(2))])
+        self.assertEqual((t['approval_wait'], t['active']), (timedelta(hours=2), None))
+        self.assertEqual(timings([]), {'approval_wait': None, 'active': None})
+
+
+class DashboardTests(WorkflowBase):
+    def test_role_specific_queues(self):
+        self.client.force_login(self.admin)
+        r = self.client.get('/api/dashboard/').data
+        self.assertEqual(r['queues'][0]['status'], S.PENDING_APPROVAL)
+        self.assertEqual(r['queues'][0]['items'][0]['id'], self.job)
+        self.assertIsNotNone(r['queues'][0]['items'][0]['since'])
+        self.assertEqual(len(r['trend']), 6)
+        self.assertEqual(r['trend'][-1]['encoded'], 1)
+        self.to(S.ASSIGNED)
+        self.client.force_login(self.tech)
+        r = self.client.get('/api/dashboard/').data
+        self.assertEqual(r['counts'], {S.ASSIGNED: 1})
+        self.assertEqual(r['queues'][0]['items'][0]['id'], self.job)
+        self.assertNotIn('trend', r)
+        self.client.force_login(self.tech2)
+        self.assertEqual(self.client.get('/api/dashboard/').data['counts'], {})
+
+
+class ReportTests(WorkflowBase):
+    def complete(self):
+        self.to(S.IN_PROGRESS)
+        self.ok(self.desk, 'encode-result', {**RESULT, 'outcome': 'COMPLETED'})
+        # Pretend approval took 2h and the job 3h, so averages are checkable.
+        h = {x.to_status: x for x in RequestStatusHistory.objects.filter(job_request=self.job)}
+        base = h[S.PENDING_APPROVAL].changed_at
+        RequestStatusHistory.objects.filter(pk=h[S.APPROVED].pk).update(changed_at=base + timedelta(hours=2))
+        RequestStatusHistory.objects.filter(pk=h[S.COMPLETED].pk).update(changed_at=base + timedelta(hours=5))
+
+    def test_report_groups_and_averages(self):
+        self.complete()
+        self.create()  # still pending
+        self.client.force_login(self.admin)
+        r = self.client.get('/api/reports/?group_by=status').data
+        self.assertEqual(r['totals']['total'], 2)
+        self.assertEqual({row['label']: row['total'] for row in r['rows']}, {'Completed': 1, 'Pending approval': 1})
+        self.assertEqual(r['totals']['avg_approval_wait_hours'], 2.0)
+        self.assertEqual(r['totals']['avg_active_hours'], 3.0)
+        r = self.client.get('/api/reports/?group_by=personnel').data
+        self.assertEqual({row['label'] for row in r['rows']}, {'Tech', 'Not assigned'})
+        for group in ('department', 'category', 'priority', 'day', 'week', 'month'):
+            self.assertEqual(self.client.get(f'/api/reports/?group_by={group}').data['totals']['total'], 2, group)
+
+    def test_report_validation_and_permission(self):
+        self.client.force_login(self.admin)
+        self.assertEqual(self.client.get('/api/reports/?group_by=color').status_code, 400)
+        self.assertEqual(self.client.get('/api/reports/?date_from=2026-13-01').status_code, 400)
+        self.assertEqual(self.client.get('/api/reports/?date_from=2026-12-02&date_to=2026-12-01').status_code, 400)
+        self.assertEqual(self.client.get('/api/reports/?date_from=2000-01-01&date_to=2000-01-31').data['totals']['total'], 0)
+        self.client.force_login(self.desk)
+        self.assertEqual(self.client.get('/api/reports/').status_code, 403)
+
+    def test_excel_export(self):
+        self.complete()
+        self.client.force_login(self.admin)
+        r = self.client.get('/api/reports/export/?group_by=department')
+        self.assertIn('spreadsheetml', r['Content-Type'])
+        wb = load_workbook(io.BytesIO(r.content))
+        self.assertEqual(wb.sheetnames, ['Summary', 'Requests'])
+        self.assertEqual(wb['Summary']['A4'].value, 'Registrar')
+        self.assertEqual(wb['Requests']['G2'].value, 'Completed')
+        self.assertEqual(wb['Requests']['I2'].value, 3.0)
+
+
+class ActivityLogTests(WorkflowBase):
+    def test_admin_can_browse_and_filter(self):
+        self.to(S.APPROVED)
+        self.client.force_login(self.admin)
+        r = self.client.get('/api/activity/?action=STATUS_CHANGED').data
+        self.assertEqual(r['count'], 1)
+        tracking = r['results'][0]['details']['tracking_no']
+        self.assertGreaterEqual(self.client.get(f'/api/activity/?search={tracking}').data['count'], 2)
+        self.assertIn('REQUEST_CREATED', self.client.get('/api/activity/actions/').data)
+        self.assertEqual(self.client.get('/api/activity/?date_from=bad').status_code, 400)
+        self.client.force_login(self.desk)
+        self.assertEqual(self.client.get('/api/activity/').status_code, 403)

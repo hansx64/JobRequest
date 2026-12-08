@@ -44,6 +44,7 @@ INSTALLED_APPS = [
     'apps.accounts',
     'apps.audit',
     'apps.job_requests',
+    'apps.reports',
 ]
 
 MIDDLEWARE = [
