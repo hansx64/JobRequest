@@ -4,6 +4,7 @@ from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
 from rest_framework import mixins, status, viewsets
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from apps.audit.services import log_activity
@@ -24,6 +25,8 @@ class CsrfView(APIView):
 @method_decorator(csrf_protect, name='post')  # DRF skips CSRF for anonymous users; login still needs it
 class LoginView(APIView):
     permission_classes = [AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'login'  # per client IP; shortcut: per-process cache, so N app workers allow N x the rate
 
     def post(self, request):
         data = LoginSerializer(data=request.data)

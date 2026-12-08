@@ -1,3 +1,4 @@
+from django.core.cache import cache
 from rest_framework.test import APIClient, APITestCase
 
 from apps.audit.models import ActivityLog
@@ -13,6 +14,7 @@ def make_user(username, role, **kw):
 
 class AuthTests(APITestCase):
     def setUp(self):
+        cache.clear()  # login throttle counts live in the cache
         self.user = make_user('desk', Role.FRONT_DESK)
 
     def test_login_me_logout(self):
@@ -29,6 +31,11 @@ class AuthTests(APITestCase):
         r = self.client.post('/api/auth/login/', {'username': 'desk', 'password': 'nope'})
         self.assertEqual(r.status_code, 400)
         self.assertTrue(ActivityLog.objects.filter(action='LOGIN_FAILED', details__username='desk').exists())
+
+    def test_login_attempts_are_throttled(self):
+        for _ in range(10):
+            self.client.post('/api/auth/login/', {'username': 'desk', 'password': 'nope'})
+        self.assertEqual(self.client.post('/api/auth/login/', {'username': 'desk', 'password': PW}).status_code, 429)
 
     def test_inactive_user_cannot_login(self):
         self.user.is_active = False
