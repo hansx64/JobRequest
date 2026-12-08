@@ -10,12 +10,14 @@ from rest_framework.exceptions import APIException, PermissionDenied, Validation
 from apps.accounts.models import Role
 from apps.audit.services import field_changes, log_activity
 
-from .models import (OPEN_STATUSES, AssignmentPersonnel, Decision, JobRequest, JobResult, Outcome, RequestApproval,
-                     RequestAssignment, RequestStatusHistory, Status, TrackingCounter)
+from .models import (OPEN_STATUSES, AssignmentPersonnel, Decision, JobRequest, JobResult, Outcome, PrintLog,
+                     RequestApproval, RequestAssignment, RequestAttachment, RequestStatusHistory, Status,
+                     TrackingCounter)
 
 S = Status
 ADMIN, DESK = {Role.ADMIN}, {Role.FRONT_DESK}
 EDITORS = ADMIN | DESK
+ASSIGNED_ONCE = {S.ASSIGNED, S.IN_PROGRESS, S.FOR_RECOMMENDATION, S.COMPLETED, S.CLOSED_UNRESOLVED}  # has a cycle
 
 # action: (statuses it can start from, roles allowed). The design doc's T1-T10 table, plus non-status actions.
 RULES = {
@@ -29,6 +31,8 @@ RULES = {
     'cancel': (OPEN_STATUSES, ADMIN),                                  # T10
     'set_personnel': ({S.ASSIGNED, S.IN_PROGRESS}, DESK),              # no status change
     'edit': (OPEN_STATUSES, EDITORS),                                  # no status change
+    'print_job_order': (ASSIGNED_ONCE, EDITORS),                       # any time after assignment; logged
+    'upload_attachment': (ASSIGNED_ONCE, EDITORS),                     # e.g. scan of the returned form
 }
 
 
@@ -247,6 +251,29 @@ def set_personnel(request, job, personnel):
 
 
 def was_printed(cycle):
-    # shortcut: no print log yet (Phase 4 adds print_logs); until then treat a released form as printed.
-    return cycle.released_at is not None
+    return cycle.print_logs.filter(document=PrintLog.Document.JOB_ORDER).exists()
+
+
+# --- Printing and attachments (no status change, always logged) ------------------------------------------------
+
+@transaction.atomic
+def log_print(request, job):
+    """Record a job order print for the current cycle. Printing never changes the status."""
+    job = _lock(job, request.user, 'print_job_order')
+    cycle = _current_cycle(job)
+    reprint = was_printed(cycle)
+    PrintLog.objects.create(job_request=job, assignment=cycle, document=PrintLog.Document.JOB_ORDER,
+                            printed_by=request.user, printed_at=timezone.now())
+    log_activity(request, 'JOB_ORDER_REPRINTED' if reprint else 'JOB_ORDER_PRINTED', target=job,
+                 details={'tracking_no': job.tracking_no, 'cycle': cycle.cycle_no})
+
+
+@transaction.atomic
+def add_attachment(request, job, file, kind):
+    job = _lock(job, request.user, 'upload_attachment')
+    attachment = RequestAttachment.objects.create(job_request=job, assignment=_current_cycle(job), file=file,
+                                                  kind=kind, uploaded_by=request.user)
+    log_activity(request, 'ATTACHMENT_UPLOADED', target=job,
+                 details={'tracking_no': job.tracking_no, 'file': attachment.file.name, 'kind': kind})
+    return attachment
 

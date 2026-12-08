@@ -172,3 +172,49 @@ class JobResult(TimeStamped):
 
     class Meta:
         db_table = 'job_results'
+
+
+class PrintLog(TimeStamped):
+    class Document(models.TextChoices):
+        JOB_ORDER = 'JOB_ORDER', 'Job order'
+        RECEIPT = 'RECEIPT', 'Acknowledgment receipt'
+
+    job_request = models.ForeignKey(JobRequest, on_delete=models.PROTECT, related_name='print_logs')
+    assignment = models.ForeignKey(RequestAssignment, on_delete=models.PROTECT, null=True, blank=True,
+                                   related_name='print_logs')
+    document = models.CharField(max_length=10, choices=Document.choices)
+    printed_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name='+')
+    printed_at = models.DateTimeField()
+
+    class Meta:
+        db_table = 'print_logs'
+        ordering = ['printed_at', 'id']
+
+
+def attachment_path(instance, filename):
+    return f'attachments/{instance.job_request.tracking_no}/{filename}'
+
+
+class RequestAttachment(TimeStamped):
+    class Kind(models.TextChoices):
+        SCANNED_FORM = 'SCANNED_FORM', 'Scanned form'
+        OTHER = 'OTHER', 'Other'
+
+    job_request = models.ForeignKey(JobRequest, on_delete=models.PROTECT, related_name='attachments')
+    assignment = models.ForeignKey(RequestAssignment, on_delete=models.PROTECT, null=True, blank=True,
+                                   related_name='attachments')
+    file = models.FileField(upload_to=attachment_path)  # MEDIA_ROOT, served only through the API
+    kind = models.CharField(max_length=12, choices=Kind.choices, default=Kind.SCANNED_FORM)
+    uploaded_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name='+')
+
+    class Meta:
+        db_table = 'request_attachments'
+        ordering = ['created_at', 'id']
+
+
+class SystemSetting(TimeStamped):
+    key = models.CharField(max_length=50, unique=True)
+    value = models.TextField(blank=True)
+
+    class Meta:
+        db_table = 'system_settings'

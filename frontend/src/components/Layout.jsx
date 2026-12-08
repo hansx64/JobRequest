@@ -1,4 +1,4 @@
-import { Building2, ClipboardList, FileText, LayoutDashboard, LogOut, Tags, UserCog, Users } from 'lucide-react'
+import { Building2, ClipboardList, FileText, LayoutDashboard, LogOut, Settings, Tags, UserCog, Users } from 'lucide-react'
 import { NavLink, Outlet, useNavigate } from 'react-router'
 import { ROLE_LABELS } from '../api'
 import { useAuth } from '../auth'
@@ -9,6 +9,7 @@ const NAV = [
   { to: '/users', label: 'Users', icon: Users, roles: ['ADMIN'], group: 'Setup' },
   { to: '/departments', label: 'Departments', icon: Building2, roles: ['ADMIN'], group: 'Setup' },
   { to: '/categories', label: 'Categories', icon: Tags, roles: ['ADMIN'], group: 'Setup' },
+  { to: '/settings', label: 'Settings', icon: Settings, roles: ['ADMIN'], group: 'Setup' },
 ]
 
 const linkClass = ({ isActive }) =>

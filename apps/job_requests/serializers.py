@@ -3,8 +3,8 @@ from rest_framework import serializers
 
 from apps.accounts.models import Role, User
 
-from .models import (AssignmentPersonnel, Department, JobRequest, JobResult, RequestApproval, RequestAssignment,
-                     RequestCategory, RequestStatusHistory)
+from .models import (AssignmentPersonnel, Department, JobRequest, JobResult, PrintLog, RequestApproval,
+                     RequestAssignment, RequestAttachment, RequestCategory, RequestStatusHistory)
 from .services import available_actions
 
 
@@ -112,6 +112,40 @@ class ResultInput(serializers.ModelSerializer):
         return attrs
 
 
+class PrintLogSerializer(serializers.ModelSerializer):
+    printed_by_name = serializers.CharField(source='printed_by.full_name', read_only=True)
+    cycle_no = serializers.IntegerField(source='assignment.cycle_no', read_only=True, default=None)
+
+    class Meta:
+        model = PrintLog
+        fields = ['id', 'document', 'cycle_no', 'printed_by_name', 'printed_at']
+
+
+ALLOWED_UPLOADS = {'.pdf', '.jpg', '.jpeg', '.png'}
+MAX_UPLOAD_MB = 10
+
+
+class AttachmentSerializer(serializers.ModelSerializer):
+    name = serializers.SerializerMethodField()
+    uploaded_by_name = serializers.CharField(source='uploaded_by.full_name', read_only=True)
+    cycle_no = serializers.IntegerField(source='assignment.cycle_no', read_only=True, default=None)
+
+    class Meta:
+        model = RequestAttachment
+        fields = ['id', 'name', 'kind', 'cycle_no', 'uploaded_by_name', 'created_at', 'file']
+        extra_kwargs = {'file': {'write_only': True}}
+
+    def get_name(self, obj):
+        return obj.file.name.rsplit('/', 1)[-1]
+
+    def validate_file(self, f):
+        if '.' + f.name.rsplit('.', 1)[-1].lower() not in ALLOWED_UPLOADS:
+            raise serializers.ValidationError('Upload a PDF, JPG or PNG file.')
+        if f.size > MAX_UPLOAD_MB * 1024 * 1024:
+            raise serializers.ValidationError(f'The file is larger than {MAX_UPLOAD_MB} MB.')
+        return f
+
+
 class JobRequestListSerializer(serializers.ModelSerializer):
     department_name = serializers.CharField(source='department.name', read_only=True)
     category_name = serializers.CharField(source='category.name', read_only=True)
@@ -129,6 +163,8 @@ class JobRequestSerializer(serializers.ModelSerializer):
     history = HistorySerializer(many=True, read_only=True)
     approval = ApprovalSerializer(read_only=True, default=None)
     assignments = AssignmentSerializer(many=True, read_only=True)
+    print_logs = PrintLogSerializer(many=True, read_only=True)
+    attachments = AttachmentSerializer(many=True, read_only=True)
     actions = serializers.SerializerMethodField()
 
     class Meta:
@@ -137,7 +173,7 @@ class JobRequestSerializer(serializers.ModelSerializer):
                   'department', 'department_name', 'category', 'category_name', 'priority', 'description',
                   'equipment_type', 'equipment_brand_model', 'serial_no', 'property_no',
                   'created_by_name', 'created_at', 'updated_at', 'closed_at', 'history', 'approval', 'assignments',
-                  'actions']
+                  'print_logs', 'attachments', 'actions']
         read_only_fields = ['uuid', 'tracking_no', 'status', 'closed_at']
 
     def get_actions(self, job):

@@ -87,3 +87,8 @@
 
   .badge { @apply inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-semibold whitespace-nowrap; }
 }
+
+@media print {
+  @page { size: A4; margin: 12mm; }
+  .job-order { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

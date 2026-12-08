@@ -5,10 +5,12 @@ import Account from './pages/Account'
 import Categories from './pages/Categories'
 import Dashboard from './pages/Dashboard'
 import Departments from './pages/Departments'
+import JobOrderPrint from './pages/JobOrderPrint'
 import Login from './pages/Login'
 import RequestDetail from './pages/RequestDetail'
 import RequestForm from './pages/RequestForm'
 import Requests from './pages/Requests'
+import Settings from './pages/Settings'
 import Users from './pages/Users'
 
 // Guards only hide screens; the API enforces every permission.
@@ -26,6 +28,7 @@ export default function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/login" element={<Login />} />
+          <Route path="/requests/:id/print" element={<RequireAuth roles={['ADMIN', 'FRONT_DESK']}><JobOrderPrint /></RequireAuth>} />
           <Route element={<RequireAuth><Layout /></RequireAuth>}>
             <Route index element={<Dashboard />} />
             <Route path="requests" element={<Requests />} />
@@ -35,6 +38,7 @@ export default function App() {
             <Route path="users" element={<RequireAuth roles={['ADMIN']}><Users /></RequireAuth>} />
             <Route path="departments" element={<RequireAuth roles={['ADMIN']}><Departments /></RequireAuth>} />
             <Route path="categories" element={<RequireAuth roles={['ADMIN']}><Categories /></RequireAuth>} />
+            <Route path="settings" element={<RequireAuth roles={['ADMIN']}><Settings /></RequireAuth>} />
             <Route path="account" element={<Account />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

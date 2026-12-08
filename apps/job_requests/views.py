@@ -1,18 +1,25 @@
+import io
+import mimetypes
+
+import segno
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db.models import Q
+from django.http import FileResponse, HttpResponse
+from django.shortcuts import get_object_or_404
 from rest_framework import mixins, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
+from rest_framework.views import APIView
 
 from apps.accounts.models import Role
 from apps.accounts.permissions import roles_required
 from apps.audit.services import field_changes, log_activity
 
 from . import services
-from .models import Department, RequestCategory
+from .models import Department, RequestAttachment, RequestCategory, SystemSetting
 from . import serializers as sz
 from .serializers import CategorySerializer, DepartmentSerializer, JobRequestListSerializer, JobRequestSerializer
 
@@ -74,7 +81,9 @@ class JobRequestViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, mixins.R
         if self.action != 'list':
             return qs.select_related('approval__decided_by').prefetch_related(
                 'history__changed_by', 'assignments__assigned_by', 'assignments__released_by',
-                'assignments__personnel__personnel', 'assignments__result__encoded_by')
+                'assignments__personnel__personnel', 'assignments__result__encoded_by',
+                'print_logs__printed_by', 'print_logs__assignment', 'attachments__uploaded_by',
+                'attachments__assignment')
         try:
             return self._filter(qs, self.request.query_params)
         except (ValueError, DjangoValidationError):
@@ -156,3 +165,67 @@ class JobRequestViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, mixins.R
     def set_personnel(self, request, pk=None):
         reprint = services.set_personnel(request, self.get_object(), **self._input(sz.PersonnelInput))
         return self._respond(needs_reprint=reprint)
+
+    # --- Printing and attachments --------------------------------------------------------------------------------
+
+    @action(detail=True, methods=['get'])
+    def qr(self, request, pk=None):
+        """SVG QR code of the tracking number, for the printed job order."""
+        buf = io.BytesIO()
+        segno.make(self.get_object().tracking_no, error='m').save(buf, kind='svg', scale=4, border=0, xmldecl=False)
+        return HttpResponse(buf.getvalue(), content_type='image/svg+xml')
+
+    @action(detail=True, methods=['post'], url_path='print')
+    def print_job_order(self, request, pk=None):
+        services.log_print(request, self.get_object())
+        return self._respond()
+
+    @action(detail=True, methods=['post'])
+    def attachments(self, request, pk=None):
+        inp = sz.AttachmentSerializer(data=request.data)
+        inp.is_valid(raise_exception=True)
+        services.add_attachment(request, self.get_object(), inp.validated_data['file'],
+                                inp.validated_data.get('kind', RequestAttachment.Kind.SCANNED_FORM))
+        return self._respond()
+
+
+class AttachmentDownloadView(APIView):
+    """Files live outside the web root; anyone who can see the request can open its files."""
+
+    def get(self, request, pk):
+        visible = services.visible_requests(request.user)
+        attachment = get_object_or_404(RequestAttachment, pk=pk, job_request__in=visible)
+        name = attachment.file.name.rsplit('/', 1)[-1]
+        return FileResponse(attachment.file.open('rb'), filename=name,
+                            content_type=mimetypes.guess_type(name)[0] or 'application/octet-stream')
+
+
+SETTINGS = {  # key: default. Shown on printed forms.
+    'organization_name': '',
+    'office_name': 'ICT Office',
+    'office_address': '',
+}
+
+
+class SettingsView(APIView):
+    def get_permissions(self):
+        return [IsAuthenticated()] if self.request.method == 'GET' else [roles_required(Role.ADMIN)()]
+
+    def get(self, request):
+        saved = dict(SystemSetting.objects.filter(key__in=SETTINGS).values_list('key', 'value'))
+        return Response({k: saved.get(k, default) for k, default in SETTINGS.items()})
+
+    def patch(self, request):
+        unknown = set(request.data) - set(SETTINGS)
+        if unknown:
+            raise ValidationError({'detail': f'Unknown settings: {", ".join(sorted(unknown))}.'})
+        before = self.get(request).data
+        changes = {}
+        for key, value in request.data.items():
+            value = str(value).strip()[:500]
+            if value != before[key]:
+                SystemSetting.objects.update_or_create(key=key, defaults={'value': value})
+                changes[key] = [before[key], value]
+        if changes:
+            log_activity(request, 'SETTINGS_UPDATED', details=changes)
+        return self.get(request)

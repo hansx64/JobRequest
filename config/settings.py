@@ -147,3 +147,5 @@ REST_FRAMEWORK = {
 
 if 'test' in sys.argv:
     PASSWORD_HASHERS = ['django.contrib.auth.hashers.MD5PasswordHasher']  # tests only: real hashing is slow on purpose
+
+MEDIA_ROOT = BASE_DIR / 'media'  # uploaded scans; never served directly, only via /api/attachments/<id>/download/
