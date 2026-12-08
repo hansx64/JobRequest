@@ -7,7 +7,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
-from apps.audit.services import log_activity
+from apps.audit.services import field_changes, log_activity
 
 from .models import Role, User
 from .permissions import roles_required
@@ -76,9 +76,8 @@ class UserViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, mixins.Retriev
                      details={'username': user.username, 'role': user.role})
 
     def perform_update(self, serializer):
-        before = {f: getattr(serializer.instance, f) for f in serializer.validated_data if f != 'password'}
+        changes = field_changes(serializer.instance, serializer.validated_data, skip=('password',))
         user = serializer.save()
-        changes = {f: [old, getattr(user, f)] for f, old in before.items() if getattr(user, f) != old}
         if 'password' in serializer.validated_data:
             changes['password'] = 'reset'
         if changes:

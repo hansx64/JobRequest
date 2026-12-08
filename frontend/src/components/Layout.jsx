@@ -1,11 +1,14 @@
-import { ClipboardList, LayoutDashboard, LogOut, UserCog, Users } from 'lucide-react'
+import { Building2, ClipboardList, FileText, LayoutDashboard, LogOut, Tags, UserCog, Users } from 'lucide-react'
 import { NavLink, Outlet, useNavigate } from 'react-router'
 import { ROLE_LABELS } from '../api'
 import { useAuth } from '../auth'
 
 const NAV = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
-  { to: '/users', label: 'Users', icon: Users, roles: ['ADMIN'] },
+  { to: '/requests', label: 'Job requests', techLabel: 'My jobs', icon: FileText },
+  { to: '/users', label: 'Users', icon: Users, roles: ['ADMIN'], group: 'Setup' },
+  { to: '/departments', label: 'Departments', icon: Building2, roles: ['ADMIN'], group: 'Setup' },
+  { to: '/categories', label: 'Categories', icon: Tags, roles: ['ADMIN'], group: 'Setup' },
 ]
 
 const linkClass = ({ isActive }) =>
@@ -39,11 +42,16 @@ export default function Layout() {
         </div>
 
         <nav aria-label="Main" className="flex-1 space-y-1 px-3 py-2">
-          {NAV.filter((item) => !item.roles || item.roles.includes(user.role)).map(({ to, label, icon: Icon, end }) => (
-            <NavLink key={to} to={to} end={end} className={linkClass}>
-              <Icon size={18} aria-hidden="true" />
-              {label}
-            </NavLink>
+          {NAV.filter((item) => !item.roles || item.roles.includes(user.role)).map((item, i, items) => (
+            <div key={item.to}>
+              {item.group && item.group !== items[i - 1]?.group && (
+                <p className="px-3 pt-5 pb-1 text-xs font-semibold text-nav-muted">{item.group}</p>
+              )}
+              <NavLink to={item.to} end={item.end} className={linkClass}>
+                <item.icon size={18} aria-hidden="true" />
+                {user.role === 'IT_PERSONNEL' && item.techLabel ? item.techLabel : item.label}
+              </NavLink>
+            </div>
           ))}
         </nav>
 

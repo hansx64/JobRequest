@@ -2,8 +2,13 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { AuthProvider, useAuth } from './auth'
 import Layout from './components/Layout'
 import Account from './pages/Account'
+import Categories from './pages/Categories'
 import Dashboard from './pages/Dashboard'
+import Departments from './pages/Departments'
 import Login from './pages/Login'
+import RequestDetail from './pages/RequestDetail'
+import RequestForm from './pages/RequestForm'
+import Requests from './pages/Requests'
 import Users from './pages/Users'
 
 // Guards only hide screens; the API enforces every permission.
@@ -23,7 +28,13 @@ export default function App() {
           <Route path="/login" element={<Login />} />
           <Route element={<RequireAuth><Layout /></RequireAuth>}>
             <Route index element={<Dashboard />} />
+            <Route path="requests" element={<Requests />} />
+            <Route path="requests/new" element={<RequireAuth roles={['FRONT_DESK']}><RequestForm /></RequireAuth>} />
+            <Route path="requests/:id" element={<RequestDetail />} />
+            <Route path="requests/:id/edit" element={<RequireAuth roles={['ADMIN', 'FRONT_DESK']}><RequestForm /></RequireAuth>} />
             <Route path="users" element={<RequireAuth roles={['ADMIN']}><Users /></RequireAuth>} />
+            <Route path="departments" element={<RequireAuth roles={['ADMIN']}><Departments /></RequireAuth>} />
+            <Route path="categories" element={<RequireAuth roles={['ADMIN']}><Categories /></RequireAuth>} />
             <Route path="account" element={<Account />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

@@ -1,14 +1,13 @@
-import { LoaderCircle, Pencil, Plus, Search, X } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
-import api, { ROLE_LABELS, fieldErrors } from '../api'
+import { Pencil, Plus, Search } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import api, { ROLE_LABELS, fieldErrors, formatDateTime } from '../api'
 import { useAuth } from '../auth'
+import Dialog from '../components/Dialog'
 import Field from '../components/Field'
 import PageHeader from '../components/PageHeader'
+import SubmitButton from '../components/SubmitButton'
 
 const BLANK = { username: '', full_name: '', position: '', contact_no: '', role: 'FRONT_DESK', is_active: true, password: '' }
-
-const formatDate = (iso) =>
-  iso ? new Date(iso).toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short' }) : 'Never'
 
 export default function Users() {
   const { user: me, setUser } = useAuth()
@@ -95,7 +94,7 @@ export default function Users() {
                       ? <span className="badge bg-success-soft text-success">Active</span>
                       : <span className="badge bg-st-cancelled-bg text-st-cancelled">Inactive</span>}
                   </td>
-                  <td className="whitespace-nowrap text-muted">{formatDate(u.last_login)}</td>
+                  <td className="whitespace-nowrap text-muted">{u.last_login ? formatDateTime(u.last_login) : 'Never'}</td>
                   <td className="text-right">
                     <button type="button" className="btn btn-ghost h-8 px-2.5" onClick={() => setEditing(u)}
                       aria-label={`Edit ${u.full_name}`}>
@@ -118,17 +117,13 @@ function UserDialog({ user, onClose, onSaved }) {
   const { user: me } = useAuth()
   const isNew = !user.id
   const isSelf = user.id === me.id
-  const ref = useRef(null)
   const [form, setForm] = useState(isNew ? BLANK : { ...BLANK, ...user, password: '' })
   const [errors, setErrors] = useState({})
   const [busy, setBusy] = useState(false)
 
-  useEffect(() => ref.current.showModal(), [])
-
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
 
-  const submit = async (e) => {
-    e.preventDefault()
+  const submit = async () => {
     setBusy(true)
     setErrors({})
     const { password, ...rest } = form
@@ -148,59 +143,33 @@ function UserDialog({ user, onClose, onSaved }) {
   )
 
   return (
-    <dialog ref={ref} onClose={onClose} aria-labelledby="user-dialog-title"
-      className="m-auto w-full max-w-xl rounded-lg bg-surface p-0 text-ink shadow-xl backdrop:bg-nav/50">
-      <form onSubmit={submit} noValidate>
-        <div className="flex items-center justify-between border-b border-line px-6 py-4">
-          <h2 id="user-dialog-title" className="text-lg font-semibold">{isNew ? 'Add user' : `Edit ${user.full_name}`}</h2>
-          <button type="button" onClick={onClose} className="btn btn-ghost size-8 px-0 text-muted" aria-label="Close">
-            <X size={18} aria-hidden="true" />
-          </button>
-        </div>
-
-        <div className="grid grid-cols-2 gap-4 px-6 py-5">
-          {errors.detail && <p role="alert" className="field-error col-span-2">{errors.detail}</p>}
-          {field('full_name', 'Full name', { required: true, autoFocus: true })}
-          {field('username', 'Username', { required: true, autoComplete: 'off' })}
-          {field('position', 'Position')}
-          {field('contact_no', 'Contact no.', { inputMode: 'tel' })}
-
-          <div>
-            <label htmlFor="u-role" className="label">Role</label>
-            <select id="u-role" className="input" value={form.role} onChange={set('role')} disabled={isSelf}
-              aria-invalid={!!errors.role} aria-describedby="u-role-help">
-              {Object.entries(ROLE_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-            </select>
-            <p id="u-role-help" className={errors.role ? 'field-error' : 'hint'}>
-              {errors.role || (isSelf ? 'You can’t change your own role.' : 'Decides what this person can see and do.')}
+    <Dialog title={isNew ? 'Add user' : `Edit ${user.full_name}`} onClose={onClose} onSubmit={submit}
+      footer={<SubmitButton busy={busy}>{isNew ? 'Add user' : 'Save changes'}</SubmitButton>}>
+      <div className="grid grid-cols-2 gap-4">
+        {errors.detail && <p role="alert" className="field-error col-span-2">{errors.detail}</p>}
+        {field('full_name', 'Full name', { required: true, autoFocus: true })}
+        {field('username', 'Username', { required: true, autoComplete: 'off' })}
+        {field('position', 'Position')}
+        {field('contact_no', 'Contact no.', { inputMode: 'tel' })}
+        <Field as="select" id="u-role" label="Role" value={form.role} onChange={set('role')} disabled={isSelf}
+          error={errors.role} hint={isSelf ? 'You can’t change your own role.' : 'Decides what this person can see and do.'}>
+          {Object.entries(ROLE_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+        </Field>
+        {field('password', isNew ? 'Password' : 'New password', { type: 'password', autoComplete: 'new-password', required: isNew },
+          isNew ? 'At least 8 characters. Give it to the user in person.' : 'Leave blank to keep the current password.')}
+        {!isNew && (
+          <div className="col-span-2">
+            <label className="flex items-center gap-2 text-sm font-medium">
+              <input type="checkbox" className="size-4 accent-brand" checked={form.is_active} onChange={set('is_active')}
+                disabled={isSelf} aria-describedby="u-active-help" />
+              Active account
+            </label>
+            <p id="u-active-help" className={errors.is_active ? 'field-error' : 'hint'}>
+              {errors.is_active || (isSelf ? 'You can’t deactivate your own account.' : 'Inactive users can’t sign in. Their records stay.')}
             </p>
           </div>
-
-          {field('password', isNew ? 'Password' : 'New password', { type: 'password', autoComplete: 'new-password', required: isNew },
-            isNew ? 'At least 8 characters. Give it to the user in person.' : 'Leave blank to keep the current password.')}
-
-          {!isNew && (
-            <div className="col-span-2">
-              <label className="flex items-center gap-2 text-sm font-medium">
-                <input type="checkbox" className="size-4 accent-brand" checked={form.is_active} onChange={set('is_active')}
-                  disabled={isSelf} aria-describedby="u-active-help" />
-                Active account
-              </label>
-              <p id="u-active-help" className={errors.is_active ? 'field-error' : 'hint'}>
-                {errors.is_active || (isSelf ? 'You can’t deactivate your own account.' : 'Inactive users can’t sign in. Their records stay.')}
-              </p>
-            </div>
-          )}
-        </div>
-
-        <div className="flex justify-end gap-3 border-t border-line px-6 py-4">
-          <button type="button" className="btn btn-secondary" onClick={onClose}>Cancel</button>
-          <button type="submit" className="btn btn-primary" disabled={busy}>
-            {busy && <LoaderCircle size={16} className="animate-spin" aria-hidden="true" />}
-            {isNew ? 'Add user' : 'Save changes'}
-          </button>
-        </div>
-      </form>
-    </dialog>
+        )}
+      </div>
+    </Dialog>
   )
 }

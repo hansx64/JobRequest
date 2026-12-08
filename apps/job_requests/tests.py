@@ -1,0 +1,142 @@
+from datetime import date
+from unittest import mock
+
+from rest_framework.test import APITestCase
+
+from apps.accounts.models import Role, User
+from apps.audit.models import ActivityLog
+
+from .models import Department, JobRequest, RequestCategory, Status, TrackingCounter
+
+PW = 'Str0ng-pass-123'
+
+
+def make_user(username, role):
+    return User.objects.create_user(username=username, password=PW, full_name=username.title(), role=role)
+
+
+class Base(APITestCase):
+    def setUp(self):
+        self.admin = make_user('admin', Role.ADMIN)
+        self.desk = make_user('desk', Role.FRONT_DESK)
+        self.tech = make_user('tech', Role.IT_PERSONNEL)
+        self.dept = Department.objects.create(name='Registrar', code='REG')
+        self.cat = RequestCategory.objects.get(name='Hardware repair')  # seeded by migration
+
+    def payload(self, **kw):
+        return {'client_name': 'Juan Dela Cruz', 'client_position': 'Clerk', 'department': self.dept.pk,
+                'category': self.cat.pk, 'priority': 'HIGH', 'description': 'Printer jams', **kw}
+
+    def create(self, **kw):
+        self.client.force_login(self.desk)
+        r = self.client.post('/api/requests/', self.payload(**kw))
+        self.assertEqual(r.status_code, 201, r.data)
+        return r.data
+
+
+class TrackingNumberTests(Base):
+    def test_back_to_back_requests_get_unique_sequential_numbers(self):
+        numbers = [self.create()['tracking_no'] for _ in range(15)]
+        year = date.today().year
+        self.assertEqual(numbers, [f'ICT-{year}-{n:04d}' for n in range(1, 16)])
+        self.assertEqual(TrackingCounter.objects.get(year=year).last_number, 15)
+
+    def test_numbers_restart_each_year_and_are_never_reused(self):
+        with mock.patch('django.utils.timezone.localdate', return_value=date(2030, 12, 31)):
+            self.assertEqual(self.create()['tracking_no'], 'ICT-2030-0001')
+        with mock.patch('django.utils.timezone.localdate', return_value=date(2031, 1, 1)):
+            self.assertEqual(self.create()['tracking_no'], 'ICT-2031-0001')
+        with mock.patch('django.utils.timezone.localdate', return_value=date(2030, 6, 1)):
+            self.assertEqual(self.create()['tracking_no'], 'ICT-2030-0002')
+
+
+class CreateRequestTests(Base):
+    def test_create_records_history_and_log(self):
+        data = self.create(serial_no='SN-1')
+        job = JobRequest.objects.get(pk=data['id'])
+        self.assertEqual(job.status, Status.PENDING_APPROVAL)
+        self.assertEqual(job.created_by, self.desk)
+        self.assertIsNotNone(job.uuid)
+        self.assertEqual(list(job.history.values_list('from_status', 'to_status')), [('', Status.PENDING_APPROVAL)])
+        self.assertTrue(ActivityLog.objects.filter(action='REQUEST_CREATED', target_id=str(job.pk)).exists())
+
+    def test_only_front_desk_can_encode(self):
+        for user in (self.admin, self.tech):
+            self.client.force_login(user)
+            self.assertEqual(self.client.post('/api/requests/', self.payload()).status_code, 403)
+
+    def test_validation(self):
+        self.client.force_login(self.desk)
+        r = self.client.post('/api/requests/', self.payload(client_name='', description='  ', priority='MEGA'))
+        self.assertEqual(set(r.data), {'client_name', 'description', 'priority'})
+        r = self.client.post('/api/requests/', self.payload(status='COMPLETED', tracking_no='X'))
+        self.assertEqual(r.data['status'], Status.PENDING_APPROVAL)
+        self.assertNotEqual(r.data['tracking_no'], 'X')
+
+    def test_inactive_department_cannot_be_picked_but_stays_on_old_requests(self):
+        data = self.create()
+        self.dept.is_active = False
+        self.dept.save()
+        self.assertIn('department', self.client.post('/api/requests/', self.payload()).data)
+        r = self.client.patch(f"/api/requests/{data['id']}/", {'description': 'Printer still jams'})
+        self.assertEqual(r.status_code, 200, r.data)
+
+
+class EditRequestTests(Base):
+    def test_edit_logs_changes(self):
+        data = self.create()
+        self.client.force_login(self.admin)
+        r = self.client.patch(f"/api/requests/{data['id']}/", {'priority': 'URGENT', 'status': 'COMPLETED'})
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.data['status'], Status.PENDING_APPROVAL)
+        self.assertEqual(ActivityLog.objects.get(action='REQUEST_UPDATED').details, {'priority': ['HIGH', 'URGENT']})
+
+    def test_closed_request_cannot_be_edited(self):
+        data = self.create()
+        JobRequest.objects.filter(pk=data['id']).update(status=Status.CANCELLED)
+        self.assertEqual(self.client.patch(f"/api/requests/{data['id']}/", {'priority': 'LOW'}).status_code, 400)
+
+    def test_it_personnel_cannot_edit(self):
+        data = self.create()
+        self.client.force_login(self.tech)
+        self.assertEqual(self.client.patch(f"/api/requests/{data['id']}/", {'priority': 'LOW'}).status_code, 403)
+
+
+class ListRequestTests(Base):
+    def test_search_and_filters(self):
+        self.create(client_name='Maria Santos', serial_no='ABC-123')
+        other = Department.objects.create(name='Library', code='LIB')
+        self.create(department=other.pk, priority='LOW')
+        self.client.force_login(self.admin)
+        get = lambda q: [r['client_name'] for r in self.client.get(f'/api/requests/?{q}').data['results']]  # noqa: E731
+        self.assertEqual(get('search=abc-1'), ['Maria Santos'])
+        self.assertEqual(get('search=ICT-'), ['Juan Dela Cruz', 'Maria Santos'])
+        self.assertEqual(get(f'department={other.pk}'), ['Juan Dela Cruz'])
+        self.assertEqual(get('priority=HIGH'), ['Maria Santos'])
+        self.assertEqual(get('status=PENDING_APPROVAL,APPROVED'), ['Juan Dela Cruz', 'Maria Santos'])
+        self.assertEqual(get('status=COMPLETED'), [])
+        today = date.today().isoformat()
+        self.assertEqual(len(get(f'date_from={today}&date_to={today}')), 2)
+        self.assertEqual(self.client.get('/api/requests/?department=abc').status_code, 400)
+        self.assertEqual(self.client.get('/api/requests/?date_from=nope').status_code, 400)
+
+    def test_it_personnel_see_no_unassigned_requests(self):
+        self.create()
+        self.client.force_login(self.tech)
+        self.assertEqual(self.client.get('/api/requests/').data['count'], 0)
+
+
+class LookupTests(Base):
+    def test_everyone_reads_admin_writes_no_delete(self):
+        self.client.force_login(self.tech)
+        self.assertEqual(self.client.get('/api/departments/').status_code, 200)
+        self.assertEqual(self.client.post('/api/departments/', {'name': 'X', 'code': 'X'}).status_code, 403)
+        self.client.force_login(self.admin)
+        r = self.client.post('/api/departments/', {'name': 'Accounting', 'code': 'ACC'})
+        self.assertEqual(r.status_code, 201)
+        self.assertEqual(self.client.delete(f"/api/departments/{r.data['id']}/").status_code, 405)
+        self.client.patch(f"/api/departments/{r.data['id']}/", {'is_active': False})
+        names = [d['name'] for d in self.client.get('/api/departments/?active=1').data]
+        self.assertNotIn('Accounting', names)
+        self.assertEqual(ActivityLog.objects.get(action='DEPARTMENT_UPDATED').details, {'is_active': [True, False]})
+        self.assertIn('name', self.client.post('/api/categories/', {'name': 'Network'}).data)  # unique

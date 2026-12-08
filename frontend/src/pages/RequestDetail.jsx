@@ -1,0 +1,101 @@
+import { ArrowLeft, Pencil } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
+import { Link, useParams } from 'react-router'
+import api, { PRIORITY_LABELS, STATUS_LABELS, formatDateTime } from '../api'
+import StatusBadge from '../components/StatusBadge'
+
+export default function RequestDetail() {
+  const { id } = useParams()
+  const [job, setJob] = useState(null)
+  const [error, setError] = useState('')
+
+  const load = useCallback(() => {
+    api.get(`/requests/${id}/`).then((r) => setJob(r.data))
+      .catch((err) => setError(err.response?.status === 404 ? 'This request doesn’t exist or isn’t assigned to you.' : 'Couldn’t load the request.'))
+  }, [id])
+  useEffect(load, [load])
+
+  if (error) return <p className="p-8 text-sm text-danger" role="alert">{error}</p>
+  if (!job) return <p className="p-8 text-sm text-muted" role="status">Loading…</p>
+
+  const can = (a) => job.actions.includes(a)
+
+  return (
+    <>
+      <header className="border-b border-line bg-surface px-8 py-5">
+        <Link to="/requests" className="inline-flex items-center gap-1 text-sm text-muted hover:text-ink">
+          <ArrowLeft size={14} aria-hidden="true" /> Job requests
+        </Link>
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <h1 className="text-2xl font-semibold tabular-nums">{job.tracking_no}</h1>
+            <StatusBadge status={job.status} />
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {can('edit') && (
+              <Link to={`/requests/${job.id}/edit`} className="btn btn-secondary"><Pencil size={15} aria-hidden="true" /> Edit details</Link>
+            )}
+          </div>
+        </div>
+      </header>
+
+      <div className="grid grid-cols-[minmax(0,1fr)_20rem] gap-6 p-8">
+        <div className="space-y-6">
+          <Section title="Request">
+            <Item label="Client">{job.client_name}</Item>
+            <Item label="Position">{job.client_position}</Item>
+            <Item label="Contact no.">{job.client_contact}</Item>
+            <Item label="Department">{job.department_name}</Item>
+            <Item label="Category">{job.category_name}</Item>
+            <Item label="Priority">{PRIORITY_LABELS[job.priority]}</Item>
+            <Item label="Description" wide><span className="whitespace-pre-line">{job.description}</span></Item>
+          </Section>
+          <Section title="Equipment">
+            <Item label="Type">{job.equipment_type}</Item>
+            <Item label="Brand / model">{job.equipment_brand_model}</Item>
+            <Item label="Serial no.">{job.serial_no}</Item>
+            <Item label="Property no.">{job.property_no}</Item>
+          </Section>
+        </div>
+
+        <aside className="space-y-6">
+          <section className="panel p-5" aria-labelledby="history-heading">
+            <h2 id="history-heading" className="font-semibold">Status history</h2>
+            <ol className="mt-4 space-y-4 border-l-2 border-line pl-4">
+              {job.history.map((h) => (
+                <li key={h.id} className="relative">
+                  <span className="absolute top-1.5 -left-[1.4rem] size-2.5 rounded-full border-2 border-surface bg-brand" aria-hidden="true" />
+                  <p className="text-sm font-semibold">{h.from_status ? STATUS_LABELS[h.to_status] : 'Encoded'}</p>
+                  <p className="text-xs text-muted">{formatDateTime(h.changed_at)} · {h.changed_by_name}</p>
+                  {h.remarks && <p className="mt-1 text-sm whitespace-pre-line">{h.remarks}</p>}
+                </li>
+              ))}
+            </ol>
+          </section>
+          <p className="text-xs text-muted">Encoded by {job.created_by_name} on {formatDateTime(job.created_at)}</p>
+        </aside>
+      </div>
+    </>
+  )
+}
+
+export function Section({ title, children, actions }) {
+  return (
+    <section className="panel p-6">
+      <div className="flex items-center justify-between">
+        <h2 className="font-semibold">{title}</h2>
+        {actions}
+      </div>
+      <dl className="mt-4 grid grid-cols-3 gap-x-6 gap-y-4 text-sm">{children}</dl>
+    </section>
+  )
+}
+
+export function Item({ label, children, wide }) {
+  return (
+    <div className={wide ? 'col-span-3' : ''}>
+      <dt className="text-muted">{label}</dt>
+      <dd className="mt-0.5">{children || '—'}</dd>
+    </div>
+  )
+}
