@@ -50,11 +50,12 @@ This project uses three skills. Load each one at the moments below. Don't skip a
 
 ## Current state of the repo
 
-- The Django project was created with `django-admin startproject config .`, so `manage.py` and `config/` sit in the folder where that command ran. **Check the actual layout first** and build around it. Don't move or recreate the project.
-- Put Django apps in an `apps/` folder next to `manage.py` (e.g. `apps/accounts`, `apps/job_requests`).
-- Put the React app in a `frontend/` folder at the repository root.
-- Nothing else is built yet.
-- **Custom user model warning:** the custom user model must exist before the first `migrate`. If `python manage.py migrate` has already been run (a `db.sqlite3` file exists), stop and tell me before deleting it. With SQLite, recreating the database just means deleting that file and migrating again, once I confirm nothing in it needs to be kept.
+- Phases 1-7 are built: see README.md for the layout, API and commands, and DEPLOY.md for the LAN install.
+- Django apps live in `apps/` (`accounts`, `job_requests`, `reports`, `audit`, `sync`), React in `frontend/`.
+- All status changes go through `apps/job_requests/services.py` (`RULES` table).
+- Still waiting on the office: the acknowledgment receipt template (not built), the job order template (the current
+  A4 layout is provisional), and the Mother Dashboard payload (`build_payload()` in `apps/sync/client.py`).
+- `db.sqlite3` holds real data now: never delete or recreate it; only add new migrations.
 
 ## Roles
 

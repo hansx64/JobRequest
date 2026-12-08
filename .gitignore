@@ -14,3 +14,4 @@ frontend/dist/
 
 # local tooling (30 MB of skills; not app code)
 .claude/
+backups/

@@ -25,12 +25,15 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 
 env = environ.Env(DEBUG=(bool, False), ALLOWED_HOSTS=(list, []), MOTHER_DASHBOARD_URL=(str, ''),
-                  MOTHER_DASHBOARD_API_KEY=(str, ''))
+                  MOTHER_DASHBOARD_API_KEY=(str, ''), CSRF_TRUSTED_ORIGINS=(list, []), SECURE_COOKIES=(bool, False),
+                  SQLITE_PATH=(str, str(BASE_DIR / 'db.sqlite3')), BACKUP_DIR=(str, str(BASE_DIR / 'backups')),
+                  BACKUP_KEEP_DAYS=(int, 30), MEDIA_ROOT=(str, str(BASE_DIR / 'media')))
 environ.Env.read_env(BASE_DIR / '.env')
 
 SECRET_KEY = env('SECRET_KEY')
 DEBUG = env('DEBUG')
 ALLOWED_HOSTS = env('ALLOWED_HOSTS')
+CSRF_TRUSTED_ORIGINS = env('CSRF_TRUSTED_ORIGINS')  # e.g. http://192.168.1.10 if the browser's Origin differs from Host
 MOTHER_DASHBOARD_URL = env('MOTHER_DASHBOARD_URL')
 MOTHER_DASHBOARD_API_KEY = env('MOTHER_DASHBOARD_API_KEY')
 
@@ -87,7 +90,7 @@ WSGI_APPLICATION = 'config.wsgi.application'
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+        'NAME': env('SQLITE_PATH'),
         # SQLite only: take the write lock when a transaction starts, so concurrent saves queue up instead of
         # failing with "database is locked". Drop OPTIONS when moving to MySQL/MariaDB.
         'OPTIONS': {'transaction_mode': 'IMMEDIATE', 'timeout': 20},
@@ -147,10 +150,27 @@ REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': ['rest_framework.authentication.SessionAuthentication'],
     'DEFAULT_PERMISSION_CLASSES': ['rest_framework.permissions.IsAuthenticated'],
     'DEFAULT_THROTTLE_RATES': {'login': '10/min'},
-    'TEST_REQUEST_DEFAULT_FORMAT': 'json',  # like the React app; multipart turns missing booleans into False
+    'TEST_REQUEST_DEFAULT_FORMAT': 'json',
+    'DEFAULT_RENDERER_CLASSES': ['rest_framework.renderers.JSONRenderer']
+    + (['rest_framework.renderers.BrowsableAPIRenderer'] if DEBUG else []),  # like the React app; multipart turns missing booleans into False
 }
 
 if 'test' in sys.argv:
     PASSWORD_HASHERS = ['django.contrib.auth.hashers.MD5PasswordHasher']  # tests only: real hashing is slow on purpose
 
-MEDIA_ROOT = BASE_DIR / 'media'  # uploaded scans; never served directly, only via /api/attachments/<id>/download/
+MEDIA_ROOT = Path(env('MEDIA_ROOT'))  # uploaded scans; never served directly, only via /api/attachments/<id>/download/
+
+# Shared office PCs: sessions end when the browser closes, and after 12 hours at most.
+SESSION_EXPIRE_AT_BROWSER_CLOSE = True
+SESSION_COOKIE_AGE = 12 * 60 * 60
+# Set SECURE_COOKIES=True only when the site is served over HTTPS.
+SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = env('SECURE_COOKIES')
+
+BACKUP_DIR = Path(env('BACKUP_DIR'))
+BACKUP_KEEP_DAYS = env('BACKUP_KEEP_DAYS')
+
+LOGGING = {  # errors to stderr: the service manager (systemd journal / Windows service log) keeps them
+    'version': 1,
+    'handlers': {'console': {'class': 'logging.StreamHandler'}},
+    'root': {'handlers': ['console'], 'level': 'WARNING'},
+}

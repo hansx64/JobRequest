@@ -1,0 +1,9 @@
+# /etc/systemd/system/ict-jobs-sync.service  (started by ict-jobs-sync.timer; enable only once the payload is decided)
+[Unit]
+Description=ICT Job Requests push to the Mother Dashboard
+
+[Service]
+Type=oneshot
+User=ictjobs
+WorkingDirectory=/opt/ict-jobs
+ExecStart=/opt/ict-jobs/venv/bin/python manage.py sync_mother_dashboard

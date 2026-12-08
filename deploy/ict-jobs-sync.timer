@@ -1,0 +1,10 @@
+# /etc/systemd/system/ict-jobs-sync.timer
+[Unit]
+Description=Push to the Mother Dashboard every hour
+
+[Timer]
+OnCalendar=hourly
+Persistent=true
+
+[Install]
+WantedBy=timers.target

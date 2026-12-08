@@ -124,6 +124,10 @@ class ReportExportView(APIView):
                            j.department.name, j.category.name, j.get_priority_display(), j.get_status_display(),
                            hours(t['approval_wait']), hours(t['active'])])
         for sheet in (ws, detail):
+            for row in sheet.iter_rows():
+                for cell in row:  # typed text like "=HYPERLINK(...)" must stay text, never become a formula
+                    if isinstance(cell.value, str) and cell.value.startswith('='):
+                        cell.data_type = 's'
             for col in sheet.columns:
                 sheet.column_dimensions[col[0].column_letter].width = max(12, min(40, max(len(str(c.value or '')) for c in col) + 2))
 

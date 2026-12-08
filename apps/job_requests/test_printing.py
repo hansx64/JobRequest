@@ -80,3 +80,4 @@ class SettingsTests(WorkflowBase):
         self.assertEqual((r.data['office_name'], r.data['organization_name']), ('MIS Office', 'State University'))
         self.assertEqual(ActivityLog.objects.get(action='SETTINGS_UPDATED').details['office_name'], ['ICT Office', 'MIS Office'])
         self.assertEqual(self.client.patch('/api/settings/', {'secret_key': 'x'}).status_code, 400)
+        self.assertEqual(self.client.patch('/api/settings/', ['office_name'], format='json').status_code, 400)

@@ -53,4 +53,4 @@ class ActionListView(APIView):
     permission_classes = [roles_required(Role.ADMIN)]
 
     def get(self, request):
-        return Response(sorted(ActivityLog.objects.values_list('action', flat=True).distinct()))
+        return Response(list(ActivityLog.objects.order_by('action').values_list('action', flat=True).distinct()))

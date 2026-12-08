@@ -216,6 +216,8 @@ class SettingsView(APIView):
         return Response({k: saved.get(k, default) for k, default in SETTINGS.items()})
 
     def patch(self, request):
+        if not isinstance(request.data, dict):
+            raise ValidationError({'detail': 'Send the settings as an object.'})
         unknown = set(request.data) - set(SETTINGS)
         if unknown:
             raise ValidationError({'detail': f'Unknown settings: {", ".join(sorted(unknown))}.'})

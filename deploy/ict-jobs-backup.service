@@ -1,0 +1,9 @@
+# /etc/systemd/system/ict-jobs-backup.service  (started by ict-jobs-backup.timer)
+[Unit]
+Description=ICT Job Requests daily backup
+
+[Service]
+Type=oneshot
+User=ictjobs
+WorkingDirectory=/opt/ict-jobs
+ExecStart=/opt/ict-jobs/venv/bin/python manage.py backup_db

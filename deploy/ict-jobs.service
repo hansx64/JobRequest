@@ -1,0 +1,14 @@
+# /etc/systemd/system/ict-jobs.service
+[Unit]
+Description=ICT Job Requests (Django app server)
+After=network.target
+
+[Service]
+User=ictjobs
+Group=ictjobs
+WorkingDirectory=/opt/ict-jobs
+ExecStart=/opt/ict-jobs/venv/bin/gunicorn config.wsgi:application --bind 127.0.0.1:8000 --workers 3 --timeout 60
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

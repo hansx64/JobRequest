@@ -40,18 +40,46 @@ cd frontend && npm run build
 ```
 
 ## Layout
-- `config/`: Django settings and URLs. Secrets come from `.env`.
-- `apps/accounts/`: the user model and roles, the `roles_required()` permission helper, and the auth and user endpoints.
-- `apps/audit/`: `activity_logs` and `log_activity()`.
+- `config/`: settings (secrets and paths come from `.env`) and URLs.
+- `apps/accounts/`: the user model and roles, `roles_required()`, auth, users and the personnel picker.
+- `apps/job_requests/`: departments, categories, requests, cycles, results, prints, attachments and settings.
+  - **`services.py` is the only place where request statuses change.**
+- `apps/reports/`: dashboard, reports, completion-time metrics and the Excel export.
+- `apps/audit/`: `activity_logs`, `log_activity()`, the activity log API and the `backup_db` command.
+- `apps/sync/`: Mother Dashboard push (`sync_logs`, `sync_mother_dashboard`). The payload is still to be decided.
 - `frontend/src/pages`: one file per page. `frontend/src/components`: shared components.
 - `docs/design-system.md`: UI tokens and patterns.
+- `deploy/` and `DEPLOY.md`: Nginx, services, backups and the LAN install.
 
-## API (Phase 1)
+## Workflow
+`PENDING_APPROVAL → APPROVED | DISAPPROVED`, then `APPROVED → ASSIGNED → IN_PROGRESS → COMPLETED | FOR_RECOMMENDATION`.
+From there, `FOR_RECOMMENDATION → ASSIGNED` (a new cycle) or `CLOSED_UNRESOLVED`. The admin can cancel from any open status.
+The allowed moves and roles are the `RULES` table in `apps/job_requests/services.py`.
+
+## API
+Every endpoint needs a signed-in session, except `csrf` and `login`. Roles are checked on the server.
+
 | Method | Path | Who |
 |---|---|---|
 | GET | `/api/auth/csrf/` | anyone (sets the CSRF cookie) |
-| POST | `/api/auth/login/`, `/api/auth/logout/` | anyone / signed in |
+| POST | `/api/auth/login/`, `/api/auth/logout/` | anyone (limited to 10 tries a minute) / signed in |
 | GET | `/api/auth/me/` | signed in |
 | POST | `/api/auth/password/` | signed in (change own password) |
-| GET, POST | `/api/users/` | admin |
-| GET, PATCH, PUT | `/api/users/<id>/` | admin (no delete; deactivate with `is_active`) |
+| GET, POST, PATCH | `/api/users/`, `/api/users/<id>/` | admin (no delete) |
+| GET | `/api/personnel/` | admin, front desk (active IT personnel) |
+| GET / POST, PATCH | `/api/departments/`, `/api/categories/` | everyone / admin (`?active=1` for dropdowns) |
+| GET | `/api/requests/` | everyone (IT personnel: their jobs). Filters: `search`, `status` (comma list), `department`, `category`, `priority`, `date_from`, `date_to`, `page` |
+| POST | `/api/requests/` | front desk (T1) |
+| GET, PATCH | `/api/requests/<id>/` | everyone / admin and front desk while open |
+| POST | `/api/requests/<id>/approve/`, `disapprove/`, `close-unresolved/`, `cancel/` | admin |
+| POST | `/api/requests/<id>/assign/`, `release/`, `encode-result/`, `resume/`, `set-personnel/` | front desk |
+| GET / POST | `/api/requests/<id>/qr/` / `print/` | anyone who can see it / admin and front desk |
+| POST | `/api/requests/<id>/attachments/`, then GET `/api/attachments/<id>/download/` | admin and front desk / anyone who can see the request |
+| GET / PATCH | `/api/settings/` | everyone / admin |
+| GET | `/api/dashboard/` | everyone (per role) |
+| GET | `/api/reports/`, `/api/reports/export/` | admin (`date_from`, `date_to`, `group_by`) |
+| GET | `/api/activity/`, `/api/activity/actions/`, `/api/sync-logs/` | admin |
+
+## Management commands
+- `python manage.py backup_db`: consistent SQLite backup, plus uploaded files. See DEPLOY.md.
+- `python manage.py sync_mother_dashboard`: one push to the Mother Dashboard. Every run is logged.

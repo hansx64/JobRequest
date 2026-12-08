@@ -6,7 +6,7 @@ from zoneinfo import ZoneInfo
 from django.test import SimpleTestCase
 from openpyxl import load_workbook
 
-from apps.job_requests.models import RequestStatusHistory, Status
+from apps.job_requests.models import JobRequest, RequestStatusHistory, Status
 from apps.job_requests.test_workflow import RESULT, WorkflowBase
 
 from .metrics import timings
@@ -92,6 +92,7 @@ class ReportTests(WorkflowBase):
         self.assertEqual(self.client.get('/api/reports/').status_code, 403)
 
     def test_excel_export(self):
+        JobRequest.objects.filter(pk=self.job).update(client_name='=HYPERLINK("http://evil","x")')
         self.complete()
         self.client.force_login(self.admin)
         r = self.client.get('/api/reports/export/?group_by=department')
@@ -101,6 +102,7 @@ class ReportTests(WorkflowBase):
         self.assertEqual(wb['Summary']['A4'].value, 'Registrar')
         self.assertEqual(wb['Requests']['G2'].value, 'Completed')
         self.assertEqual(wb['Requests']['I2'].value, 3.0)
+        self.assertEqual((wb['Requests']['C2'].data_type, wb['Requests']['C2'].value), ('s', '=HYPERLINK("http://evil","x")'))
 
 
 class ActivityLogTests(WorkflowBase):
@@ -111,7 +113,9 @@ class ActivityLogTests(WorkflowBase):
         self.assertEqual(r['count'], 1)
         tracking = r['results'][0]['details']['tracking_no']
         self.assertGreaterEqual(self.client.get(f'/api/activity/?search={tracking}').data['count'], 2)
-        self.assertIn('REQUEST_CREATED', self.client.get('/api/activity/actions/').data)
+        actions = self.client.get('/api/activity/actions/').data
+        self.assertIn('REQUEST_CREATED', actions)
+        self.assertEqual(actions, sorted(set(actions)))  # no duplicates
         self.assertEqual(self.client.get('/api/activity/?date_from=bad').status_code, 400)
         self.client.force_login(self.desk)
         self.assertEqual(self.client.get('/api/activity/').status_code, 403)
