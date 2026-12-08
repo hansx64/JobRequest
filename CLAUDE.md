@@ -1,0 +1,165 @@
+# ICT Job Request Processing and Monitoring System
+
+An internal web app that replaces our paper-based ICT job request process while keeping the printed job order
+the office procedures require. It runs on a local office server, is used over the LAN, and must keep working
+without internet. Later it sends consolidated data to a separate Mother Dashboard on an internet server.
+
+## Skills: use all three
+
+This project uses three skills. Load each one at the moments below. Don't skip a skill because the task looks small.
+
+### 1. `ponytail`: for every piece of code
+- Stays on for the whole project. Every backend and frontend change is the smallest complete change that fully works.
+- Reuse what already exists in the repo before writing anything new.
+- Add no new dependency unless the stack below already names it.
+- Never cut: backend permission checks, input validation, audit/history writes, transaction safety for tracking numbers, or accessibility.
+- When a phase is finished, run `/ponytail-review` on the phase's changes, and fix what it finds before saying the phase is done.
+
+### 2. `ui-ux-pro-max`: for the design system and every screen
+- **Before building the first real screen** (Phase 1 login and layout), use it once to set up the design system:
+  - colour palette, type scale, spacing, and status badge colours for all 9 statuses
+  - table, form, button and empty-state patterns
+- Record the design system as Tailwind theme tokens in the frontend's main CSS file (Tailwind v4 `@theme`) plus a short `docs/design-system.md`.
+- After that, check every new screen against its UX guidelines: forms, data tables, accessibility, keyboard use, and loading/error/empty states.
+- Target users are office staff on desktop workstations (1366×768 and up). Design for desktop first; mobile is not required.
+
+### 3. `frontend-design`: for the visual direction
+- Use it together with `ui-ux-pro-max` when setting up the design system, and whenever a screen needs a new layout:
+  - the login page and main layout
+  - dashboards
+  - the printable A4 job order form
+  - the acknowledgment receipt
+  - report pages
+- **Direction:** professional, clean, modern and calm. It's a government/office tool used all day, so aim for clarity and density over decoration. A clear brand feel is welcome. Flashy effects are not.
+
+### When the skills pull in different directions
+- `ponytail` decides how much code gets written.
+- The two design skills decide how it looks and behaves.
+- A design idea that needs a new library or a lot of custom code gets the simplest version that keeps the intent. Mention what was simplified.
+
+## Stack (fixed)
+
+| Part | Technology |
+|---|---|
+| Backend | Python, Django, Django REST Framework |
+| Database | **SQLite** for now (Django's default `db.sqlite3`). Write database-neutral code (ORM only, no raw SQL), so a later move to MySQL or MariaDB only needs a settings change. |
+| Settings | Secrets (secret key, debug, allowed hosts) come from a `.env` file (`django-environ`), never committed. `db.sqlite3` is never committed either. |
+| Login | Django session login with CSRF, **not JWT**. React and the API share one address. In development, Vite proxies `/api` to Django, so no CORS setup is needed. |
+| Frontend | React (Vite), React Router, Axios, Tailwind CSS v4, Lucide React; Recharts in Phase 5 |
+| Production | Nginx serving the React build and passing `/api` to the Django app server. Never Django's `runserver`. |
+
+## Current state of the repo
+
+- The Django project was created with `django-admin startproject config .`, so `manage.py` and `config/` sit in the folder where that command ran. **Check the actual layout first** and build around it. Don't move or recreate the project.
+- Put Django apps in an `apps/` folder next to `manage.py` (e.g. `apps/accounts`, `apps/job_requests`).
+- Put the React app in a `frontend/` folder at the repository root.
+- Nothing else is built yet.
+- **Custom user model warning:** the custom user model must exist before the first `migrate`. If `python manage.py migrate` has already been run (a `db.sqlite3` file exists), stop and tell me before deleting it. With SQLite, recreating the database just means deleting that file and migrating again, once I confirm nothing in it needs to be kept.
+
+## Roles
+
+| Role code | Who | What they do |
+|---|---|---|
+| `ADMIN` | the only admin | Approves or disapproves requests, cancels, closes unresolved, manages users, sees reports and logs |
+| `FRONT_DESK` | front desk staff | Encodes requests, assigns personnel, prints forms, encodes returned forms, restarts paused jobs |
+| `IT_PERSONNEL` | technicians | **View only**: their assigned jobs and the details. They never update statuses; they hand in the paper form. |
+
+- Every permission is enforced in the backend, using one small reusable helper that builds DRF permission classes from a list of roles.
+- React route guards only hide screens.
+- The admin must not be able to deactivate their own account or remove their own admin role, because they're the only admin.
+- Users are deactivated, never deleted.
+
+## Workflow and statuses (final, don't change without asking)
+
+```
+PENDING APPROVAL → APPROVED | DISAPPROVED (final)
+APPROVED → ASSIGNED → IN PROGRESS → COMPLETED (final)
+                                  → FOR RECOMMENDATION
+FOR RECOMMENDATION → ASSIGNED (part arrived: new assignment cycle)
+                   → CLOSED_UNRESOLVED (final)
+Any open status → CANCELLED (final, admin only)
+```
+
+FOR RECOMMENDATION means the job can't be finished yet, e.g. a replacement part has to be requested and approved first. The request is paused, not closed.
+
+| # | From → To | Action | Who | Required / recorded |
+|---|---|---|---|---|
+| T1 | new → PENDING_APPROVAL | Encode request | Front desk | Tracking no., client details, department, category, priority, description, optional equipment |
+| T2 | PENDING_APPROVAL → APPROVED | Approve | Admin | Remarks optional |
+| T3 | PENDING_APPROVAL → DISAPPROVED | Disapprove | Admin | **Reason required.** Final, no resubmission. |
+| T4 | APPROVED → ASSIGNED | Assign | Front desk | Cycle 1, one or more personnel |
+| T5 | ASSIGNED → IN_PROGRESS | Release form | Front desk | Date released. Printing alone does not change the status. |
+| T6 | IN_PROGRESS → COMPLETED | Encode returned form | Front desk | Work performed, findings, date performed, date returned |
+| T7 | IN_PROGRESS → FOR_RECOMMENDATION | Encode returned form | Front desk | Same as T6, plus the recommendation (required) |
+| T8 | FOR_RECOMMENDATION → ASSIGNED | Resume job | Front desk | Part available date, new cycle (2, 3, …). No new approval. |
+| T9 | FOR_RECOMMENDATION → CLOSED_UNRESOLVED | Close unresolved | Admin | **Reason required** |
+| T10 | any open → CANCELLED | Cancel | Admin | **Reason required** |
+
+Rules:
+- Put all status changes in **one service module** in the backend (e.g. `apps/job_requests/services.py`).
+- Each change checks the allowed-transition table and the user's role, then writes a `request_status_history` row and an activity log entry, all inside one transaction.
+- Views never set `status` directly.
+- Returned forms are encoded as soon as they come back. There's no separate "form returned" status.
+- Changing personnel (while ASSIGNED or IN_PROGRESS), reprinting, and uploading a scan don't change the status, but they are logged.
+
+## Data design
+
+Tables:
+- `users` (custom user model with a role field, position, contact no.)
+- `departments`
+- `request_categories`
+- `job_requests`
+- `tracking_counters`
+- `request_approvals` (one-to-one)
+- `request_assignments` (one per cycle; unique on request + cycle_no)
+- `assignment_personnel` (unique on assignment + personnel; `removed_at` instead of delete)
+- `job_results` (one-to-one with assignment)
+- `request_status_history`
+- `print_logs`
+- `request_attachments`
+- `activity_logs`
+- `sync_logs`
+- `system_settings`
+
+The full field list is in the project doc "ICT Job Request System: Workflow and Data Design". Ask for it if it isn't in the repo.
+
+Key rules:
+- **No client table.** Client name, position and contact are typed on each request, because most requests are personal. Department is a dropdown.
+- **Equipment fields are optional:** type, brand/model, serial no., property no.
+- **Several IT personnel can be assigned to one job.**
+- **Tracking number** is `ICT-YYYY-NNNN`, restarting yearly. It's generated by incrementing the year's `tracking_counters` row inside `transaction.atomic()` with `select_for_update()`, and never reused. SQLite ignores `select_for_update` but locks the whole database on writes, so this stays safe now and after a later move to MySQL or MariaDB. Include a test that creates requests back to back and checks there are no duplicate numbers.
+- Every request also has a `uuid` for syncing.
+- **Never delete transaction records.** Use `on_delete=PROTECT`. Users, departments and categories are deactivated, not deleted.
+- **Completion time** is calculated from the status history. It runs from approval to COMPLETED, minus every period spent in FOR_RECOMMENDATION. Approval wait is reported separately.
+
+## Phases (one at a time; stop and report at the end of each)
+
+1. **Foundation**
+   - `.env`-based settings (keep the default SQLite database), DRF with session login
+   - `apps/accounts` with the custom user model and roles, plus the role-permission helper
+   - Login / logout / current-user endpoints
+   - Admin-only user management (create, edit, activate/deactivate, no delete)
+   - React + Vite + Tailwind in `frontend/` with the Vite proxy, login page, role-filtered sidebar layout, placeholder dashboard and a Users page
+2. Departments, categories, the job request model, tracking numbers, request create/list/detail with search and filters
+3. Approve / disapprove, assignment with multiple personnel, the status service, all transitions
+4. Printable A4 job order (QR code with the tracking number), acknowledgment receipt (**wait for the office's template**), encoding returned forms, the FOR RECOMMENDATION cycle
+5. Role-specific dashboards, reports (daily/weekly/monthly, by department/category/status/personnel, completion time), PDF and Excel export
+6. Mother Dashboard sync: outbound HTTPS only, API key, retries, `sync_logs`. **Which data gets sent is not decided yet. Ask before building the payload.**
+7. Testing, LAN deployment, backups (with SQLite, a daily copy of `db.sqlite3` made with SQLite's backup command, not a plain file copy while the app is running)
+
+## How to work
+
+- **Before each phase:**
+  - Read this file and the code involved.
+  - List the models, endpoints and screens you plan to build.
+  - Ask about anything the design doesn't settle. Don't guess on workflow or permission questions.
+- Write Django tests for every transition, permission and validation you add, and run them: `python manage.py test`.
+- For the frontend, make sure `npm run build` passes.
+- Keep the backend split by app under `apps/`, e.g. `accounts`, `job_requests`, `reports`, `sync`. Keep React as one file per page in `frontend/src/pages`, with shared components in `frontend/src/components`.
+- Make migrations for every model change and never edit an applied migration.
+- Keep a `README.md` with setup and run steps up to date.
+- **Still open; ask when you reach them:**
+  - the receipt and job order templates
+  - Mother Dashboard data and whether it collects from other offices
+  - whether a "lead" personnel flag is needed
+- Commit at the end of each working step with a clear message.
