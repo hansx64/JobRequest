@@ -24,12 +24,15 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 
 
-env = environ.Env(DEBUG=(bool, False), ALLOWED_HOSTS=(list, []))
+env = environ.Env(DEBUG=(bool, False), ALLOWED_HOSTS=(list, []), MOTHER_DASHBOARD_URL=(str, ''),
+                  MOTHER_DASHBOARD_API_KEY=(str, ''))
 environ.Env.read_env(BASE_DIR / '.env')
 
 SECRET_KEY = env('SECRET_KEY')
 DEBUG = env('DEBUG')
 ALLOWED_HOSTS = env('ALLOWED_HOSTS')
+MOTHER_DASHBOARD_URL = env('MOTHER_DASHBOARD_URL')
+MOTHER_DASHBOARD_API_KEY = env('MOTHER_DASHBOARD_API_KEY')
 
 
 # Application definition
@@ -45,6 +48,7 @@ INSTALLED_APPS = [
     'apps.audit',
     'apps.job_requests',
     'apps.reports',
+    'apps.sync',
 ]
 
 MIDDLEWARE = [

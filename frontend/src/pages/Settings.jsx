@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import api, { fieldErrors } from '../api'
+import api, { fieldErrors, formatDateTime } from '../api'
 import Field from '../components/Field'
 import PageHeader from '../components/PageHeader'
 import SubmitButton from '../components/SubmitButton'
@@ -10,6 +10,8 @@ export default function Settings() {
   const [saved, setSaved] = useState(false)
   const [busy, setBusy] = useState(false)
 
+  const [syncLogs, setSyncLogs] = useState(null)
+  useEffect(() => { api.get('/sync-logs/').then((r) => setSyncLogs(r.data)).catch(() => setSyncLogs([])) }, [])
   useEffect(() => { api.get('/settings/').then((r) => setForm(r.data)).catch(() => setErrors({ detail: 'Couldn’t load settings.' })) }, [])
 
   const submit = async (e) => {
@@ -31,7 +33,7 @@ export default function Settings() {
 
   return (
     <>
-      <PageHeader title="Settings" description="Office details printed on the job order." />
+      <PageHeader title="Settings" description="Office details for printed forms, and the Mother Dashboard sync history." />
       <div className="p-8">
         {errors.detail && <p role="alert" className="field-error mb-4">{errors.detail}</p>}
         {form && (
@@ -44,6 +46,32 @@ export default function Settings() {
             <SubmitButton busy={busy}>Save settings</SubmitButton>
           </form>
         )}
+
+        <section className="panel mt-6 max-w-4xl" aria-labelledby="sync-heading">
+          <div className="border-b border-line px-6 py-4">
+            <h2 id="sync-heading" className="font-semibold">Mother Dashboard sync</h2>
+            <p className="mt-0.5 text-sm text-muted">Outbound only. The server address and key are set in the server’s .env file. Last 20 runs.</p>
+          </div>
+          <table className="table">
+            <thead><tr><th scope="col">Started</th><th scope="col">Result</th><th scope="col">Attempts</th><th scope="col">Details</th></tr></thead>
+            <tbody>
+              {syncLogs === null ? <tr><td colSpan={4} className="py-6 text-center text-muted" role="status">Loading…</td></tr>
+                : syncLogs.length === 0 ? <tr><td colSpan={4} className="py-6 text-center text-muted">No sync has run yet.</td></tr>
+                  : syncLogs.map((l) => (
+                    <tr key={l.id}>
+                      <td className="whitespace-nowrap">{formatDateTime(l.started_at)}</td>
+                      <td>
+                        <span className={`badge ${l.status === 'SUCCESS' ? 'bg-success-soft text-success' : l.status === 'FAILED' ? 'bg-danger-soft text-danger' : 'bg-st-cancelled-bg text-st-cancelled'}`}>
+                          {l.status.charAt(0) + l.status.slice(1).toLowerCase()}
+                        </span>
+                      </td>
+                      <td className="tabular-nums">{l.attempts}</td>
+                      <td className="text-muted">{l.error || (l.response_code && `HTTP ${l.response_code}`)}</td>
+                    </tr>
+                  ))}
+            </tbody>
+          </table>
+        </section>
       </div>
     </>
   )
