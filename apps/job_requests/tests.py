@@ -94,7 +94,7 @@ class EditRequestTests(Base):
     def test_closed_request_cannot_be_edited(self):
         data = self.create()
         JobRequest.objects.filter(pk=data['id']).update(status=Status.CANCELLED)
-        self.assertEqual(self.client.patch(f"/api/requests/{data['id']}/", {'priority': 'LOW'}).status_code, 400)
+        self.assertEqual(self.client.patch(f"/api/requests/{data['id']}/", {'priority': 'LOW'}).status_code, 409)
 
     def test_it_personnel_cannot_edit(self):
         data = self.create()

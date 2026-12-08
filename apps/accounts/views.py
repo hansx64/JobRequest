@@ -82,3 +82,12 @@ class UserViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, mixins.Retriev
             changes['password'] = 'reset'
         if changes:
             log_activity(self.request, 'USER_UPDATED', target=user, details=changes)
+
+
+class PersonnelView(APIView):
+    """Active IT personnel, for the assignment picker."""
+    permission_classes = [roles_required(Role.ADMIN, Role.FRONT_DESK)]
+
+    def get(self, request):
+        users = User.objects.filter(role=Role.IT_PERSONNEL, is_active=True)
+        return Response([{'id': u.id, 'full_name': u.full_name, 'position': u.position} for u in users])

@@ -1,0 +1,143 @@
+import { useEffect, useState } from 'react'
+import api, { fieldErrors } from '../api'
+import Dialog from './Dialog'
+import Field from './Field'
+import SubmitButton from './SubmitButton'
+
+const today = () => new Date().toLocaleDateString('en-CA') // YYYY-MM-DD in local time
+
+// Server decides which actions the user has (job.actions); this only says how each one looks and asks.
+export const ACTIONS = {
+  approve: { label: 'Approve', style: 'btn-primary', kind: 'remarks', url: 'approve' },
+  assign: { label: 'Assign personnel', style: 'btn-primary', kind: 'personnel', url: 'assign' },
+  release: { label: 'Release form', style: 'btn-primary', kind: 'confirm', url: 'release' },
+  encode_result: { label: 'Encode returned form', style: 'btn-primary', kind: 'result', url: 'encode-result' },
+  resume: { label: 'Resume job', style: 'btn-primary', kind: 'personnel', url: 'resume' },
+  set_personnel: { label: 'Change personnel', style: 'btn-secondary', kind: 'personnel', url: 'set-personnel' },
+  disapprove: { label: 'Disapprove', style: 'btn-secondary text-danger', kind: 'reason', url: 'disapprove' },
+  close_unresolved: { label: 'Close unresolved', style: 'btn-secondary text-danger', kind: 'reason', url: 'close-unresolved' },
+  cancel: { label: 'Cancel request', style: 'btn-secondary text-danger', kind: 'reason', url: 'cancel' },
+}
+
+const COPY = {
+  approve: { title: 'Approve request', submit: 'Approve', note: 'The front desk can then assign IT personnel.' },
+  disapprove: { title: 'Disapprove request', submit: 'Disapprove', note: 'This is final. A disapproved request can’t be resubmitted.' },
+  assign: { title: 'Assign IT personnel', submit: 'Assign' },
+  release: { title: 'Release job order', submit: 'Release form', note: 'Confirm that the printed job order has been handed to the assigned personnel. The request moves to In progress.' },
+  encode_result: { title: 'Encode returned form', submit: 'Save result' },
+  resume: { title: 'Resume job', submit: 'Resume job', note: 'The part is available. This starts a new assignment cycle without a new approval.' },
+  set_personnel: { title: 'Change personnel', submit: 'Save personnel', note: 'The status stays the same. The change is logged.' },
+  close_unresolved: { title: 'Close as unresolved', submit: 'Close request', note: 'Use this when the job can’t go ahead, e.g. the part was denied. This is final.' },
+  cancel: { title: 'Cancel request', submit: 'Cancel request', note: 'This is final.' },
+}
+
+export default function ActionDialog({ action, job, onClose, onDone }) {
+  const { kind, url } = ACTIONS[action]
+  const copy = COPY[action]
+  const current = job.assignments.at(-1)
+  const [form, setForm] = useState(() => ({
+    remarks: '', reason: '', part_available_at: today(), outcome: 'COMPLETED',
+    work_performed: '', technical_findings: '', recommendation: '', date_performed: today(), date_returned: today(),
+    personnel: action === 'set_personnel' ? current.personnel.filter((p) => !p.removed_at).map((p) => p.id) : [],
+  }))
+  const [errors, setErrors] = useState({})
+  const [busy, setBusy] = useState(false)
+  const set = (k) => (e) => setForm({ ...form, [k]: e.target.value })
+  const destructive = ACTIONS[action].style.includes('danger')
+
+  const submit = async () => {
+    setBusy(true)
+    setErrors({})
+    const body = {
+      remarks: { remarks: form.remarks },
+      reason: { reason: form.reason },
+      confirm: {},
+      personnel: action === 'resume' ? { personnel: form.personnel, part_available_at: form.part_available_at } : { personnel: form.personnel },
+      result: Object.fromEntries(['outcome', 'work_performed', 'technical_findings', 'recommendation', 'date_performed', 'date_returned', 'remarks'].map((k) => [k, form[k]])),
+    }[kind]
+    try {
+      const r = await api.post(`/requests/${job.id}/${url}/`, body)
+      onDone(r.data)
+    } catch (err) {
+      setErrors(fieldErrors(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Dialog title={`${copy.title}: ${job.tracking_no}`} onClose={onClose} onSubmit={submit} wide={kind === 'result'}
+      footer={<SubmitButton busy={busy} className={destructive ? 'bg-danger text-white hover:bg-danger/90' : 'btn-primary'}>{copy.submit}</SubmitButton>}>
+      <div className="space-y-4">
+        {copy.note && <p className="text-sm text-muted">{copy.note}</p>}
+        {errors.detail && <p role="alert" className="field-error">{errors.detail}</p>}
+        {kind === 'remarks' && <Field as="textarea" id="a-remarks" label="Remarks (optional)" rows={3} value={form.remarks} onChange={set('remarks')} error={errors.remarks} autoFocus />}
+        {kind === 'reason' && <Field as="textarea" id="a-reason" label="Reason" required rows={3} value={form.reason} onChange={set('reason')} error={errors.reason} autoFocus />}
+        {kind === 'personnel' && (
+          <>
+            {action === 'resume' && (
+              <Field type="date" id="a-part" label="Date the part became available" required max={today()}
+                value={form.part_available_at} onChange={set('part_available_at')} error={errors.part_available_at} />
+            )}
+            <PersonnelPicker value={form.personnel} onChange={(personnel) => setForm({ ...form, personnel })} error={errors.personnel} />
+          </>
+        )}
+        {kind === 'result' && <ResultFields form={form} set={set} errors={errors} />}
+      </div>
+    </Dialog>
+  )
+}
+
+function PersonnelPicker({ value, onChange, error }) {
+  const [people, setPeople] = useState(null)
+  useEffect(() => { api.get('/personnel/').then((r) => setPeople(r.data)).catch(() => setPeople([])) }, [])
+  const toggle = (id) => onChange(value.includes(id) ? value.filter((v) => v !== id) : [...value, id])
+
+  return (
+    <fieldset aria-describedby={error ? 'a-personnel-error' : undefined}>
+      <legend className="label">IT personnel <span className="font-normal text-muted">(one or more)</span></legend>
+      {people === null ? <p className="text-sm text-muted" role="status">Loading personnel…</p>
+        : people.length === 0 ? <p className="text-sm text-muted">No active IT personnel. The admin can add them under Users.</p>
+          : (
+            <div className="grid max-h-64 grid-cols-2 gap-2 overflow-y-auto">
+              {people.map((p) => (
+                <label key={p.id} className={`flex cursor-pointer items-start gap-2 rounded-md border px-3 py-2 text-sm ${value.includes(p.id) ? 'border-brand bg-brand-soft' : 'border-line hover:bg-paper'}`}>
+                  <input type="checkbox" className="mt-0.5 size-4 accent-brand" checked={value.includes(p.id)} onChange={() => toggle(p.id)} />
+                  <span>
+                    <span className="block font-medium">{p.full_name}</span>
+                    {p.position && <span className="block text-muted">{p.position}</span>}
+                  </span>
+                </label>
+              ))}
+            </div>
+          )}
+      {error && <p id="a-personnel-error" className="field-error">{error}</p>}
+    </fieldset>
+  )
+}
+
+function ResultFields({ form, set, errors }) {
+  return (
+    <div className="grid grid-cols-2 gap-4">
+      <fieldset className="col-span-2">
+        <legend className="label">Outcome on the returned form</legend>
+        <div className="flex gap-3">
+          {[['COMPLETED', 'Completed', 'The job is done.'], ['FOR_RECOMMENDATION', 'For recommendation', 'Can’t finish yet, e.g. a part is needed.']].map(([v, l, d]) => (
+            <label key={v} className={`flex flex-1 cursor-pointer items-start gap-2 rounded-md border px-3 py-2 text-sm ${form.outcome === v ? 'border-brand bg-brand-soft' : 'border-line'}`}>
+              <input type="radio" name="outcome" value={v} checked={form.outcome === v} onChange={set('outcome')} className="mt-0.5 accent-brand" />
+              <span><span className="block font-medium">{l}</span><span className="block text-muted">{d}</span></span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <Field as="textarea" id="r-work" label="Work performed" required rows={3} className="col-span-2" value={form.work_performed} onChange={set('work_performed')} error={errors.work_performed} />
+      <Field as="textarea" id="r-findings" label="Technical findings" required rows={3} className="col-span-2" value={form.technical_findings} onChange={set('technical_findings')} error={errors.technical_findings} />
+      {form.outcome === 'FOR_RECOMMENDATION' && (
+        <Field as="textarea" id="r-rec" label="Recommendation (part or action needed)" required rows={2} className="col-span-2" value={form.recommendation} onChange={set('recommendation')} error={errors.recommendation} />
+      )}
+      <Field type="date" id="r-performed" label="Date performed" required max={today()} value={form.date_performed} onChange={set('date_performed')} error={errors.date_performed} />
+      <Field type="date" id="r-returned" label="Date returned" required max={today()} value={form.date_returned} onChange={set('date_returned')} error={errors.date_returned} />
+      <Field as="textarea" id="r-remarks" label="Remarks (optional)" rows={2} className="col-span-2" value={form.remarks} onChange={set('remarks')} error={errors.remarks} />
+    </div>
+  )
+}

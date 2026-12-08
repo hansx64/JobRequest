@@ -1,9 +1,11 @@
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db.models import Q
 from rest_framework import mixins, viewsets
+from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
 
 from apps.accounts.models import Role
 from apps.accounts.permissions import roles_required
@@ -11,6 +13,7 @@ from apps.audit.services import field_changes, log_activity
 
 from . import services
 from .models import Department, RequestCategory
+from . import serializers as sz
 from .serializers import CategorySerializer, DepartmentSerializer, JobRequestListSerializer, JobRequestSerializer
 
 
@@ -69,7 +72,9 @@ class JobRequestViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, mixins.R
     def get_queryset(self):
         qs = services.visible_requests(self.request.user)
         if self.action != 'list':
-            return qs.prefetch_related('history__changed_by')
+            return qs.select_related('approval__decided_by').prefetch_related(
+                'history__changed_by', 'assignments__assigned_by', 'assignments__released_by',
+                'assignments__personnel__personnel', 'assignments__result__encoded_by')
         try:
             return self._filter(qs, self.request.query_params)
         except (ValueError, DjangoValidationError):
@@ -95,3 +100,59 @@ class JobRequestViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, mixins.R
 
     def perform_update(self, serializer):
         serializer.instance = services.update_request(self.request, serializer.instance, serializer.validated_data)
+
+    # --- Status actions: input is validated here, every rule lives in services.py ------------------------------
+
+    def _input(self, input_class):
+        inp = input_class(data=self.request.data)
+        inp.is_valid(raise_exception=True)
+        return inp.validated_data
+
+    def _respond(self, **extra):
+        job = self.get_queryset().get(pk=self.kwargs['pk'])  # fresh copy with the new history and cycles
+        return Response({**JobRequestSerializer(job, context={'request': self.request}).data, **extra})
+
+    @action(detail=True, methods=['post'])
+    def approve(self, request, pk=None):
+        services.approve(request, self.get_object(), **self._input(sz.RemarksInput))
+        return self._respond()
+
+    @action(detail=True, methods=['post'])
+    def disapprove(self, request, pk=None):
+        services.disapprove(request, self.get_object(), **self._input(sz.ReasonInput))
+        return self._respond()
+
+    @action(detail=True, methods=['post'])
+    def assign(self, request, pk=None):
+        services.assign(request, self.get_object(), **self._input(sz.PersonnelInput))
+        return self._respond()
+
+    @action(detail=True, methods=['post'])
+    def release(self, request, pk=None):
+        services.release(request, self.get_object())
+        return self._respond()
+
+    @action(detail=True, methods=['post'], url_path='encode-result')
+    def encode_result(self, request, pk=None):
+        services.encode_result(request, self.get_object(), dict(self._input(sz.ResultInput)))
+        return self._respond()
+
+    @action(detail=True, methods=['post'])
+    def resume(self, request, pk=None):
+        services.resume(request, self.get_object(), **self._input(sz.ResumeInput))
+        return self._respond()
+
+    @action(detail=True, methods=['post'], url_path='close-unresolved')
+    def close_unresolved(self, request, pk=None):
+        services.close_unresolved(request, self.get_object(), **self._input(sz.ReasonInput))
+        return self._respond()
+
+    @action(detail=True, methods=['post'])
+    def cancel(self, request, pk=None):
+        services.cancel(request, self.get_object(), **self._input(sz.ReasonInput))
+        return self._respond()
+
+    @action(detail=True, methods=['post'], url_path='set-personnel')
+    def set_personnel(self, request, pk=None):
+        reprint = services.set_personnel(request, self.get_object(), **self._input(sz.PersonnelInput))
+        return self._respond(needs_reprint=reprint)

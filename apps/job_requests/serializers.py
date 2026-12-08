@@ -1,6 +1,10 @@
+from django.utils import timezone
 from rest_framework import serializers
 
-from .models import Department, JobRequest, RequestCategory, RequestStatusHistory
+from apps.accounts.models import Role, User
+
+from .models import (AssignmentPersonnel, Department, JobRequest, JobResult, RequestApproval, RequestAssignment,
+                     RequestCategory, RequestStatusHistory)
 from .services import available_actions
 
 
@@ -24,6 +28,90 @@ class HistorySerializer(serializers.ModelSerializer):
         fields = ['id', 'from_status', 'to_status', 'changed_by_name', 'changed_at', 'remarks']
 
 
+# --- Approval, assignment cycles, results, and action inputs ----------------------------------------------
+
+class ApprovalSerializer(serializers.ModelSerializer):
+    decided_by_name = serializers.CharField(source='decided_by.full_name', read_only=True)
+
+    class Meta:
+        model = RequestApproval
+        fields = ['decision', 'remarks', 'decided_by_name', 'decided_at']
+
+
+class PersonnelLinkSerializer(serializers.ModelSerializer):
+    id = serializers.IntegerField(source='personnel.id', read_only=True)
+    full_name = serializers.CharField(source='personnel.full_name', read_only=True)
+    position = serializers.CharField(source='personnel.position', read_only=True)
+
+    class Meta:
+        model = AssignmentPersonnel
+        fields = ['id', 'full_name', 'position', 'removed_at']
+
+
+class ResultSerializer(serializers.ModelSerializer):
+    encoded_by_name = serializers.CharField(source='encoded_by.full_name', read_only=True)
+
+    class Meta:
+        model = JobResult
+        fields = ['outcome', 'work_performed', 'technical_findings', 'recommendation', 'date_performed',
+                  'date_returned', 'remarks', 'encoded_by_name', 'created_at']
+
+
+class AssignmentSerializer(serializers.ModelSerializer):
+    assigned_by_name = serializers.CharField(source='assigned_by.full_name', read_only=True)
+    released_by_name = serializers.CharField(source='released_by.full_name', read_only=True, default=None)
+    personnel = PersonnelLinkSerializer(many=True, read_only=True)
+    result = ResultSerializer(read_only=True, default=None)
+
+    class Meta:
+        model = RequestAssignment
+        fields = ['id', 'cycle_no', 'assigned_by_name', 'assigned_at', 'released_at', 'released_by_name',
+                  'part_available_at', 'personnel', 'result']
+
+
+def it_personnel():
+    return User.objects.filter(role=Role.IT_PERSONNEL, is_active=True)
+
+
+def not_future(value):
+    if value > timezone.localdate():
+        raise serializers.ValidationError('This date can’t be in the future.')
+    return value
+
+
+class RemarksInput(serializers.Serializer):
+    remarks = serializers.CharField(required=False, allow_blank=True, default='')
+
+
+class ReasonInput(serializers.Serializer):
+    reason = serializers.CharField(allow_blank=True)  # emptiness checked in services with a clear message
+
+
+class PersonnelInput(serializers.Serializer):
+    personnel = serializers.PrimaryKeyRelatedField(many=True, queryset=it_personnel(), allow_empty=True,
+                                                   error_messages={'does_not_exist': 'Pick active IT personnel only.'})
+
+    def validate_personnel(self, value):
+        return list(dict.fromkeys(value))  # drop duplicates, keep order
+
+
+class ResumeInput(PersonnelInput):
+    part_available_at = serializers.DateField(validators=[not_future])
+
+
+class ResultInput(serializers.ModelSerializer):
+    class Meta:
+        model = JobResult
+        fields = ['outcome', 'work_performed', 'technical_findings', 'recommendation', 'date_performed',
+                  'date_returned', 'remarks']
+        extra_kwargs = {'date_performed': {'validators': [not_future]}, 'date_returned': {'validators': [not_future]}}
+
+    def validate(self, attrs):
+        if attrs['date_returned'] < attrs['date_performed']:
+            raise serializers.ValidationError({'date_returned': 'The form can’t come back before the work was done.'})
+        return attrs
+
+
 class JobRequestListSerializer(serializers.ModelSerializer):
     department_name = serializers.CharField(source='department.name', read_only=True)
     category_name = serializers.CharField(source='category.name', read_only=True)
@@ -39,6 +127,8 @@ class JobRequestSerializer(serializers.ModelSerializer):
     category_name = serializers.CharField(source='category.name', read_only=True)
     created_by_name = serializers.CharField(source='created_by.full_name', read_only=True)
     history = HistorySerializer(many=True, read_only=True)
+    approval = ApprovalSerializer(read_only=True, default=None)
+    assignments = AssignmentSerializer(many=True, read_only=True)
     actions = serializers.SerializerMethodField()
 
     class Meta:
@@ -46,7 +136,8 @@ class JobRequestSerializer(serializers.ModelSerializer):
         fields = ['id', 'uuid', 'tracking_no', 'status', 'client_name', 'client_position', 'client_contact',
                   'department', 'department_name', 'category', 'category_name', 'priority', 'description',
                   'equipment_type', 'equipment_brand_model', 'serial_no', 'property_no',
-                  'created_by_name', 'created_at', 'updated_at', 'closed_at', 'history', 'actions']
+                  'created_by_name', 'created_at', 'updated_at', 'closed_at', 'history', 'approval', 'assignments',
+                  'actions']
         read_only_fields = ['uuid', 'tracking_no', 'status', 'closed_at']
 
     def get_actions(self, job):
@@ -69,3 +160,4 @@ class JobRequestSerializer(serializers.ModelSerializer):
         if not value.strip():
             raise serializers.ValidationError('Describe the problem or request.')
         return value.strip()
+

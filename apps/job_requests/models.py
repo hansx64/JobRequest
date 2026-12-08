@@ -108,3 +108,67 @@ class RequestStatusHistory(TimeStamped):
     class Meta:
         db_table = 'request_status_history'
         ordering = ['changed_at', 'id']
+
+
+class Decision(models.TextChoices):
+    APPROVED = 'APPROVED', 'Approved'
+    DISAPPROVED = 'DISAPPROVED', 'Disapproved'
+
+
+class RequestApproval(TimeStamped):
+    job_request = models.OneToOneField(JobRequest, on_delete=models.PROTECT, related_name='approval')
+    decision = models.CharField(max_length=12, choices=Decision.choices)
+    remarks = models.TextField(blank=True)  # required when disapproved (services.py)
+    decided_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name='+')
+    decided_at = models.DateTimeField()
+
+    class Meta:
+        db_table = 'request_approvals'
+
+
+class RequestAssignment(TimeStamped):
+    """One assignment cycle. Cycle 1 comes from approval; cycles 2+ start when a paused job resumes."""
+    job_request = models.ForeignKey(JobRequest, on_delete=models.PROTECT, related_name='assignments')
+    cycle_no = models.PositiveSmallIntegerField()
+    assigned_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name='+')
+    assigned_at = models.DateTimeField()
+    released_at = models.DateTimeField(null=True, blank=True)
+    released_by = models.ForeignKey(User, on_delete=models.PROTECT, null=True, blank=True, related_name='+')
+    part_available_at = models.DateField(null=True, blank=True)
+
+    class Meta:
+        db_table = 'request_assignments'
+        ordering = ['cycle_no']
+        constraints = [models.UniqueConstraint(fields=['job_request', 'cycle_no'], name='unique_cycle_per_request')]
+
+
+class AssignmentPersonnel(TimeStamped):
+    assignment = models.ForeignKey(RequestAssignment, on_delete=models.PROTECT, related_name='personnel')
+    personnel = models.ForeignKey(User, on_delete=models.PROTECT, related_name='assignment_links')
+    added_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name='+')
+    removed_at = models.DateTimeField(null=True, blank=True)  # set instead of deleting
+
+    class Meta:
+        db_table = 'assignment_personnel'
+        ordering = ['id']
+        constraints = [models.UniqueConstraint(fields=['assignment', 'personnel'], name='unique_personnel_per_cycle')]
+
+
+class Outcome(models.TextChoices):
+    COMPLETED = 'COMPLETED', 'Completed'
+    FOR_RECOMMENDATION = 'FOR_RECOMMENDATION', 'For recommendation'
+
+
+class JobResult(TimeStamped):
+    assignment = models.OneToOneField(RequestAssignment, on_delete=models.PROTECT, related_name='result')
+    outcome = models.CharField(max_length=20, choices=Outcome.choices)
+    work_performed = models.TextField()
+    technical_findings = models.TextField()
+    recommendation = models.TextField(blank=True)  # required for FOR_RECOMMENDATION (services.py)
+    date_performed = models.DateField()
+    date_returned = models.DateField()
+    remarks = models.TextField(blank=True)
+    encoded_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name='+')
+
+    class Meta:
+        db_table = 'job_results'

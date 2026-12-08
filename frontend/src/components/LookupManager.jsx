@@ -1,5 +1,5 @@
 import { Pencil, Plus } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import api, { fieldErrors } from '../api'
 import Dialog from './Dialog'
 import Field from './Field'
@@ -15,8 +15,8 @@ export default function LookupManager({ title, description, endpoint, noun, fiel
   const [loadError, setLoadError] = useState(false)
   const [editing, setEditing] = useState(null)
 
-  const load = () => api.get(endpoint).then((r) => setRows(r.data)).catch(() => setLoadError(true))
-  useEffect(() => { load() }, [])
+  const load = useCallback(() => api.get(endpoint).then((r) => setRows(r.data)).catch(() => setLoadError(true)), [endpoint])
+  useEffect(() => { load() }, [load])
 
   const onSaved = (saved) => {
     setRows((list) => (list.some((r) => r.id === saved.id) ? list.map((r) => (r.id === saved.id ? saved : r)) : [...list, saved]))

@@ -1,13 +1,16 @@
 import { ArrowLeft, Pencil } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
-import api, { PRIORITY_LABELS, STATUS_LABELS, formatDateTime } from '../api'
+import api, { PRIORITY_LABELS, STATUS_LABELS, formatDate, formatDateTime } from '../api'
+import ActionDialog, { ACTIONS } from '../components/RequestActions'
 import StatusBadge from '../components/StatusBadge'
 
 export default function RequestDetail() {
   const { id } = useParams()
   const [job, setJob] = useState(null)
   const [error, setError] = useState('')
+  const [action, setAction] = useState(null)
+  const [notice, setNotice] = useState('')
 
   const load = useCallback(() => {
     api.get(`/requests/${id}/`).then((r) => setJob(r.data))
@@ -19,6 +22,11 @@ export default function RequestDetail() {
   if (!job) return <p className="p-8 text-sm text-muted" role="status">Loading…</p>
 
   const can = (a) => job.actions.includes(a)
+  const done = (data) => {
+    setAction(null)
+    setJob(data)
+    setNotice(data.needs_reprint ? 'Personnel changed after the job order was printed. Reprint it so the form shows the right names.' : '')
+  }
 
   return (
     <>
@@ -32,6 +40,11 @@ export default function RequestDetail() {
             <StatusBadge status={job.status} />
           </div>
           <div className="flex flex-wrap gap-2">
+            {Object.keys(ACTIONS).filter(can).map((a) => (
+              <button key={a} type="button" className={`btn ${ACTIONS[a].style}`} onClick={() => setAction(a)}>
+                {ACTIONS[a].label}
+              </button>
+            ))}
             {can('edit') && (
               <Link to={`/requests/${job.id}/edit`} className="btn btn-secondary"><Pencil size={15} aria-hidden="true" /> Edit details</Link>
             )}
@@ -39,8 +52,17 @@ export default function RequestDetail() {
         </div>
       </header>
 
+      {notice && (
+        <p role="status" className="mx-8 mt-6 rounded-md border border-st-pending/30 bg-st-pending-bg px-4 py-3 text-sm text-st-pending">{notice}</p>
+      )}
+
       <div className="grid grid-cols-[minmax(0,1fr)_20rem] gap-6 p-8">
         <div className="space-y-6">
+          {job.approval?.decision === 'DISAPPROVED' && (
+            <p className="rounded-md border border-st-disapproved/30 bg-st-disapproved-bg px-4 py-3 text-sm text-st-disapproved">
+              Disapproved by {job.approval.decided_by_name} on {formatDateTime(job.approval.decided_at)}: {job.approval.remarks}
+            </p>
+          )}
           <Section title="Request">
             <Item label="Client">{job.client_name}</Item>
             <Item label="Position">{job.client_position}</Item>
@@ -56,6 +78,7 @@ export default function RequestDetail() {
             <Item label="Serial no.">{job.serial_no}</Item>
             <Item label="Property no.">{job.property_no}</Item>
           </Section>
+          {[...job.assignments].reverse().map((a) => <Cycle key={a.id} cycle={a} />)}
         </div>
 
         <aside className="space-y-6">
@@ -75,7 +98,41 @@ export default function RequestDetail() {
           <p className="text-xs text-muted">Encoded by {job.created_by_name} on {formatDateTime(job.created_at)}</p>
         </aside>
       </div>
+
+      {action && <ActionDialog action={action} job={job} onClose={() => setAction(null)} onDone={done} />}
     </>
+  )
+}
+
+function Cycle({ cycle }) {
+  const r = cycle.result
+  return (
+    <Section title={`Assignment cycle ${cycle.cycle_no}`}>
+      <Item label="Personnel" wide>
+        <ul className="flex flex-wrap gap-2">
+          {cycle.personnel.map((p) => (
+            <li key={p.id} className={`rounded-md border border-line px-2.5 py-1 ${p.removed_at ? 'text-muted line-through' : ''}`}>
+              {p.full_name}{p.removed_at && <span className="sr-only"> (removed {formatDateTime(p.removed_at)})</span>}
+            </li>
+          ))}
+        </ul>
+      </Item>
+      <Item label="Assigned">{formatDateTime(cycle.assigned_at)} by {cycle.assigned_by_name}</Item>
+      <Item label="Form released">{cycle.released_at && `${formatDateTime(cycle.released_at)} by ${cycle.released_by_name}`}</Item>
+      {cycle.part_available_at && <Item label="Part available">{formatDate(cycle.part_available_at)}</Item>}
+      {r && (
+        <>
+          <Item label="Outcome"><span className="font-semibold">{STATUS_LABELS[r.outcome]}</span></Item>
+          <Item label="Date performed">{formatDate(r.date_performed)}</Item>
+          <Item label="Date returned">{formatDate(r.date_returned)}</Item>
+          <Item label="Work performed" wide><span className="whitespace-pre-line">{r.work_performed}</span></Item>
+          <Item label="Technical findings" wide><span className="whitespace-pre-line">{r.technical_findings}</span></Item>
+          {r.recommendation && <Item label="Recommendation" wide><span className="whitespace-pre-line">{r.recommendation}</span></Item>}
+          {r.remarks && <Item label="Remarks" wide><span className="whitespace-pre-line">{r.remarks}</span></Item>}
+          <Item label="Encoded" wide>{formatDateTime(r.created_at)} by {r.encoded_by_name}</Item>
+        </>
+      )}
+    </Section>
   )
 }
 
