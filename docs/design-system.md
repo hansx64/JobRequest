@@ -5,8 +5,10 @@ The tokens live in `frontend/src/index.css` (Tailwind v4 `@theme`). Use the toke
 
 ## Direction
 A calm, dense desktop tool for office staff who use it all day (1366×768 and up). It uses a sidebar app shell, with
-tables on plain white panels. The one brand moment is the login panel: deep harbour blue with faint ruled lines, a
-nod to the paper job order. Everything else stays quiet: no gradients, no card grids, and shadows only on dialogs.
+tables on plain white panels. The brand comes from the university: the MPSU header (`public/mpsu-header.jpg`) runs across
+the top of every page and the login screen, the ICT logo (`public/ict-logo.png`, on a white tile) sits in the sidebar, and
+the colours are MPSU green with the ICT logo's orange as the one accent (the active nav marker). Everything else stays
+quiet: no gradients, no card grids, and shadows only on dialogs.
 
 ## Colour
 | Token | Hex | Use |
@@ -16,8 +18,9 @@ nod to the paper job order. Everything else stays quiet: no gradients, no card g
 | `ink` | #18232E | Body text (14.7:1) |
 | `muted` | #56636F | Secondary text (5.7:1 on paper) |
 | `line` / `line-strong` | #D9E0E5 / #84919D | Dividers / input borders (3:1) |
-| `brand` / `brand-hover` / `brand-soft` | #1D6A85 / #16566D / #E3EFF4 | Primary actions, links, focus ring |
-| `nav` / `nav-hover` / `nav-text` / `nav-muted` | #10293A / #1A3A50 / #D5E1E8 / #8EA6B5 | Sidebar |
+| `brand` / `brand-hover` / `brand-soft` | #1E6B34 / #175429 / #E6F2E9 | Primary actions, links, focus ring (6.6:1 on white) |
+| `accent` | #F8AE3F | ICT orange: active nav marker only (6.8:1 on nav) |
+| `nav` / `nav-hover` / `nav-text` / `nav-muted` | #0E3A1E / #17502B / #DDEDE1 / #9CC3A6 | Sidebar (text 10.5:1, muted 6.6:1) |
 | `danger`, `success` (+ `-soft`) | #B42318, #166534 | Errors, confirmations |
 
 ## Status badges

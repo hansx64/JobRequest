@@ -1,4 +1,4 @@
-import { BarChart3, Building2, ClipboardList, FileText, History, LayoutDashboard, LogOut, Settings, Tags, UserCog, Users } from 'lucide-react'
+import { BarChart3, Building2, FileText, History, LayoutDashboard, LogOut, Settings, Tags, UserCog, Users } from 'lucide-react'
 import { NavLink, Outlet, useNavigate } from 'react-router'
 import { ROLE_LABELS } from '../api'
 import { useAuth } from '../auth'
@@ -16,7 +16,7 @@ const NAV = [
 
 const linkClass = ({ isActive }) =>
   `flex h-9 items-center gap-3 rounded-md px-3 text-sm font-medium transition-colors ${
-    isActive ? 'bg-nav-hover text-white shadow-[inset_3px_0_0_#7CC4DD]' : 'text-nav-text hover:bg-nav-hover hover:text-white'
+    isActive ? 'bg-nav-hover text-white shadow-[inset_3px_0_0_var(--color-accent)]' : 'text-nav-text hover:bg-nav-hover hover:text-white'
   }`
 
 export default function Layout() {
@@ -35,12 +35,12 @@ export default function Layout() {
       </a>
       <aside className="sticky top-0 flex h-screen w-60 shrink-0 flex-col bg-nav text-nav-text print:hidden">
         <div className="flex items-center gap-3 px-5 py-5">
-          <span className="grid size-9 place-items-center rounded-md bg-brand text-white">
-            <ClipboardList size={20} aria-hidden="true" />
+          <span className="grid h-10 w-14 shrink-0 place-items-center rounded-md bg-white p-1">
+            <img src="/ict-logo.png" alt="ICT" className="max-h-full" />
           </span>
           <div className="leading-tight">
-            <p className="font-semibold text-white">ICT Job Requests</p>
-            <p className="text-xs text-nav-muted">ICT Office</p>
+            <p className="font-semibold text-white">Job Requests</p>
+            <p className="text-xs text-nav-muted">ICT Unit, MPSU</p>
           </div>
         </div>
 
@@ -75,6 +75,8 @@ export default function Layout() {
       </aside>
 
       <main id="main" className="min-w-0 flex-1">
+        <img src="/mpsu-header.jpg" alt="Mountain Province State University, Bontoc, Mountain Province"
+          width="1655" height="192" className="block h-auto w-full print:hidden" />
         <Outlet />
       </main>
     </div>

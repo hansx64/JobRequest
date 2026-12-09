@@ -27,14 +27,16 @@
   --color-line: #D9E0E5;         /* dividers, panel borders */
   --color-line-strong: #84919D;  /* input borders, 3.3:1 on white */
 
-  --color-brand: #1D6A85;        /* primary actions, links, focus; 6.1:1 on white */
-  --color-brand-hover: #16566D;
-  --color-brand-soft: #E3EFF4;   /* selected rows, active hints */
+  /* MPSU green (from the university header) with the ICT logo's orange as the accent. */
+  --color-brand: #1E6B34;        /* primary actions, links, focus; 6.6:1 on white */
+  --color-brand-hover: #175429;
+  --color-brand-soft: #E6F2E9;   /* selected rows, active hints */
+  --color-accent: #F8AE3F;       /* ICT orange: active nav marker only (6.8:1 on nav) */
 
-  --color-nav: #10293A;          /* sidebar */
-  --color-nav-hover: #1A3A50;
-  --color-nav-text: #D5E1E8;     /* 11.3:1 on nav */
-  --color-nav-muted: #8EA6B5;    /* 5.9:1 on nav */
+  --color-nav: #0E3A1E;          /* sidebar */
+  --color-nav-hover: #17502B;
+  --color-nav-text: #DDEDE1;     /* 10.5:1 on nav */
+  --color-nav-muted: #9CC3A6;    /* 6.6:1 on nav */
 
   --color-danger: #B42318;
   --color-danger-soft: #FEF3F2;
