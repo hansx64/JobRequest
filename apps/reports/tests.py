@@ -58,6 +58,17 @@ class DashboardTests(WorkflowBase):
         self.client.force_login(self.tech2)
         self.assertEqual(self.client.get('/api/dashboard/').data['counts'], {})
 
+    def test_nav_counts_follow_each_roles_inbox(self):
+        for user, n in ((self.admin, 1), (self.desk, 0), (self.tech, 0)):
+            self.client.force_login(user)
+            self.assertEqual(self.client.get('/api/nav-counts/').data, {'requests': n})
+        self.to(S.ASSIGNED)
+        for user, n in ((self.admin, 0), (self.tech, 1)):
+            self.client.force_login(user)
+            self.assertEqual(self.client.get('/api/nav-counts/').data, {'requests': n})
+        self.client.logout()
+        self.assertEqual(self.client.get('/api/nav-counts/').status_code, 403)
+
     def test_performance_panel(self):
         second = self.create()['id']  # stays open, assigned to tech2
         self.to(S.IN_PROGRESS)

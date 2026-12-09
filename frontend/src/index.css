@@ -181,6 +181,14 @@
   .svc-value { opacity: 0; }
   .svc-in .svc-value { animation: svc-fade 250ms ease-out calc(var(--d) + 600ms) both; }
   @keyframes svc-grow { to { transform: scaleX(1); } }
+
+  /* Unread badge digits: the old number rolls out as the new one rolls in (up when the count grows). */
+  .roll-in-up, .roll-in-down { animation: roll-in 320ms cubic-bezier(.2, .8, .2, 1) both; }
+  .roll-out-up, .roll-out-down { animation: roll-out 320ms cubic-bezier(.2, .8, .2, 1) both; }
+  .roll-in-up { --from: 100%; }   .roll-out-up { --to: -100%; }
+  .roll-in-down { --from: -100%; } .roll-out-down { --to: 100%; }
+  @keyframes roll-in { from { transform: translateY(var(--from)); } }
+  @keyframes roll-out { to { transform: translateY(var(--to)); } }
   @keyframes svc-fade { to { opacity: 1; } }
   @media (prefers-reduced-motion: reduce) {
     .svc-fill, .svc-in .svc-fill { animation: none; transform: none; }

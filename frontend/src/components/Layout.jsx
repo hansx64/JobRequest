@@ -1,12 +1,13 @@
 import { BarChart3, Building2, FileText, History, LayoutDashboard, LogOut, Moon, Settings, Sun, Tags, UserCog, Users } from 'lucide-react'
-import { useState } from 'react'
-import { NavLink, Outlet, useNavigate } from 'react-router'
-import { ROLE_LABELS } from '../api'
+import { useEffect, useState } from 'react'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import api, { ROLE_LABELS } from '../api'
 import { useAuth } from '../auth'
+import UnreadBadge from './UnreadBadge'
 
 const NAV = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
-  { to: '/requests', label: 'Job requests', techLabel: 'My jobs', icon: FileText },
+  { to: '/requests', label: 'Job requests', techLabel: 'My jobs', icon: FileText, badge: 'requests' },
   { to: '/reports', label: 'Reports', icon: BarChart3, roles: ['ADMIN'] },
   { to: '/activity', label: 'Activity log', icon: History, roles: ['ADMIN'] },
   { to: '/users', label: 'Users', icon: Users, roles: ['ADMIN'], group: 'Setup' },
@@ -17,7 +18,7 @@ const NAV = [
 
 // macOS source list: the selected item is an accent pill; other icons wear the accent tint.
 const linkClass = ({ isActive }) =>
-  `flex h-8 items-center gap-2.5 rounded-[7px] px-2.5 text-sm transition-colors ${
+  `flex h-10 items-center gap-3 rounded-lg px-3 text-[15px] transition-colors ${
     isActive ? 'bg-brand font-medium text-paper [&_svg]:text-paper' : 'text-nav-text hover:bg-ink/5 [&_svg]:text-brand'
   }`
 
@@ -25,6 +26,35 @@ export default function Layout() {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
   const [dark, setDark] = useState(() => document.documentElement.dataset.theme === 'dark')
+  const { pathname } = useLocation()
+
+  // Unread badges: the count of new work, hidden once the item is opened until the count changes again.
+  const seenKey = `navSeen:${user.id}`
+  const [counts, setCounts] = useState({})
+  const [seen, setSeen] = useState(() => JSON.parse(localStorage.getItem(seenKey) || '{}'))
+  useEffect(() => {
+    const load = () => api.get('/nav-counts/').then((r) => setCounts(r.data)).catch(() => {})
+    load()
+    const timer = setInterval(load, 30000)
+    return () => clearInterval(timer)
+  }, [pathname])
+  useEffect(() => {
+    const open = NAV.find((item) => item.badge && pathname.startsWith(item.to))?.badge
+    if (open && counts[open] !== undefined && seen[open] !== counts[open]) {
+      const next = { ...seen, [open]: counts[open] }
+      setSeen(next)
+      localStorage.setItem(seenKey, JSON.stringify(next))
+    }
+  }, [pathname, counts, seen, seenKey])
+
+  const badge = (key) => {
+    const n = counts[key]
+    const show = n > 0 && n !== seen[key]
+    return <>
+      {show && <span className="sr-only">, {n} new</span>}
+      <UnreadBadge count={n} show={show} />
+    </>
+  }
 
   const toggleTheme = () => {
     const theme = dark ? 'light' : 'dark'
@@ -43,7 +73,7 @@ export default function Layout() {
       <a href="#main" className="sr-only z-10 rounded-md bg-surface px-3 py-2 focus:not-sr-only focus:absolute focus:top-2 focus:left-2">
         Skip to content
       </a>
-      <aside className="sticky top-2 flex h-[calc(100vh-1rem)] w-60 shrink-0 flex-col rounded-xl border border-ink/[0.08]
+      <aside className="sticky top-2 flex h-[calc(100vh-1rem)] w-64 shrink-0 flex-col rounded-xl border border-ink/[0.08]
         bg-nav/80 text-nav-text shadow-[0_8px_24px_-12px_rgb(0_0_0/0.18)] backdrop-blur-xl print:hidden">
         <div className="flex items-center gap-3 px-4 pt-4 pb-3">
           <span className="grid h-10 w-14 shrink-0 place-items-center rounded-lg bg-white p-1 ring-1 ring-black/5">
@@ -55,36 +85,37 @@ export default function Layout() {
           </div>
         </div>
 
-        <nav aria-label="Main" className="flex-1 space-y-0.5 px-2.5 py-2">
+        <nav aria-label="Main" className="flex-1 space-y-1 px-3 py-2">
           {NAV.filter((item) => !item.roles || item.roles.includes(user.role)).map((item, i, items) => (
             <div key={item.to}>
               {item.group && item.group !== items[i - 1]?.group && (
-                <p className="px-2.5 pt-4 pb-1 text-[11px] font-semibold text-nav-muted">{item.group}</p>
+                <p className="px-3 pt-5 pb-1.5 text-xs font-semibold text-nav-muted">{item.group}</p>
               )}
               <NavLink to={item.to} end={item.end} className={linkClass}>
-                <item.icon size={18} aria-hidden="true" />
+                <item.icon size={20} aria-hidden="true" />
                 {user.role === 'IT_PERSONNEL' && item.techLabel ? item.techLabel : item.label}
+                {item.badge && counts[item.badge] !== undefined && badge(item.badge)}
               </NavLink>
             </div>
           ))}
         </nav>
 
-        <div className="space-y-0.5 border-t border-ink/[0.08] px-2.5 py-3">
-          <div className="px-2.5 pb-2">
+        <div className="space-y-1 border-t border-ink/[0.08] px-3 py-3">
+          <div className="px-3 pb-2">
             <p className="truncate text-sm font-semibold">{user.full_name || user.username}</p>
             <p className="text-xs text-nav-muted">{ROLE_LABELS[user.role]}</p>
           </div>
           <NavLink to="/account" className={linkClass}>
-            <UserCog size={18} aria-hidden="true" />
+            <UserCog size={20} aria-hidden="true" />
             My account
           </NavLink>
           <button type="button" onClick={toggleTheme} aria-pressed={dark} className={`${linkClass({ isActive: false })} w-full cursor-pointer`}>
-            {dark ? <Moon size={18} aria-hidden="true" /> : <Sun size={18} aria-hidden="true" />}
+            {dark ? <Moon size={20} aria-hidden="true" /> : <Sun size={20} aria-hidden="true" />}
             Dark mode
             <span className="ml-auto text-xs text-nav-muted" aria-hidden="true">{dark ? 'On' : 'Off'}</span>
           </button>
           <button type="button" onClick={signOut} className={`${linkClass({ isActive: false })} w-full cursor-pointer`}>
-            <LogOut size={18} aria-hidden="true" />
+            <LogOut size={20} aria-hidden="true" />
             Sign out
           </button>
         </div>

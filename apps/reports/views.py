@@ -27,6 +27,15 @@ QUEUES = {  # role: [(status, heading)] shown on the dashboard, oldest first
 }
 
 
+# The one status per role that means "new work waiting for you": the sidebar's unread badge.
+INBOX = {Role.ADMIN: S.PENDING_APPROVAL, Role.FRONT_DESK: S.APPROVED, Role.IT_PERSONNEL: S.ASSIGNED}
+
+
+class NavCountsView(APIView):
+    def get(self, request):
+        return Response({'requests': visible_requests(request.user).filter(status=INBOX[request.user.role]).count()})
+
+
 class DashboardView(APIView):
     def get(self, request):
         user = request.user

@@ -81,6 +81,7 @@ Every endpoint needs a signed-in session, except `csrf` and `login`. Roles are c
 | POST | `/api/requests/<id>/attachments/`, then GET `/api/attachments/<id>/download/` | admin and front desk / anyone who can see the request |
 | GET / PATCH | `/api/settings/` | everyone / admin |
 | GET | `/api/dashboard/` | everyone (per role) |
+| GET | `/api/nav-counts/` | everyone: new work in their inbox (sidebar badge) |
 | GET | `/api/reports/`, `/api/reports/export/` | admin (`date_from`, `date_to`, `group_by`) |
 | GET | `/api/activity/`, `/api/activity/actions/`, `/api/sync-logs/` | admin |
 
