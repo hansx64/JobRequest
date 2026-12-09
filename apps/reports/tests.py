@@ -58,6 +58,17 @@ class DashboardTests(WorkflowBase):
         self.client.force_login(self.tech2)
         self.assertEqual(self.client.get('/api/dashboard/').data['counts'], {})
 
+    def test_funnel_counts_each_step_reached(self):
+        self.client.force_login(self.admin)
+        steps = lambda: self.client.get('/api/dashboard/').data['funnel']  # noqa: E731
+        self.assertEqual(steps()['month'], {'encoded': 1, 'approved': 0, 'assigned': 0, 'in_progress': 0, 'completed': 0})
+        self.to(S.IN_PROGRESS)
+        f = steps()
+        self.assertEqual(f['month'], {'encoded': 1, 'approved': 1, 'assigned': 1, 'in_progress': 1, 'completed': 0})
+        self.assertEqual(f['year'], f['month'])
+        self.client.force_login(self.tech)
+        self.assertNotIn('funnel', self.client.get('/api/dashboard/').data)
+
     def test_nav_counts_follow_each_roles_inbox(self):
         for user, n in ((self.admin, 1), (self.desk, 0), (self.tech, 0)):
             self.client.force_login(user)
@@ -94,6 +105,7 @@ class DashboardTests(WorkflowBase):
         self.assertEqual(period_bounds(date(2026, 12, 9), 1), (date(2026, 12, 1), date(2027, 1, 1)))
         self.assertEqual(period_bounds(date(2026, 12, 9), 3), (date(2026, 10, 1), date(2027, 1, 1)))
         self.assertEqual(period_bounds(date(2026, 5, 31), 3), (date(2026, 4, 1), date(2026, 7, 1)))
+        self.assertEqual(period_bounds(date(2026, 5, 31), 12), (date(2026, 1, 1), date(2027, 1, 1)))
 
 
 class ReportTests(WorkflowBase):

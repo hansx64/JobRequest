@@ -58,6 +58,8 @@ class DashboardView(APIView):
             today = timezone.localdate()
             body['performance'] = {'month': performance(*period_bounds(today, 1), today),
                                    'quarter': performance(*period_bounds(today, 3), today)}
+            body['funnel'] = {k: funnel(*period_bounds(today, months))
+                              for k, months in (('month', 1), ('quarter', 3), ('year', 12))}
         return Response(body)
 
     def trend(self):
@@ -75,6 +77,16 @@ class DashboardView(APIView):
         enc, done = [key(d) for d in encoded], [key(d) for d in completed]
         return [{'month': m.strftime('%Y-%m'), 'encoded': enc.count(m.strftime('%Y-%m')),
                  'completed': done.count(m.strftime('%Y-%m'))} for m in months]
+
+
+FUNNEL = [S.APPROVED, S.ASSIGNED, S.IN_PROGRESS, S.COMPLETED]
+
+
+def funnel(start, end):
+    """Of the requests encoded in [start, end): how many ever reached each workflow step."""
+    reached = {s.lower(): Count('id', filter=Q(history__to_status=s), distinct=True) for s in FUNNEL}
+    return JobRequest.objects.filter(created_at__date__gte=start, created_at__date__lt=end) \
+        .aggregate(encoded=Count('id', distinct=True), **reached)
 
 
 def period_bounds(today, months):

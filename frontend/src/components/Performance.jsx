@@ -5,13 +5,13 @@ import { formatHours } from '../api'
 import Dialog from './Dialog'
 
 // Critically damped spring, 587 ms: rows and the period thumb settle without overshoot.
-const SPRING = 'transform 587ms linear(0, 0.057, 0.18, 0.321, 0.455, 0.573, 0.671, 0.75, 0.812, 0.86, 0.896, 0.924, 0.944, 0.96, 0.971, 0.979, 0.985, 0.989, 0.992, 0.994, 0.996, 0.997, 0.998, 0.999, 1)'
+export const SPRING = 'transform 587ms linear(0, 0.057, 0.18, 0.321, 0.455, 0.573, 0.671, 0.75, 0.812, 0.86, 0.896, 0.924, 0.944, 0.96, 0.971, 0.979, 0.985, 0.989, 0.992, 0.994, 0.996, 0.997, 0.998, 0.999, 1)'
 const ROW = 62
 const PERIODS = [['month', 'Month'], ['quarter', 'Quarter']]
 const monthName = (iso, opts) => new Date(`${iso}T00:00`).toLocaleDateString('en-PH', opts)
 
 /** Animates a number toward `value` (instant when reduced motion is on). */
-function useCountUp(value, ms = 900) {
+export function useCountUp(value, ms = 900) {
   const [shown, setShown] = useState(value)
   const from = useRef(value)
   useEffect(() => {
@@ -57,13 +57,15 @@ export default function Performance({ data, toast }) {
   )
 }
 
-function PeriodSwitch({ value, onChange }) {
-  const index = PERIODS.findIndex(([k]) => k === value)
+/** Segmented period control; the white thumb springs to the chosen option. `options`: [[key, label], ...]. */
+export function PeriodSwitch({ value, onChange, options = PERIODS }) {
+  const index = options.findIndex(([k]) => k === value)
   return (
-    <div className="relative mt-4 grid grid-cols-2 rounded-lg bg-paper p-1" role="group" aria-label="Period">
-      <span aria-hidden="true" className="absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-md bg-surface shadow-sm ring-1 ring-ink/5"
-        style={{ transform: `translateX(${index * 100}%)`, transition: SPRING }} />
-      {PERIODS.map(([k, label]) => (
+    <div className="relative mt-4 grid rounded-lg bg-paper p-1" role="group" aria-label="Period"
+      style={{ gridTemplateColumns: `repeat(${options.length}, 1fr)` }}>
+      <span aria-hidden="true" className="absolute inset-y-1 left-1 rounded-md bg-surface shadow-sm ring-1 ring-ink/5"
+        style={{ width: `calc((100% - 8px) / ${options.length})`, transform: `translateX(${index * 100}%)`, transition: SPRING }} />
+      {options.map(([k, label]) => (
         <button key={k} type="button" aria-pressed={value === k} onClick={() => onChange(k)}
           className={`relative h-8 cursor-pointer rounded-md text-sm font-semibold ${value === k ? 'text-ink' : 'text-muted hover:text-ink'}`}>
           {label}
