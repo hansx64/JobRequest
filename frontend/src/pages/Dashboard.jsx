@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import api, { STATUS_LABELS, since } from '../api'
 import { useAuth } from '../auth'
 import { TrendChart } from '../components/Charts'
 import PageHeader from '../components/PageHeader'
+import Performance from '../components/Performance'
 import Priority from '../components/Priority'
 
 const TILES = ['PENDING_APPROVAL', 'APPROVED', 'ASSIGNED', 'IN_PROGRESS', 'FOR_RECOMMENDATION']
@@ -14,7 +15,25 @@ export default function Dashboard() {
   const [error, setError] = useState(false)
   const isTech = user.role === 'IT_PERSONNEL'
 
-  useEffect(() => { api.get('/dashboard/').then((r) => setData(r.data)).catch(() => setError(true)) }, [])
+  const [toast, setToast] = useState(null)
+  const seen = useRef(null) // completions already on screen; a new one gets a toast
+
+  const load = useCallback(() => api.get('/dashboard/').then((r) => {
+    const recent = r.data.performance?.quarter.recent ?? []
+    const fresh = seen.current && recent.find((c) => !seen.current.has(c.id))
+    if (fresh) {
+      setToast(fresh)
+      setTimeout(() => setToast(null), 3200)
+    }
+    seen.current = new Set(recent.map((c) => c.id))
+    setData(r.data)
+  }), [])
+
+  useEffect(() => {
+    load().catch(() => setError(true))
+    const timer = setInterval(() => load().catch(() => {}), 30000) // keep queues and counts current
+    return () => clearInterval(timer)
+  }, [load])
 
   return (
     <>
@@ -42,6 +61,8 @@ export default function Dashboard() {
             <div className="grid grid-cols-2 gap-6">
               {data.queues.map((q) => <Queue key={q.status} queue={q} />)}
             </div>
+
+            {data.performance && <Performance data={data.performance} toast={toast} />}
 
             {data.trend && (
               <section className="panel p-6" aria-labelledby="trend-heading">

@@ -12,7 +12,8 @@ from rest_framework.views import APIView
 
 from apps.accounts.models import Role
 from apps.accounts.permissions import roles_required
-from apps.job_requests.models import JobRequest, RequestStatusHistory, Status
+from apps.accounts.models import User
+from apps.job_requests.models import AssignmentPersonnel, JobRequest, OPEN_STATUSES, RequestStatusHistory, Status
 from apps.job_requests.services import visible_requests
 
 from .metrics import GROUPS, build_report, hours, timings
@@ -45,6 +46,9 @@ class DashboardView(APIView):
             month_start = timezone.localdate().replace(day=1)
             body['completed_this_month'] = RequestStatusHistory.objects.filter(
                 to_status=S.COMPLETED, changed_at__date__gte=month_start).count()
+            today = timezone.localdate()
+            body['performance'] = {'month': performance(*period_bounds(today, 1), today),
+                                   'quarter': performance(*period_bounds(today, 3), today)}
         return Response(body)
 
     def trend(self):
@@ -62,6 +66,59 @@ class DashboardView(APIView):
         enc, done = [key(d) for d in encoded], [key(d) for d in completed]
         return [{'month': m.strftime('%Y-%m'), 'encoded': enc.count(m.strftime('%Y-%m')),
                  'completed': done.count(m.strftime('%Y-%m'))} for m in months]
+
+
+def period_bounds(today, months):
+    """First day of the current month (months=1) or quarter (months=3), and first day of the next one."""
+    start = today.replace(month=(today.month - 1) // months * months + 1, day=1)
+    year, month = divmod(start.month - 1 + months, 12)
+    return start, date(start.year + year, month + 1, 1)
+
+
+def performance(start, end, today):
+    """Dashboard panel: how much of the period's intake is done, and each IT personnel's completed and open jobs."""
+    received = JobRequest.objects.filter(created_at__date__gte=start, created_at__date__lt=end)
+    statuses = list(received.values_list('status', flat=True))
+    completions = (RequestStatusHistory.objects.filter(to_status=S.COMPLETED, changed_at__date__gte=start,
+                                                      changed_at__date__lt=end)
+                   .select_related('job_request__category').order_by('-changed_at')
+                   .prefetch_related('job_request__history', 'job_request__assignments__personnel__personnel'))
+    people = {u.id: {'id': u.id, 'name': u.full_name or u.username, 'position': u.position, 'completed': 0,
+                     'open': 0, '_hours': []}
+              for u in User.objects.filter(role=Role.IT_PERSONNEL, is_active=True)}
+    recent, all_hours = [], []
+    for h in completions:
+        job = h.job_request
+        active = timings(list(job.history.all()))['active']
+        if active is not None:
+            all_hours.append(active)
+        cycle = max(job.assignments.all(), key=lambda a: a.cycle_no, default=None)  # the cycle that finished it
+        names = []
+        for link in (cycle.personnel.all() if cycle else []):
+            if link.removed_at is None:
+                names.append(link.personnel.full_name or link.personnel.username)
+                if link.personnel_id in people:
+                    people[link.personnel_id]['completed'] += 1
+                    if active is not None:
+                        people[link.personnel_id]['_hours'].append(active)
+        if len(recent) < 5:
+            recent.append({'id': h.id, 'job_id': job.id, 'tracking_no': job.tracking_no, 'service': job.category.name,
+                           'personnel': names, 'at': h.changed_at})
+    # Open work now: on the current cycle (no result yet) of a request that is assigned or in progress.
+    for pid in AssignmentPersonnel.objects.filter(
+            removed_at=None, assignment__result__isnull=True,
+            assignment__job_request__status__in=[S.ASSIGNED, S.IN_PROGRESS]).values_list('personnel_id', flat=True):
+        if pid in people:
+            people[pid]['open'] += 1
+    avg = lambda xs: hours(sum(xs, timedelta(0)) / len(xs)) if xs else None  # noqa: E731
+    rows = [{**{k: v for k, v in p.items() if k != '_hours'}, 'avg_hours': avg(p['_hours'])} for p in people.values()]
+    rows.sort(key=lambda r: (-r['completed'], r['open'], r['name']))
+    return {
+        'start': start, 'end': end - timedelta(days=1), 'days_left': (end - today).days - 1,
+        'received': len(statuses), 'completed': statuses.count(S.COMPLETED),
+        'open': sum(st in OPEN_STATUSES for st in statuses), 'avg_hours': avg(all_hours),
+        'personnel': rows, 'recent': recent,
+    }
 
 
 def report_params(request):

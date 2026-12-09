@@ -10,6 +10,7 @@ from apps.job_requests.models import JobRequest, RequestStatusHistory, Status
 from apps.job_requests.test_workflow import RESULT, WorkflowBase
 
 from .metrics import timings
+from .views import period_bounds
 
 S = Status
 T0 = datetime(2026, 3, 2, 8, 0, tzinfo=ZoneInfo('Asia/Manila'))
@@ -56,6 +57,30 @@ class DashboardTests(WorkflowBase):
         self.assertNotIn('trend', r)
         self.client.force_login(self.tech2)
         self.assertEqual(self.client.get('/api/dashboard/').data['counts'], {})
+
+    def test_performance_panel(self):
+        second = self.create()['id']  # stays open, assigned to tech2
+        self.to(S.IN_PROGRESS)
+        self.ok(self.desk, 'encode-result', {**RESULT, 'outcome': 'COMPLETED'})
+        self.job = second
+        self.to(S.APPROVED)
+        self.ok(self.desk, 'assign', {'personnel': [self.tech2.pk]})
+        self.client.force_login(self.desk)
+        month = self.client.get('/api/dashboard/').data['performance']['month']
+        self.assertEqual((month['received'], month['completed'], month['open']), (2, 1, 1))
+        rows = {r['name']: r for r in month['personnel']}
+        self.assertEqual((rows[self.tech.full_name]['completed'], rows[self.tech.full_name]['open']), (1, 0))
+        self.assertEqual((rows[self.tech2.full_name]['completed'], rows[self.tech2.full_name]['open']), (0, 1))
+        self.assertEqual(month['personnel'][0]['name'], self.tech.full_name)  # most completed first
+        self.assertEqual(month['recent'][0]['personnel'], [self.tech.full_name])
+        self.client.force_login(self.tech)
+        self.assertNotIn('performance', self.client.get('/api/dashboard/').data)  # no ranking of colleagues
+
+    def test_period_bounds(self):
+        from datetime import date
+        self.assertEqual(period_bounds(date(2026, 12, 9), 1), (date(2026, 12, 1), date(2027, 1, 1)))
+        self.assertEqual(period_bounds(date(2026, 12, 9), 3), (date(2026, 10, 1), date(2027, 1, 1)))
+        self.assertEqual(period_bounds(date(2026, 5, 31), 3), (date(2026, 4, 1), date(2026, 7, 1)))
 
 
 class ReportTests(WorkflowBase):
