@@ -108,18 +108,15 @@ function SectionTabs({ data, tab, onChange }) {
         return (
           <button key={s.id} type="button" role="tab" id={`tab-${s.id}`} aria-selected={on} aria-controls={`panel-${s.id}`}
             tabIndex={on ? 0 : -1} onClick={() => onChange(s.id)}
-            className={`flex cursor-pointer items-center gap-3.5 rounded-xl border px-4 py-3.5 text-left transition-colors ${
-              on ? 'border-brand bg-brand text-paper shadow-[0_6px_16px_-8px_rgb(0_0_0/0.35)]' : 'border-ink/[0.06] bg-surface hover:bg-zebra'}`}>
-            <span className={`grid size-11 shrink-0 place-items-center rounded-lg ${on ? 'bg-paper/15' : 'bg-brand-soft text-brand'}`}>
-              <s.icon size={22} aria-hidden="true" />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-base font-semibold">{s.label}</span>
-              <span className={`block truncate text-sm ${on ? 'text-paper/90' : 'text-muted'}`}>{s.hint}</span>
-            </span>
-            <span className="text-right">
-              <span className="block text-2xl leading-none font-semibold tabular-nums">{s.count(data)}</span>
-              <span className={`block text-xs ${on ? 'text-paper/90' : 'text-muted'}`}>{s.unit}</span>
+            title={`${s.hint}: ${s.count(data)} ${s.unit}`}
+            className={`flex h-14 cursor-pointer items-center justify-center gap-2.5 rounded-xl border text-base font-semibold
+              transition-[background-color,transform,box-shadow] duration-150 active:translate-y-px ${on
+                ? 'border-brand bg-brand text-paper shadow-[inset_0_1px_0_rgb(255_255_255/0.2),0_4px_12px_-4px_rgb(0_0_0/0.35)]'
+                : 'border-ink/12 bg-surface text-ink shadow-[0_1px_1px_rgb(0_0_0/0.06),0_2px_6px_-2px_rgb(0_0_0/0.10)] hover:-translate-y-px hover:bg-zebra active:shadow-none [&_svg]:text-brand'}`}>
+            <s.icon size={20} aria-hidden="true" />
+            {s.label}
+            <span className={`rounded-full px-2.5 py-0.5 text-sm tabular-nums ${on ? 'bg-paper/20' : 'bg-brand-soft text-brand'}`}>
+              {s.count(data)}<span className="sr-only"> {s.unit}</span>
             </span>
           </button>
         )
