@@ -50,7 +50,7 @@ export default function Dashboard() {
 
   return (
     <>
-      <PageHeader title="Dashboard" description={`Signed in as ${user.full_name || user.username}`} />
+      <PageHeader title="Dashboard" />
       <div className="space-y-5 px-6 py-5">
         {error && <p className="text-sm text-danger" role="alert">Couldn’t load the dashboard. Reload the page to try again.</p>}
         {!data && !error && <p className="text-sm text-muted" role="status">Loading…</p>}
