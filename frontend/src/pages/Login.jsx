@@ -1,96 +1,173 @@
-import { Eye, EyeOff, LoaderCircle } from 'lucide-react'
-import { useState } from 'react'
+import { Check, Eye, EyeOff, FileText, Lock, Monitor, Printer, User, Wifi, Wrench } from 'lucide-react'
+import { useRef, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router'
 import { fieldErrors } from '../api'
 import { useAuth } from '../auth'
 
-// Faint ruled lines: a nod to the paper job order form this system replaces.
-const ruled = {
-  backgroundImage: 'repeating-linear-gradient(to bottom, transparent 0 31px, rgb(255 255 255 / 0.06) 31px 32px)',
+// Sign in only: accounts are created and reset by the ICT admin, so there is no sign-up, SSO or email link.
+export default function Login() {
+  const { user } = useAuth()
+  const [phase, setPhase] = useState('form') // form -> busy -> done -> welcome
+
+  if (user && phase === 'form') return <Navigate to="/" replace />
+  return (
+    <AuthShell>
+      {phase === 'welcome' ? <SuccessView user={user} /> : <AuthForm phase={phase} setPhase={setPhase} />}
+    </AuthShell>
+  )
 }
 
-export default function Login() {
-  const { user, login } = useAuth()
+// size px, position, rotation, delay (negative = start mid-loop), shown on small screens
+const TILES = [
+  { icon: FileText, size: 120, pos: 'top-[14%] left-[6%]', r: '-6deg', delay: '0s', small: true },
+  { icon: Printer, size: 88, pos: 'bottom-[12%] left-[10%]', r: '5deg', delay: '-3s' },
+  { icon: Monitor, size: 140, pos: 'top-[18%] right-[7%]', r: '4deg', delay: '-5s' },
+  { icon: Wifi, size: 64, pos: 'bottom-[22%] right-[16%]', r: '-5deg', delay: '-1.5s', small: true },
+  { icon: Wrench, size: 76, pos: 'top-[62%] left-[24%]', r: '7deg', delay: '-7s' },
+]
+
+function AuthShell({ children }) {
+  return (
+    <div className="auth-bg relative flex min-h-dvh flex-col overflow-hidden">
+      {TILES.map(({ icon: Icon, size, pos, r, delay, small }) => (
+        <span key={pos} aria-hidden="true" className={`auth-tile ${pos} ${small ? '' : 'max-[760px]:hidden'}`}
+          style={{ width: size, height: size, '--r': r, animationDelay: delay }}>
+          <Icon size={Math.round(size * 0.34)} strokeWidth={1.5} />
+        </span>
+      ))}
+      <header className="relative flex items-center justify-between px-6 py-4">
+        <div className="flex items-center gap-3">
+          <span className="grid h-9 w-14 place-items-center rounded-md bg-white p-1 ring-1 ring-black/5">
+            <img src="/ict-logo.png" alt="ICT" className="max-h-full" />
+          </span>
+          <span className="text-sm leading-tight">
+            <span className="block font-semibold">Job Requests</span>
+            <span className="block text-muted">ICT Unit, Mountain Province State University</span>
+          </span>
+        </div>
+        <span className="text-sm text-muted max-[760px]:hidden">English</span>
+      </header>
+      <main className="relative flex flex-1 items-center justify-center px-4 py-8">
+        <div className="w-full max-w-[420px] rounded-[22px] max-[760px]:max-w-none bg-white p-7 shadow-[0_0_0_1px_rgb(14_58_30/0.06),0_30px_80px_-30px_rgb(14_58_30/0.35)]">
+          {children}
+        </div>
+      </main>
+    </div>
+  )
+}
+
+function shake(el) {
+  if (el && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    el.animate([0, -6, 6, -4, 4, 0].map((x) => ({ transform: `translateX(${x}px)` })), { duration: 380, easing: 'ease-in-out' })
+  }
+}
+
+function AuthForm({ phase, setPhase }) {
+  const { login } = useAuth()
   const navigate = useNavigate()
   const [form, setForm] = useState({ username: '', password: '' })
+  const [errors, setErrors] = useState({})
+  const [serverError, setServerError] = useState('')
   const [showPassword, setShowPassword] = useState(false)
-  const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
-
-  if (user) return <Navigate to="/" replace />
+  const refs = { username: useRef(null), password: useRef(null), card: useRef(null) }
 
   const submit = async (e) => {
     e.preventDefault()
-    setBusy(true)
-    setError('')
+    const found = {}
+    if (!form.username.trim()) found.username = 'Enter your username.'
+    if (!form.password) found.password = 'Enter your password.'
+    setErrors(found)
+    setServerError('')
+    const invalid = Object.keys(found)
+    if (invalid.length) {
+      invalid.forEach((k) => shake(refs[k].current?.parentElement))
+      refs[invalid[0]].current?.focus()
+      return
+    }
+    setPhase('busy')
     try {
-      await login(form.username, form.password)
-      navigate('/', { replace: true })
+      await login(form.username.trim(), form.password)
+      setPhase('done') // green button with a check, then the welcome view, then the app
+      setTimeout(() => setPhase('welcome'), 450)
+      setTimeout(() => navigate('/', { replace: true }), 450 + 1500)
     } catch (err) {
-      const errors = fieldErrors(err)
-      setError(errors.detail || 'Enter your username and password.')
-    } finally {
-      setBusy(false)
+      setPhase('form')
+      setServerError(fieldErrors(err).detail || 'Couldn’t sign in. Try again.')
+      shake(refs.card.current)
     }
   }
 
+  const set = (k) => (e) => {
+    setForm({ ...form, [k]: e.target.value })
+    if (errors[k]) setErrors({ ...errors, [k]: undefined })
+  }
+  const busy = phase !== 'form'
+
   return (
-    <div className="flex min-h-screen flex-col">
-      <img src="/mpsu-header.jpg" alt="Mountain Province State University, Bontoc, Mountain Province"
-        width="1655" height="192" className="block h-auto w-full" />
-      <div className="grid flex-1 grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-        <section className="relative flex flex-col bg-nav text-nav-text" style={ruled}>
-          <div className="flex flex-1 flex-col justify-between p-12">
-            <span className="grid h-16 w-24 place-items-center rounded-lg bg-white p-2">
-              <img src="/ict-logo.png" alt="Information and Communications Technology Unit" className="max-h-full" />
-            </span>
-            <div className="max-w-md">
-              <h2 className="text-4xl leading-tight font-semibold text-white">ICT Job Requests</h2>
-              <p className="mt-4 text-base leading-relaxed text-nav-text">
-                Encode requests, track approvals and assignments, and keep every job order on record.
-              </p>
-            </div>
-            <p className="text-sm text-nav-muted">For use on the office network only.</p>
-          </div>
-        </section>
+    <form ref={refs.card} onSubmit={submit} noValidate>
+      <h1 className="text-2xl font-semibold">Sign in</h1>
+      <p className="mt-1 text-sm text-muted">Use the account the ICT admin gave you.</p>
 
-        <section className="flex items-center justify-center bg-surface p-12">
-          <form onSubmit={submit} className="w-full max-w-sm" noValidate>
-            <h1 className="text-2xl font-semibold">Sign in</h1>
-            <p className="mt-1 text-sm text-muted">Use the account the ICT admin gave you.</p>
+      {serverError && (
+        <p role="alert" className="mt-5 rounded-lg border border-danger/30 bg-danger-soft px-3 py-2 text-sm text-danger">{serverError}</p>
+      )}
 
-            {error && (
-              <p role="alert" className="mt-6 rounded-md border border-danger/30 bg-danger-soft px-3 py-2 text-sm text-danger">
-                {error}
-              </p>
-            )}
+      <AuthField id="username" label="Username" icon={User} error={errors.username}>
+        <input ref={refs.username} id="username" className="auth-input h-[46px] w-full rounded-lg border border-line-strong bg-white pr-3 pl-10 text-sm"
+          autoComplete="username" autoFocus value={form.username} onChange={set('username')} disabled={busy}
+          aria-invalid={!!errors.username} aria-describedby={errors.username ? 'username-error' : undefined} />
+      </AuthField>
 
-            <div className="mt-6">
-              <label htmlFor="username" className="label">Username</label>
-              <input id="username" className="input" autoComplete="username" autoFocus required
-                value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} />
-            </div>
+      <AuthField id="password" label="Password" icon={Lock} error={errors.password}>
+        <input ref={refs.password} id="password" type={showPassword ? 'text' : 'password'}
+          className="auth-input h-[46px] w-full rounded-lg border border-line-strong bg-white pr-11 pl-10 text-sm"
+          autoComplete="current-password" value={form.password} onChange={set('password')} disabled={busy}
+          aria-invalid={!!errors.password} aria-describedby={errors.password ? 'password-error' : undefined} />
+        <button type="button" onClick={() => setShowPassword(!showPassword)}
+          className="absolute inset-y-0 right-0 grid w-11 cursor-pointer place-items-center rounded-r-lg text-muted hover:text-ink"
+          aria-label={showPassword ? 'Hide password' : 'Show password'} aria-pressed={showPassword}>
+          {showPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+        </button>
+      </AuthField>
 
-            <div className="mt-4">
-              <label htmlFor="password" className="label">Password</label>
-              <div className="relative">
-                <input id="password" className="input pr-10" type={showPassword ? 'text' : 'password'}
-                  autoComplete="current-password" required
-                  value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
-                <button type="button" onClick={() => setShowPassword(!showPassword)}
-                  className="absolute inset-y-0 right-0 grid w-10 cursor-pointer place-items-center rounded-r-md text-muted hover:text-ink"
-                  aria-label={showPassword ? 'Hide password' : 'Show password'} aria-pressed={showPassword}>
-                  {showPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
-                </button>
-              </div>
-            </div>
+      <p className="mt-3 text-sm text-muted">Forgot your password? Ask the ICT admin to reset it.</p>
 
-            <button type="submit" className="btn btn-primary mt-6 w-full" disabled={busy || !form.username || !form.password}>
-              {busy && <LoaderCircle size={16} className="animate-spin" aria-hidden="true" />}
-              {busy ? 'Signing in…' : 'Sign in'}
-            </button>
-          </form>
-        </section>
+      <button type="submit" disabled={busy}
+        className={`mt-6 inline-flex h-[46px] w-full items-center justify-center gap-2 rounded-lg text-sm font-semibold text-white transition-colors
+          ${phase === 'done' ? 'bg-success' : 'bg-brand hover:bg-brand-hover'} ${phase === 'busy' ? 'auth-sheen' : ''}`}>
+        {phase === 'done' ? <><Check size={18} aria-hidden="true" /> Signed in</> : phase === 'busy' ? 'Signing in…' : 'Sign in'}
+      </button>
+    </form>
+  )
+}
+
+function AuthField({ id, label, icon: Icon, error, children }) {
+  return (
+    <div className="mt-4">
+      <label htmlFor={id} className="label">{label}</label>
+      <div className="relative">
+        <Icon size={18} aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted" />
+        {children}
+      </div>
+      {error && <p id={`${id}-error`} role="alert" className="field-error">{error}</p>}
+    </div>
+  )
+}
+
+function SuccessView({ user }) {
+  const first = (user?.full_name || user?.username || '').split(' ')[0]
+  return (
+    <div className="py-6 text-center" role="status">
+      <span className="mx-auto grid size-16 place-items-center rounded-full bg-success text-white">
+        <svg viewBox="0 0 24 24" className="auth-check size-8" fill="none" stroke="currentColor" strokeWidth="2.5"
+          strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M5 12.5l4.5 4.5L19 7.5" pathLength="1" />
+        </svg>
+      </span>
+      <h1 className="mt-5 text-2xl font-semibold">Welcome, {first}</h1>
+      <p className="mt-1 text-sm text-muted">Opening your dashboard…</p>
+      <div className="mx-auto mt-6 h-1 w-40 overflow-hidden rounded-full bg-line">
+        <div className="auth-progress h-full bg-brand" />
       </div>
     </div>
   )
