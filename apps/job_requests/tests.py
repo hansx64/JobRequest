@@ -60,6 +60,12 @@ class CreateRequestTests(Base):
         self.assertEqual(list(job.history.values_list('from_status', 'to_status')), [('', Status.PENDING_APPROVAL)])
         self.assertTrue(ActivityLog.objects.filter(action='REQUEST_CREATED', target_id=str(job.pk)).exists())
 
+    def test_form_fields_alone_are_enough(self):
+        self.client.force_login(self.desk)  # only what the IT Solutions Form asks for
+        r = self.client.post('/api/requests/', {'client_name': 'Ana', 'client_gender': 'F', 'department': self.dept.pk,
+                                                'category': self.cat.pk, 'description': 'No internet'})
+        self.assertEqual(r.status_code, 201, r.data)
+
     def test_only_front_desk_can_encode(self):
         for user in (self.admin, self.tech):
             self.client.force_login(user)

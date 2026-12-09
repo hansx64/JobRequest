@@ -1,14 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import api, { GENDER_LABELS, PRIORITY_LABELS, fieldErrors } from '../api'
+import api, { GENDER_LABELS, fieldErrors } from '../api'
 import Field from '../components/Field'
 import PageHeader from '../components/PageHeader'
 import SubmitButton from '../components/SubmitButton'
 
-const BLANK = {
-  client_name: '', client_gender: '', client_position: '', client_contact: '', department: '', category: '',
-  priority: 'NORMAL', description: '', time_to_accomplish: '', equipment_type: '', equipment_brand_model: '', serial_no: '', property_no: '',
-}
+// Only what the IT Solutions Form asks for.
+const BLANK = { client_name: '', department: '', client_gender: '', category: '', description: '', time_to_accomplish: '' }
 
 export default function RequestForm() {
   const { id } = useParams()
@@ -94,28 +92,6 @@ export default function RequestForm() {
               {lookups.departments.length === 0 && (
                 <p className="hint col-span-2">No offices or units yet. Ask the admin to add them under Departments.</p>
               )}
-            </fieldset>
-
-            <fieldset className="panel grid grid-cols-3 gap-4 p-6">
-              <legend className="float-left col-span-3 mb-1 font-semibold">
-                Other details <span className="font-normal text-muted">(not printed on the form)</span>
-              </legend>
-              {field('client_position', 'Position')}
-              {field('client_contact', 'Contact no.', { inputMode: 'tel' })}
-              <Field as="select" id="priority" label="Priority" required value={form.priority}
-                onChange={set('priority')} error={errors.priority}>
-                {Object.entries(PRIORITY_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-              </Field>
-            </fieldset>
-
-            <fieldset className="panel grid grid-cols-2 gap-4 p-6">
-              <legend className="float-left col-span-2 mb-1 font-semibold">
-                Equipment <span className="font-normal text-muted">(optional, not printed)</span>
-              </legend>
-              {field('equipment_type', 'Type', { placeholder: 'e.g. Desktop, printer' })}
-              {field('equipment_brand_model', 'Brand / model')}
-              {field('serial_no', 'Serial no.')}
-              {field('property_no', 'Property no.')}
             </fieldset>
 
             <div className="flex gap-3">

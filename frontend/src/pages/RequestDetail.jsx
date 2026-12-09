@@ -1,7 +1,7 @@
 import { ArrowLeft, Paperclip, Pencil, Printer } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
-import api, { GENDER_LABELS, PRIORITY_LABELS, STATUS_LABELS, fieldErrors, formatDate, formatDateTime } from '../api'
+import api, { GENDER_LABELS, STATUS_LABELS, fieldErrors, formatDate, formatDateTime } from '../api'
 import ActionDialog, { ACTIONS } from '../components/RequestActions'
 import StatusBadge from '../components/StatusBadge'
 
@@ -72,16 +72,7 @@ export default function RequestDetail() {
             <Item label="Gender">{GENDER_LABELS[job.client_gender]}</Item>
             <Item label="Service">{job.category_name}</Item>
             <Item label="Time to accomplish">{job.time_to_accomplish}</Item>
-            <Item label="Priority">{PRIORITY_LABELS[job.priority]}</Item>
-            <Item label="Position">{job.client_position}</Item>
-            <Item label="Contact no.">{job.client_contact}</Item>
             <Item label="Details" wide><span className="whitespace-pre-line">{job.description}</span></Item>
-          </Section>
-          <Section title="Equipment">
-            <Item label="Type">{job.equipment_type}</Item>
-            <Item label="Brand / model">{job.equipment_brand_model}</Item>
-            <Item label="Serial no.">{job.serial_no}</Item>
-            <Item label="Property no.">{job.property_no}</Item>
           </Section>
           {[...job.assignments].reverse().map((a) => <Cycle key={a.id} cycle={a} />)}
           {(job.attachments.length > 0 || can('upload_attachment')) && (
