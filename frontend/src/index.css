@@ -102,9 +102,9 @@
 }
 
 @layer components {
-  /* macOS-style push buttons: 40px tall, 8px corners, a top highlight on filled buttons, a hairline shadow on plain ones. */
+  /* macOS-style push buttons: 44px tall, 8px corners, a top highlight on filled buttons, a hairline shadow on plain ones. */
   .btn {
-    @apply inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-lg px-4 text-[15px] font-medium
+    @apply inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-lg px-5 text-base font-medium
       transition-colors disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-primary {
@@ -117,7 +117,7 @@
 
   .label { @apply mb-1 block text-sm font-medium; }
   .input {
-    @apply block h-10 w-full rounded-lg border border-line-strong bg-surface px-3 text-[15px] shadow-[inset_0_1px_1px_rgb(0_0_0/0.04)]
+    @apply block h-11 w-full rounded-lg border border-line-strong bg-surface px-3 text-base shadow-[inset_0_1px_1px_rgb(0_0_0/0.04)]
       disabled:bg-paper disabled:text-muted aria-invalid:border-danger;
   }
   textarea.input { @apply h-auto py-1.5; }

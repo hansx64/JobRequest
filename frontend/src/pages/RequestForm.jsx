@@ -75,7 +75,7 @@ export default function RequestForm() {
               </Field>
               <fieldset aria-describedby={errors.client_gender ? 'client_gender-error' : undefined}>
                 <legend className="label">Gender<span className="text-danger" aria-hidden="true"> *</span></legend>
-                <div className="flex h-10 items-center gap-6">
+                <div className="flex h-11 items-center gap-6">
                   {Object.entries(GENDER_LABELS).map(([k, v]) => (
                     <label key={k} className="inline-flex items-center gap-2 text-sm">
                       <input type="radio" name="client_gender" value={k} checked={form.client_gender === k}
