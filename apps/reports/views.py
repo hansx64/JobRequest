@@ -84,7 +84,7 @@ def performance(start, end, today):
                    .select_related('job_request__category').order_by('-changed_at')
                    .prefetch_related('job_request__history', 'job_request__assignments__personnel__personnel'))
     people = {u.id: {'id': u.id, 'name': u.full_name or u.username, 'position': u.position, 'completed': 0,
-                     'open': 0, '_hours': []}
+                     'open': 0, '_hours': [], '_services': {}}
               for u in User.objects.filter(role=Role.IT_PERSONNEL, is_active=True)}
     recent, all_hours = [], []
     for h in completions:
@@ -99,6 +99,8 @@ def performance(start, end, today):
                 names.append(link.personnel.full_name or link.personnel.username)
                 if link.personnel_id in people:
                     people[link.personnel_id]['completed'] += 1
+                    services = people[link.personnel_id]['_services']
+                    services[job.category.name] = services.get(job.category.name, 0) + 1
                     if active is not None:
                         people[link.personnel_id]['_hours'].append(active)
         if len(recent) < 5:
@@ -111,7 +113,10 @@ def performance(start, end, today):
         if pid in people:
             people[pid]['open'] += 1
     avg = lambda xs: hours(sum(xs, timedelta(0)) / len(xs)) if xs else None  # noqa: E731
-    rows = [{**{k: v for k, v in p.items() if k != '_hours'}, 'avg_hours': avg(p['_hours'])} for p in people.values()]
+    rows = [{**{k: v for k, v in p.items() if not k.startswith('_')}, 'avg_hours': avg(p['_hours']),
+             'by_service': sorted(({'service': k, 'completed': n} for k, n in p['_services'].items()),
+                                  key=lambda x: (-x['completed'], x['service']))}
+            for p in people.values()]
     rows.sort(key=lambda r: (-r['completed'], r['open'], r['name']))
     return {
         'start': start, 'end': end - timedelta(days=1), 'days_left': (end - today).days - 1,

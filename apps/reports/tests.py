@@ -73,6 +73,8 @@ class DashboardTests(WorkflowBase):
         self.assertEqual((rows[self.tech2.full_name]['completed'], rows[self.tech2.full_name]['open']), (0, 1))
         self.assertEqual(month['personnel'][0]['name'], self.tech.full_name)  # most completed first
         self.assertEqual(month['recent'][0]['personnel'], [self.tech.full_name])
+        self.assertEqual(rows[self.tech.full_name]['by_service'], [{'service': self.cat.name, 'completed': 1}])
+        self.assertEqual(rows[self.tech2.full_name]['by_service'], [])
         self.client.force_login(self.tech)
         self.assertNotIn('performance', self.client.get('/api/dashboard/').data)  # no ranking of colleagues
 

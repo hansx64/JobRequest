@@ -129,6 +129,21 @@
   .auth-progress { transform-origin: left; animation: auth-fill 1400ms cubic-bezier(0.4, 0, 0.2, 1) forwards; }
   @keyframes auth-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
   @media (prefers-reduced-motion: reduce) { .auth-tile { display: none; } }
+
+  /* Labelled progress bars (jobs per service): compositor-only scaleX with a slight overshoot, staggered by --d. */
+  .svc-fill {
+    width: calc(var(--v) * 100%); transform: scaleX(0); transform-origin: left center;
+    background: linear-gradient(90deg, var(--color-brand-hover), var(--color-brand));
+  }
+  .svc-in .svc-fill { animation: svc-grow 800ms cubic-bezier(.34, 1.4, .64, 1) var(--d) both; }
+  .svc-value { opacity: 0; }
+  .svc-in .svc-value { animation: svc-fade 250ms ease-out calc(var(--d) + 600ms) both; }
+  @keyframes svc-grow { to { transform: scaleX(1); } }
+  @keyframes svc-fade { to { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) {
+    .svc-fill, .svc-in .svc-fill { animation: none; transform: none; }
+    .svc-value, .svc-in .svc-value { animation: none; opacity: 1; }
+  }
 }
 
 /* IT Solutions Form: the office's own typeface, printed on long bond landscape. */

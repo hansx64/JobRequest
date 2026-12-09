@@ -2,7 +2,7 @@ import { X } from 'lucide-react'
 import { useEffect, useId, useRef } from 'react'
 
 /** Native modal dialog: focus trap, Esc to close and focus return come from the browser. */
-export default function Dialog({ title, onClose, onSubmit, children, footer, wide }) {
+export default function Dialog({ title, onClose, onSubmit, children, footer, wide, closeLabel = 'Cancel' }) {
   const ref = useRef(null)
   const titleId = useId()
   useEffect(() => ref.current.showModal(), [])
@@ -19,7 +19,7 @@ export default function Dialog({ title, onClose, onSubmit, children, footer, wid
         </div>
         <div className="max-h-[70vh] overflow-y-auto px-6 py-5">{children}</div>
         <div className="flex justify-end gap-3 border-t border-line px-6 py-4">
-          <button type="button" className="btn btn-secondary" onClick={onClose}>Cancel</button>
+          <button type="button" className="btn btn-secondary" onClick={onClose}>{closeLabel}</button>
           {footer}
         </div>
       </form>

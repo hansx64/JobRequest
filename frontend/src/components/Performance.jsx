@@ -2,6 +2,7 @@ import { CheckCircle2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { formatHours } from '../api'
+import Dialog from './Dialog'
 
 // Critically damped spring, 587 ms: rows and the period thumb settle without overshoot.
 const SPRING = 'transform 587ms linear(0, 0.057, 0.18, 0.321, 0.455, 0.573, 0.671, 0.75, 0.812, 0.86, 0.896, 0.924, 0.944, 0.96, 0.971, 0.979, 0.985, 0.989, 0.992, 0.994, 0.996, 0.997, 0.998, 0.999, 1)'
@@ -51,7 +52,7 @@ export default function Performance({ data, toast }) {
           <Fact label="Days left" value={p.days_left} />
         </dl>
       </div>
-      <PersonnelBoard rows={p.personnel} toast={toast} period={period} />
+      <PersonnelBoard rows={p.personnel} toast={toast} period={period} periodTitle={title} />
     </section>
   )
 }
@@ -100,7 +101,9 @@ function Fact({ label, value, className = '' }) {
   )
 }
 
-function PersonnelBoard({ rows, toast, period }) {
+function PersonnelBoard({ rows, toast, period, periodTitle }) {
+  const [openId, setOpenId] = useState(null)
+  const open = rows.find((r) => r.id === openId)
   const avg = rows.length ? rows.reduce((n, r) => n + r.completed, 0) / rows.length : 0
   const scale = Math.max(1, ...rows.map((r) => r.completed), avg) * 1.25 // bars fill 80% at the top count
   return (
@@ -117,37 +120,78 @@ function PersonnelBoard({ rows, toast, period }) {
         <p className="py-10 text-center text-sm text-muted">No active IT personnel yet. The admin adds them under Users.</p>
       ) : (
         <ol className="relative mt-3" style={{ height: rows.length * ROW }} aria-label={`IT personnel ranked by jobs completed this ${period}`}>
-          {rows.map((r, i) => <PersonRow key={r.id} row={r} rank={i + 1} scale={scale} avg={avg} />)}
+          {rows.map((r, i) => <PersonRow key={r.id} row={r} rank={i + 1} scale={scale} avg={avg} onOpen={() => setOpenId(r.id)} />)}
         </ol>
+      )}
+      {open && (
+        <Dialog title={open.name} onClose={() => setOpenId(null)} onSubmit={() => setOpenId(null)} closeLabel="Close">
+          <p className="text-sm text-muted">
+            Jobs completed by service, {periodTitle}: {open.completed} completed, {open.open} open now.
+          </p>
+          {open.by_service.length === 0
+            ? <p className="py-8 text-center text-sm text-muted">No completed jobs this {period} yet.</p>
+            : <ServiceBars items={open.by_service} total={open.completed} />}
+        </Dialog>
       )}
     </div>
   )
 }
 
-function PersonRow({ row, rank, scale, avg }) {
+function PersonRow({ row, rank, scale, avg, onOpen }) {
   const completed = useCountUp(row.completed)
   const initials = row.name.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase()
   const above = row.completed > avg
   return (
-    <li className="absolute inset-x-0 top-0 grid h-[62px] grid-cols-[1.5rem_2.25rem_minmax(0,11rem)_1fr_7.5rem] items-center gap-3 border-b border-line
-      max-[760px]:grid-cols-[1.5rem_1fr_6.5rem] max-[760px]:grid-rows-2 max-[760px]:gap-y-0"
+    <li className="absolute inset-x-0 top-0 h-[62px] border-b border-line"
       style={{ transform: `translateY(${(rank - 1) * ROW}px)`, transition: SPRING }}>
-      <span className="text-sm font-semibold text-muted tabular-nums max-[760px]:row-span-2"><span className="sr-only">Rank </span>{rank}</span>
-      <span aria-hidden="true" className="grid size-9 place-items-center rounded-full bg-brand-soft text-xs font-semibold text-brand max-[760px]:hidden">{initials}</span>
-      <span className="min-w-0 max-[760px]:col-start-2">
-        <span className="block truncate text-sm font-semibold">{row.name}</span>
-        {row.position && <span className="block truncate text-xs text-muted max-[760px]:hidden">{row.position}</span>}
-      </span>
-      <span className="relative h-2 rounded-full bg-paper max-[760px]:col-start-2 max-[760px]:row-start-2" aria-hidden="true">
-        <span className={`absolute inset-0 origin-left rounded-full ${above ? 'bg-brand-hover' : 'bg-brand'}`}
-          style={{ transform: `scaleX(${row.completed / scale})`, transition: 'transform 1s ease-out' }} />
-        <span className="absolute -top-1 h-4 w-0.5 bg-ink" style={{ left: `${(avg / scale) * 100}%` }} />
-      </span>
-      <span className="text-right max-[760px]:col-start-3 max-[760px]:row-span-2 max-[760px]:row-start-1">
-        <span className="block text-sm font-semibold tabular-nums">{Math.round(completed)} completed</span>
-        <span className="block text-xs text-muted tabular-nums">{row.open} open{row.avg_hours != null && `, avg ${formatHours(row.avg_hours)}`}</span>
-      </span>
+      <button type="button" onClick={onOpen} aria-haspopup="dialog"
+        className="grid h-full w-full cursor-pointer grid-cols-[1.5rem_2.25rem_minmax(0,11rem)_1fr_7.5rem] items-center gap-3 rounded-md px-1 text-left hover:bg-paper
+          max-[760px]:grid-cols-[1.5rem_1fr_6.5rem] max-[760px]:grid-rows-2 max-[760px]:gap-y-0">
+        <span className="text-sm font-semibold text-muted tabular-nums max-[760px]:row-span-2"><span className="sr-only">Rank </span>{rank}</span>
+        <span aria-hidden="true" className="grid size-9 place-items-center rounded-full bg-brand-soft text-xs font-semibold text-brand max-[760px]:hidden">{initials}</span>
+        <span className="min-w-0 max-[760px]:col-start-2">
+          <span className="block truncate text-sm font-semibold">{row.name}</span>
+          {row.position && <span className="block truncate text-xs text-muted max-[760px]:hidden">{row.position}</span>}
+        </span>
+        <span className="relative h-2 rounded-full bg-paper max-[760px]:col-start-2 max-[760px]:row-start-2" aria-hidden="true">
+          <span className={`absolute inset-0 origin-left rounded-full ${above ? 'bg-brand-hover' : 'bg-brand'}`}
+            style={{ transform: `scaleX(${row.completed / scale})`, transition: 'transform 1s ease-out' }} />
+          <span className="absolute -top-1 h-4 w-0.5 bg-ink" style={{ left: `${(avg / scale) * 100}%` }} />
+        </span>
+        <span className="text-right max-[760px]:col-start-3 max-[760px]:row-span-2 max-[760px]:row-start-1">
+          <span className="block text-sm font-semibold tabular-nums">{Math.round(completed)} completed</span>
+          <span className="block text-xs text-muted tabular-nums">{row.open} open{row.avg_hours != null && `, avg ${formatHours(row.avg_hours)}`}</span>
+        </span>
+      </button>
     </li>
+  )
+}
+
+/** One labelled bar per service, sized as a share of the person's completed jobs; fills when scrolled into view. */
+function ServiceBars({ items, total }) {
+  const [shown, setShown] = useState(false)
+  const ref = useRef(null)
+  useEffect(() => {
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setShown(true); io.disconnect() } })
+    io.observe(ref.current)
+    return () => io.disconnect()
+  }, [])
+  return (
+    <ul ref={ref} className={`mt-5 space-y-4 ${shown ? 'svc-in' : ''}`}>
+      {items.map(({ service, completed }, i) => {
+        const pct = Math.round((completed / total) * 100)
+        return (
+          <li key={service} className="grid grid-cols-[minmax(0,13rem)_1fr_4.5rem] items-center gap-4" style={{ '--d': `${i * 120}ms` }}>
+            <span className="truncate text-sm" title={service}>{service}</span>
+            <span role="progressbar" aria-valuenow={pct} aria-label={`${service}: ${completed} of ${total} jobs`}
+              className="h-[9px] overflow-hidden rounded-full bg-brand-soft">
+              <span className="svc-fill block h-full rounded-full" style={{ '--v': completed / total }} />
+            </span>
+            <span className="svc-value text-right text-sm font-semibold tabular-nums">{completed} <span className="font-normal text-muted">({pct}%)</span></span>
+          </li>
+        )
+      })}
+    </ul>
   )
 }
 
