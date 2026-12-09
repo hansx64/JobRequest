@@ -54,12 +54,13 @@ def visible_requests(user):
 
 
 def next_tracking_no():
-    """ICT-YYYY-NNNN from the year's locked counter. Must run inside the caller's transaction."""
+    """ICTYY-NNNN (e.g. ICT26-0001) from the year's locked counter; the number restarts every year.
+    Must run inside the caller's transaction."""
     year = timezone.localdate().year
     counter, _ = TrackingCounter.objects.select_for_update().get_or_create(year=year)
     counter.last_number += 1
     counter.save(update_fields=['last_number'])
-    return f'ICT-{year}-{counter.last_number:04d}'
+    return f'ICT{year % 100:02d}-{counter.last_number:04d}'
 
 
 def _lock(job, user, action):

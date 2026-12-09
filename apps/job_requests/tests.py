@@ -38,16 +38,16 @@ class TrackingNumberTests(Base):
     def test_back_to_back_requests_get_unique_sequential_numbers(self):
         numbers = [self.create()['tracking_no'] for _ in range(15)]
         year = date.today().year
-        self.assertEqual(numbers, [f'ICT-{year}-{n:04d}' for n in range(1, 16)])
+        self.assertEqual(numbers, [f'ICT{year % 100:02d}-{n:04d}' for n in range(1, 16)])
         self.assertEqual(TrackingCounter.objects.get(year=year).last_number, 15)
 
     def test_numbers_restart_each_year_and_are_never_reused(self):
         with mock.patch('django.utils.timezone.localdate', return_value=date(2030, 12, 31)):
-            self.assertEqual(self.create()['tracking_no'], 'ICT-2030-0001')
+            self.assertEqual(self.create()['tracking_no'], 'ICT30-0001')
         with mock.patch('django.utils.timezone.localdate', return_value=date(2031, 1, 1)):
-            self.assertEqual(self.create()['tracking_no'], 'ICT-2031-0001')
+            self.assertEqual(self.create()['tracking_no'], 'ICT31-0001')
         with mock.patch('django.utils.timezone.localdate', return_value=date(2030, 6, 1)):
-            self.assertEqual(self.create()['tracking_no'], 'ICT-2030-0002')
+            self.assertEqual(self.create()['tracking_no'], 'ICT30-0002')
 
 
 class CreateRequestTests(Base):
@@ -136,7 +136,7 @@ class ListRequestTests(Base):
         self.client.force_login(self.admin)
         get = lambda q: [r['client_name'] for r in self.client.get(f'/api/requests/?{q}').data['results']]  # noqa: E731
         self.assertEqual(get('search=abc-1'), ['Maria Santos'])
-        self.assertEqual(get('search=ICT-'), ['Juan Dela Cruz', 'Maria Santos'])
+        self.assertEqual(get('search=ICT'), ['Juan Dela Cruz', 'Maria Santos'])
         self.assertEqual(get(f'department={other.pk}'), ['Juan Dela Cruz'])
         self.assertEqual(get(f'department={self.dept.pk}'), ['Maria Santos'])
         self.assertEqual(get('status=PENDING_APPROVAL,APPROVED'), ['Juan Dela Cruz', 'Maria Santos'])

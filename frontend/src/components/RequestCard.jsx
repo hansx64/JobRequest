@@ -9,15 +9,15 @@ import StatusBadge, { STATUS_STYLES } from './StatusBadge'
  * The whole card is one link to the request; the print button sits above it.
  */
 export default function RequestCard({ job, canPrint }) {
-  const [, year, seq] = job.tracking_no.split('-')
+  const cut = job.tracking_no.lastIndexOf('-') // ICT26-0001: prefix with year, then the number
   return (
     <article className="jcard panel">
       <Link to={`/requests/${job.id}`} className="jcard-link"
         aria-label={`${job.tracking_no}, ${job.client_name}, ${STATUS_LABELS[job.status]}`} />
 
       <div className={`jcard-tile ${STATUS_STYLES[job.status]}`} aria-hidden="true">
-        <span className="text-[11px] font-medium opacity-80">ICT-{year}</span>
-        <span className="text-[28px] leading-none font-bold tabular-nums">{seq}</span>
+        <span className="text-[11px] font-medium opacity-80">{job.tracking_no.slice(0, cut)}</span>
+        <span className="text-[28px] leading-none font-bold tabular-nums">{job.tracking_no.slice(cut + 1)}</span>
       </div>
       <div className="jcard-name" aria-hidden="true">
         <p className="truncate leading-5 font-semibold">{job.client_name}</p>
