@@ -18,14 +18,16 @@
 
 /* Design tokens: see docs/design-system.md. Contrast ratios are against the surface they sit on. */
 @theme {
-  --font-sans: "Public Sans", ui-sans-serif, system-ui, sans-serif;
+  /* macOS look: the system font where it exists (SF on Macs), else the bundled Public Sans. */
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Public Sans", ui-sans-serif, system-ui, sans-serif;
 
-  --color-paper: #F4F6F7;        /* page background */
-  --color-surface: #FFFFFF;      /* panels, tables, dialogs */
-  --color-ink: #18232E;          /* body text, 14.7:1 on paper */
-  --color-muted: #56636F;        /* secondary text, 5.7:1 on paper */
-  --color-line: #D9E0E5;         /* dividers, panel borders */
-  --color-line-strong: #84919D;  /* input borders, 3.3:1 on white */
+  --color-paper: #F2F2F5;        /* window background */
+  --color-surface: #FFFFFF;      /* cards, tables, dialogs */
+  --color-ink: #1D1D1F;          /* body text, 15:1 on paper */
+  --color-muted: #6B6B70;        /* secondary text, 4.7:1 on paper, 5.3:1 on white */
+  --color-line: #E4E4E8;         /* hairline dividers */
+  --color-line-strong: #8A8A8F;  /* field borders, 3.4:1 on white */
+  --color-zebra: #F6F6F8;        /* alternate list rows */
 
   /* MPSU green (from the university header) with the ICT logo's orange as the accent. */
   --color-brand: #1E6B34;        /* primary actions, links, focus; 6.6:1 on white */
@@ -33,10 +35,9 @@
   --color-brand-soft: #E6F2E9;   /* selected rows, active hints */
   --color-accent: #F8AE3F;       /* ICT orange: active nav marker only (6.8:1 on nav) */
 
-  --color-nav: #0E3A1E;          /* sidebar */
-  --color-nav-hover: #17502B;
-  --color-nav-text: #DDEDE1;     /* 10.5:1 on nav */
-  --color-nav-muted: #9CC3A6;    /* 6.6:1 on nav */
+  --color-nav: #E8E8EC;          /* translucent sidebar (source list) base */
+  --color-nav-text: #1D1D1F;     /* 13.8:1 on nav */
+  --color-nav-muted: #5E5E63;    /* group labels, 5.2:1 on nav */
 
   --color-danger: #B42318;
   --color-danger-soft: #FEF3F2;
@@ -62,35 +63,44 @@
 
 @layer base {
   body { @apply bg-paper text-ink antialiased; }
-  :focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
+  :focus-visible { outline: 3px solid color-mix(in oklab, var(--color-brand) 55%, transparent); outline-offset: 1px; }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
   }
 }
 
 @layer components {
+  /* macOS push buttons: compact, 7px corners, a top highlight on filled buttons, a hairline shadow on plain ones. */
   .btn {
-    @apply inline-flex h-9 cursor-pointer items-center justify-center gap-2 rounded-md px-3.5 text-sm font-semibold
-      transition-colors disabled:cursor-not-allowed disabled:opacity-60;
+    @apply inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-[7px] px-3 text-sm font-medium
+      transition-colors disabled:cursor-not-allowed disabled:opacity-50;
   }
-  .btn-primary { @apply bg-brand text-white hover:bg-brand-hover; }
-  .btn-secondary { @apply border border-line-strong bg-surface text-ink hover:bg-paper; }
-  .btn-ghost { @apply text-brand hover:bg-brand-soft; }
+  .btn-primary {
+    @apply bg-brand text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.18),0_1px_1px_rgb(0_0_0/0.14)] hover:bg-brand-hover;
+  }
+  .btn-secondary {
+    @apply border border-black/12 bg-surface text-ink shadow-[0_1px_1px_rgb(0_0_0/0.05)] hover:bg-zebra active:bg-line;
+  }
+  .btn-ghost { @apply text-brand hover:bg-black/5; }
 
   .label { @apply mb-1 block text-sm font-medium; }
   .input {
-    @apply block h-9 w-full rounded-md border border-line-strong bg-surface px-3 text-sm
+    @apply block h-8 w-full rounded-[7px] border border-line-strong bg-surface px-2.5 text-sm shadow-[inset_0_1px_1px_rgb(0_0_0/0.04)]
       disabled:bg-paper disabled:text-muted aria-invalid:border-danger;
   }
+  textarea.input { @apply h-auto py-1.5; }
+  /* the soft accent halo macOS draws around a focused field */
+  .input:focus-visible { @apply border-brand outline-none; box-shadow: 0 0 0 3.5px color-mix(in oklab, var(--color-brand) 30%, transparent); }
   .field-error { @apply mt-1 text-sm text-danger; }
   .hint { @apply mt-1 text-sm text-muted; }
 
-  .panel { @apply rounded-lg border border-line bg-surface; }
+  .panel { @apply rounded-xl border border-black/[0.06] bg-surface shadow-[0_1px_2px_rgb(0_0_0/0.04),0_6px_16px_-8px_rgb(0_0_0/0.10)]; }
+  /* macOS lists: small grey column headers, zebra rows instead of row lines */
   .table { @apply w-full text-left text-sm; }
-  .table th { @apply border-b border-line px-4 py-2.5 font-semibold text-muted; }
-  .table td { @apply border-b border-line px-4 py-2.5 align-middle; }
-  .table tbody tr:last-child td { @apply border-b-0; }
-  .table tbody tr:hover { @apply bg-paper/60; }
+  .table th { @apply border-b border-line px-4 py-2 text-xs font-medium text-muted; }
+  .table td { @apply px-4 py-2 align-middle; }
+  .table tbody tr:nth-child(even) { @apply bg-zebra; }
+  .table tbody tr:hover { @apply bg-brand-soft; }
 
   .badge { @apply inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-semibold whitespace-nowrap; }
 }

@@ -4,8 +4,11 @@ The tokens live in `frontend/src/index.css` (Tailwind v4 `@theme`). Use the toke
 `border-line`, …). Don't put raw hex values in components.
 
 ## Direction
-A calm, dense desktop tool for office staff who use it all day (1366×768 and up). It uses a sidebar app shell, with
-tables on plain white panels. The brand comes from the university: the MPSU header (`public/mpsu-header.jpg`) runs across
+A calm, dense desktop tool for office staff who use it all day (1366×768 and up), styled like a macOS app: a floating,
+translucent sidebar (source list) with an accent pill for the selected item, large bold page titles, white rounded cards
+with hairline borders and soft shadows on a grey window background, zebra-striped lists, compact 7px-radius buttons and
+fields with a soft accent halo on focus, and sheet-like dialogs. The system font is used where it exists (SF on Macs),
+with the bundled Public Sans everywhere else. The brand comes from the university: the MPSU header (`public/mpsu-header.jpg`) runs across
 the top of every page and the login screen, the ICT logo (`public/ict-logo.png`, on a white tile) sits in the sidebar, and
 the colours are MPSU green with the ICT logo's orange as the one accent (the active nav marker). Everything else stays
 quiet: no gradients, no card grids, and shadows only on dialogs.
@@ -13,14 +16,15 @@ quiet: no gradients, no card grids, and shadows only on dialogs.
 ## Colour
 | Token | Hex | Use |
 |---|---|---|
-| `paper` | #F4F6F7 | Page background |
+| `paper` | #F2F2F5 | Window background |
 | `surface` | #FFFFFF | Panels, tables, dialogs |
-| `ink` | #18232E | Body text (14.7:1) |
-| `muted` | #56636F | Secondary text (5.7:1 on paper) |
-| `line` / `line-strong` | #D9E0E5 / #84919D | Dividers / input borders (3:1) |
+| `ink` | #1D1D1F | Body text (15:1) |
+| `muted` | #6B6B70 | Secondary text (4.7:1 on paper, 5.3:1 on white) |
+| `line` / `line-strong` | #E4E4E8 / #8A8A8F | Hairlines / field borders (3.4:1 on white) |
 | `brand` / `brand-hover` / `brand-soft` | #1E6B34 / #175429 / #E6F2E9 | Primary actions, links, focus ring (6.6:1 on white) |
 | `accent` | #F8AE3F | ICT orange: active nav marker only (6.8:1 on nav) |
-| `nav` / `nav-hover` / `nav-text` / `nav-muted` | #0E3A1E / #17502B / #DDEDE1 / #9CC3A6 | Sidebar (text 10.5:1, muted 6.6:1) |
+| `nav` / `nav-text` / `nav-muted` | #E8E8EC (at 80%, blurred) / #1D1D1F / #5E5E63 | Sidebar (text 13.8:1, muted 5.2:1) |
+| `zebra` | #F6F6F8 | Alternate list rows, dialog footers |
 | `danger`, `success` (+ `-soft`) | #B42318, #166534 | Errors, confirmations |
 
 ## Status badges

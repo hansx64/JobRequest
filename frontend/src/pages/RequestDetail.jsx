@@ -30,13 +30,13 @@ export default function RequestDetail() {
 
   return (
     <>
-      <header className="border-b border-line bg-surface px-8 py-5">
+      <header className="px-8 pt-6 pb-1">
         <Link to="/requests" className="inline-flex items-center gap-1 text-sm text-muted hover:text-ink">
           <ArrowLeft size={14} aria-hidden="true" /> Job requests
         </Link>
         <div className="mt-2 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-semibold tabular-nums">{job.tracking_no}</h1>
+            <h1 className="text-[26px] leading-tight font-bold tracking-tight tabular-nums">{job.tracking_no}</h1>
             <StatusBadge status={job.status} />
           </div>
           <div className="flex flex-wrap gap-2">

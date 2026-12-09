@@ -50,7 +50,7 @@ export default function JobOrderPrint() {
 
   return (
     <div className="min-h-screen bg-paper print:bg-white">
-      <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-surface px-8 py-3 print:hidden">
+      <div className="sticky top-0 z-10 flex items-center justify-between border-b border-black/[0.08] bg-paper/80 px-8 py-2.5 backdrop-blur-xl print:hidden">
         <Link to={`/requests/${id}`} className="btn btn-ghost"><ArrowLeft size={16} aria-hidden="true" /> Back to {job.tracking_no}</Link>
         <div className="flex items-center gap-3">
           {error && <p className="text-sm text-danger" role="alert">{error}</p>}

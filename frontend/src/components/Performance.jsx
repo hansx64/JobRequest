@@ -198,7 +198,7 @@ function ServiceBars({ items, total }) {
 function CompletionToast({ toast }) {
   return (
     <div role="status" className="pointer-events-none absolute inset-x-6 top-3 z-10 flex justify-center">
-      <p className={`pointer-events-auto flex items-center gap-2 rounded-full bg-nav px-4 py-2 text-sm text-white shadow-lg transition-all duration-300
+      <p className={`pointer-events-auto flex items-center gap-2 rounded-full bg-ink/90 px-4 py-2 text-sm text-white shadow-lg backdrop-blur transition-all duration-300
         ${toast ? 'translate-y-0 opacity-100' : '-translate-y-16 opacity-0'}`}>
         {toast && <>
           <CheckCircle2 size={16} className="text-accent" aria-hidden="true" />
