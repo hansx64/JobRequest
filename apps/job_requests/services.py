@@ -47,7 +47,7 @@ def available_actions(job, user):
 
 
 def visible_requests(user):
-    qs = JobRequest.objects.select_related('department', 'category', 'created_by')
+    qs = JobRequest.objects.select_related('department', 'created_by').prefetch_related('categories')
     if user.role == Role.IT_PERSONNEL:  # view only: jobs they are on (not removed from) in any cycle
         qs = qs.filter(assignments__personnel__personnel=user, assignments__personnel__removed_at=None).distinct()
     return qs
@@ -114,7 +114,10 @@ def _start_cycle(request, job, personnel, part_available_at=None):
 @transaction.atomic
 def create_request(request, data):
     """T1: front desk encodes a request; it starts at PENDING_APPROVAL."""
+    data = dict(data)
+    categories = data.pop('categories')
     job = JobRequest.objects.create(**data, tracking_no=next_tracking_no(), created_by=request.user)
+    job.categories.set(categories)
     RequestStatusHistory.objects.create(job_request=job, to_status=S.PENDING_APPROVAL,
                                         changed_by=request.user, changed_at=job.created_at)
     log_activity(request, 'REQUEST_CREATED', target=job, details={'tracking_no': job.tracking_no})
@@ -125,7 +128,13 @@ def create_request(request, data):
 def update_request(request, job, data):
     """Fix mistakes in request details while the request is open. Status never changes here."""
     job = _lock(job, request.user, 'edit')
+    data = dict(data)
+    categories = data.pop('categories', None)
     changes = field_changes(job, data)
+    old = sorted(c.name for c in job.categories.all())
+    if categories is not None and old != sorted(c.name for c in categories):
+        changes['categories'] = [old, sorted(c.name for c in categories)]
+        job.categories.set(categories)
     for field, value in data.items():
         setattr(job, field, value)
     job.save()

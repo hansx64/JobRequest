@@ -90,8 +90,8 @@ def performance(start, end, today):
     statuses = list(received.values_list('status', flat=True))
     completions = (RequestStatusHistory.objects.filter(to_status=S.COMPLETED, changed_at__date__gte=start,
                                                       changed_at__date__lt=end)
-                   .select_related('job_request__category').order_by('-changed_at')
-                   .prefetch_related('job_request__history', 'job_request__assignments__personnel__personnel'))
+                   .select_related('job_request').order_by('-changed_at')
+                   .prefetch_related('job_request__categories', 'job_request__history', 'job_request__assignments__personnel__personnel'))
     people = {u.id: {'id': u.id, 'name': u.full_name or u.username, 'position': u.position, 'completed': 0,
                      'open': 0, '_hours': [], '_services': {}}
               for u in User.objects.filter(role=Role.IT_PERSONNEL, is_active=True)}
@@ -109,11 +109,12 @@ def performance(start, end, today):
                 if link.personnel_id in people:
                     people[link.personnel_id]['completed'] += 1
                     services = people[link.personnel_id]['_services']
-                    services[job.category.name] = services.get(job.category.name, 0) + 1
+                    for c in job.categories.all():
+                        services[c.name] = services.get(c.name, 0) + 1
                     if active is not None:
                         people[link.personnel_id]['_hours'].append(active)
         if len(recent) < 5:
-            recent.append({'id': h.id, 'job_id': job.id, 'tracking_no': job.tracking_no, 'service': job.category.name,
+            recent.append({'id': h.id, 'job_id': job.id, 'tracking_no': job.tracking_no, 'service': ', '.join(c.name for c in job.categories.all()),
                            'personnel': names, 'at': h.changed_at})
     # Open work now: on the current cycle (no result yet) of a request that is assigned or in progress.
     for pid in AssignmentPersonnel.objects.filter(
@@ -150,8 +151,8 @@ def report_params(request):
         raise ValidationError({'detail': f'Group by one of: {", ".join(GROUPS)}.'})
     # shortcut: computes in Python over every request in the range; fine for an office's yearly volume (thousands).
     jobs = list(JobRequest.objects.filter(created_at__date__gte=date_from, created_at__date__lte=date_to)
-                .select_related('department', 'category')
-                .prefetch_related('history', 'assignments__personnel__personnel').order_by('created_at'))
+                .select_related('department')
+                .prefetch_related('categories', 'history', 'assignments__personnel__personnel').order_by('created_at'))
     return date_from, date_to, group_by, jobs
 
 
@@ -192,7 +193,7 @@ class ReportExportView(APIView):
         for j in jobs:
             t = timings(list(j.history.all()))
             detail.append([j.tracking_no, timezone.localtime(j.created_at).replace(tzinfo=None), j.client_name,
-                           j.department.name, j.category.name, j.get_status_display(),
+                           j.department.name, ', '.join(c.name for c in j.categories.all()), j.get_status_display(),
                            hours(t['approval_wait']), hours(t['active'])])
         for sheet in (ws, detail):
             for row in sheet.iter_rows():

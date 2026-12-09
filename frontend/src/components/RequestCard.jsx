@@ -28,7 +28,7 @@ export default function RequestCard({ job, canPrint }) {
       <div className="jcard-details" aria-hidden="true">
         <div className="jcard-d" style={{ '--d': '340ms' }}><StatusBadge status={job.status} /></div>
         <p className="jcard-d truncate text-sm text-muted" style={{ '--d': '380ms' }}>
-          {job.category_name} · {job.department_name}
+          {job.category_names.join(', ')} · {job.department_name}
         </p>
         <p className="jcard-d line-clamp-2 text-sm" style={{ '--d': '460ms' }}>{job.description}</p>
       </div>

@@ -25,7 +25,7 @@ class Base(APITestCase):
 
     def payload(self, **kw):
         return {'client_name': 'Juan Dela Cruz', 'client_gender': 'M', 'client_position': 'Clerk', 'department': self.dept.pk,
-                'category': self.cat.pk, 'description': 'Printer jams', **kw}
+                'categories': [self.cat.pk], 'description': 'Printer jams', **kw}
 
     def create(self, **kw):
         self.client.force_login(self.desk)
@@ -63,8 +63,25 @@ class CreateRequestTests(Base):
     def test_form_fields_alone_are_enough(self):
         self.client.force_login(self.desk)  # only what the IT Solutions Form asks for
         r = self.client.post('/api/requests/', {'client_name': 'Ana', 'client_gender': 'F', 'department': self.dept.pk,
-                                                'category': self.cat.pk, 'description': 'No internet'})
+                                                'categories': [self.cat.pk], 'description': 'No internet'})
         self.assertEqual(r.status_code, 201, r.data)
+
+    def test_several_services(self):
+        self.client.force_login(self.desk)
+        web = RequestCategory.objects.get(name='Website Update')
+        old = RequestCategory.objects.create(name='Old service', is_active=False)
+        self.assertIn('categories', self.client.post('/api/requests/', self.payload(categories=[])).data)
+        self.assertIn('categories', self.client.post('/api/requests/', self.payload(categories=[old.pk])).data)
+        r = self.client.post('/api/requests/', self.payload(categories=[web.pk, self.cat.pk, web.pk]))
+        self.assertEqual(r.status_code, 201, r.data)
+        self.assertEqual(r.data['category_names'], ['PC Repair', 'Website Update'])
+        self.client.force_login(self.admin)
+        get = lambda q: [x['id'] for x in self.client.get(f'/api/requests/?{q}').data['results']]  # noqa: E731
+        self.assertEqual(get(f'category={web.pk}'), [r.data['id']])
+        self.assertEqual(get(f'category={self.cat.pk}'), [r.data['id']])  # listed once, not once per service
+        self.client.patch(f"/api/requests/{r.data['id']}/", {'categories': [web.pk]})
+        self.assertEqual(ActivityLog.objects.get(action='REQUEST_UPDATED').details,
+                         {'categories': [['PC Repair', 'Website Update'], ['Website Update']]})
 
     def test_only_front_desk_can_encode(self):
         for user in (self.admin, self.tech):

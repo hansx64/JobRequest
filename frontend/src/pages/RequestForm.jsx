@@ -6,7 +6,7 @@ import PageHeader from '../components/PageHeader'
 import SubmitButton from '../components/SubmitButton'
 
 // Only what the IT Solutions Form asks for.
-const BLANK = { client_name: '', department: '', client_gender: '', category: '', description: '', time_to_accomplish: '' }
+const BLANK = { client_name: '', department: '', client_gender: '', categories: [], description: '', time_to_accomplish: '' }
 
 export default function RequestForm() {
   const { id } = useParams()
@@ -30,6 +30,9 @@ export default function RequestForm() {
   }, [id])
 
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value })
+  const toggleService = (cid) => setForm({
+    ...form, categories: form.categories.includes(cid) ? form.categories.filter((c) => c !== cid) : [...form.categories, cid],
+  })
 
   const submit = async (e) => {
     e.preventDefault()
@@ -82,11 +85,23 @@ export default function RequestForm() {
                 </div>
                 {errors.client_gender && <p id="client_gender-error" className="field-error">{errors.client_gender}</p>}
               </fieldset>
-              <Field as="select" id="category" label="Service" required value={form.category}
-                onChange={set('category')} error={errors.category}>
-                <option value="">Select service</option>
-                {options(lookups.categories, form.category).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </Field>
+              <fieldset className="col-span-2" aria-describedby={errors.categories ? 'categories-error' : 'categories-hint'}>
+                <legend className="label">Services<span className="text-danger" aria-hidden="true"> *</span></legend>
+                <p id="categories-hint" className="hint mt-0 mb-2">Tick every service the request needs.</p>
+                <div className="grid grid-cols-3 gap-2">
+                  {lookups.categories.filter((c) => c.is_active || form.categories.includes(c.id)).map((c) => {
+                    const on = form.categories.includes(c.id)
+                    return (
+                      <label key={c.id} className={`flex min-h-10 cursor-pointer items-center gap-2.5 rounded-lg border px-3 py-2 text-sm transition-colors
+                        ${on ? 'border-brand bg-brand-soft font-medium' : 'border-line-strong/40 hover:bg-zebra'}`}>
+                        <input type="checkbox" checked={on} onChange={() => toggleService(c.id)} className="size-4 shrink-0 accent-brand" />
+                        {c.name}
+                      </label>
+                    )
+                  })}
+                </div>
+                {errors.categories && <p id="categories-error" role="alert" className="field-error">{errors.categories}</p>}
+              </fieldset>
               {field('description', 'Details', { as: 'textarea', rows: 4, required: true, className: 'col-span-2' })}
               {field('time_to_accomplish', 'Required period of time to accomplish', { placeholder: 'e.g. 3 days' })}
               {lookups.departments.length === 0 && (

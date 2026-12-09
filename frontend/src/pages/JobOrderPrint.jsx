@@ -46,7 +46,7 @@ export default function JobOrderPrint() {
   const cycle = job.assignments.at(-1)
   const personnel = cycle?.personnel.filter((p) => !p.removed_at).map((p) => p.full_name).join(', ') ?? ''
   const completed = job.status === 'COMPLETED'
-  const service = job.category_name.toLowerCase()
+  const services = job.category_names.map((n) => n.toLowerCase())
 
   return (
     <div className="min-h-screen bg-paper print:bg-white">
@@ -83,7 +83,7 @@ export default function JobOrderPrint() {
             <h2 className="mt-[6pt] font-bold underline">SERVICES</h2>
             <div className="mt-[2pt] grid grid-cols-[2.6in_1fr] gap-y-[3pt] pl-[0.1in]">
               {SERVICES.flat().map((name, i) => name
-                ? <p key={name}><span className="font-[serif]">{name.toLowerCase() === service ? '☒' : '☐'}</span> {name}</p>
+                ? <p key={name}><span className="font-[serif]">{services.includes(name.toLowerCase()) ? '☒' : '☐'}</span> {name}</p>
                 : <span key={i} />)}
             </div>
             <p className="mt-[4pt]">Details:</p>

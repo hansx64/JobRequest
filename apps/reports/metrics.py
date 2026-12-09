@@ -44,7 +44,7 @@ def _personnel(job):
 
 GROUPS = {  # group_by: (label, job -> list of group keys). A job with several personnel counts once for each.
     'department': ('Department', lambda j: [j.department.name]),
-    'category': ('Category', lambda j: [j.category.name]),
+    'category': ('Category', lambda j: [c.name for c in j.categories.all()]),
     'status': ('Status', lambda j: [j.get_status_display()]),
     'personnel': ('IT personnel', _personnel),
     'day': ('Day', lambda j: [local_date(j.created_at).isoformat()]),

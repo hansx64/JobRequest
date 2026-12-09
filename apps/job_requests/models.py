@@ -84,7 +84,8 @@ class JobRequest(TimeStamped):
     client_contact = models.CharField(max_length=100, blank=True)
     client_gender = models.CharField(max_length=5, choices=Gender.choices, blank=True)  # blank only on old requests
     department = models.ForeignKey(Department, on_delete=models.PROTECT, related_name='requests')
-    category = models.ForeignKey(RequestCategory, on_delete=models.PROTECT, related_name='requests')
+    # The services asked for (one or more). Categories are deactivated, never deleted, so the link rows stay.
+    categories = models.ManyToManyField(RequestCategory, related_name='job_requests')
     # Unused: jobs are served first come, first served. Kept so old requests keep their stored value.
     priority = models.CharField(max_length=10, choices=Priority.choices, default=Priority.NORMAL)
     description = models.TextField()

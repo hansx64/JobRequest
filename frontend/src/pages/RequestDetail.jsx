@@ -70,7 +70,7 @@ export default function RequestDetail() {
             <Item label="Name">{job.client_name}</Item>
             <Item label="Office/Unit">{job.department_name}</Item>
             <Item label="Gender">{GENDER_LABELS[job.client_gender]}</Item>
-            <Item label="Service">{job.category_name}</Item>
+            <Item label={job.category_names.length > 1 ? 'Services' : 'Service'}>{job.category_names.join(', ')}</Item>
             <Item label="Time to accomplish">{job.time_to_accomplish}</Item>
             <Item label="Details" wide><span className="whitespace-pre-line">{job.description}</span></Item>
           </Section>

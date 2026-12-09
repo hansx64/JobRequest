@@ -149,17 +149,20 @@ class AttachmentSerializer(serializers.ModelSerializer):
 
 class JobRequestListSerializer(serializers.ModelSerializer):
     department_name = serializers.CharField(source='department.name', read_only=True)
-    category_name = serializers.CharField(source='category.name', read_only=True)
+    category_names = serializers.SlugRelatedField(source='categories', slug_field='name', many=True, read_only=True)
 
     class Meta:
         model = JobRequest
-        fields = ['id', 'tracking_no', 'client_name', 'department_name', 'category_name', 'status', 'description',
+        fields = ['id', 'tracking_no', 'client_name', 'department_name', 'category_names', 'status', 'description',
                   'created_at']
 
 
 class JobRequestSerializer(serializers.ModelSerializer):
     department_name = serializers.CharField(source='department.name', read_only=True)
-    category_name = serializers.CharField(source='category.name', read_only=True)
+    categories = serializers.PrimaryKeyRelatedField(
+        many=True, queryset=RequestCategory.objects.all(), allow_empty=False,
+        error_messages={'empty': 'Pick at least one service.', 'required': 'Pick at least one service.'})
+    category_names = serializers.SlugRelatedField(source='categories', slug_field='name', many=True, read_only=True)
     created_by_name = serializers.CharField(source='created_by.full_name', read_only=True)
     history = HistorySerializer(many=True, read_only=True)
     approval = ApprovalSerializer(read_only=True, default=None)
@@ -172,7 +175,7 @@ class JobRequestSerializer(serializers.ModelSerializer):
     class Meta:
         model = JobRequest
         fields = ['id', 'uuid', 'tracking_no', 'status', 'client_name', 'client_gender', 'client_position',
-                  'client_contact', 'department', 'department_name', 'category', 'category_name',
+                  'client_contact', 'department', 'department_name', 'categories', 'category_names',
                   'description', 'time_to_accomplish', 'equipment_type', 'equipment_brand_model', 'serial_no',
                   'property_no', 'created_by_name', 'created_at', 'updated_at', 'closed_at', 'turnaround_hours',
                   'history', 'approval', 'assignments', 'print_logs', 'attachments', 'actions']
@@ -196,8 +199,12 @@ class JobRequestSerializer(serializers.ModelSerializer):
     def validate_department(self, value):
         return self._check_active(value, 'department')
 
-    def validate_category(self, value):
-        return self._check_active(value, 'category')
+    def validate_categories(self, value):
+        current = set(self.instance.categories.all()) if self.instance else set()
+        for c in value:
+            if not c.is_active and c not in current:
+                raise serializers.ValidationError(f'{c} is no longer active. Pick another.')
+        return list(dict.fromkeys(value))  # drop repeats, keep order
 
     def validate_description(self, value):
         if not value.strip():
