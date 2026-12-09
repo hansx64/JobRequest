@@ -37,7 +37,7 @@ export default function RequestCard({ job, canPrint }) {
           Encoded {since(job.created_at)} ago
         </p>
         {canPrint && (
-          <Link to={`/requests/${job.id}/print`} className="jcard-d btn btn-secondary relative z-10 h-8 px-2" style={{ '--d': '600ms' }}
+          <Link to={`/requests/${job.id}/print`} className="jcard-d btn btn-secondary relative z-10 px-2.5" style={{ '--d': '600ms' }}
             aria-label={`Print form for ${job.tracking_no}`}>
             <Printer size={16} aria-hidden="true" />
           </Link>

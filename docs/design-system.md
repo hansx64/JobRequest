@@ -60,7 +60,7 @@ Use `tabular-nums` for tracking numbers, dates and counts. Don't use a monospace
 ## Spacing and shape
 - Page padding is `px-6 py-5`, with `gap-5` between panels. Pages use the full width: side-by-side panels (`grid-cols-2`, or a form column next to a table as on Settings) rather than narrow `max-w-*` columns. Only long forms (new request) keep a reading width.
 - Corners: `rounded-md` on controls, `rounded-lg` on panels and dialogs, `rounded-full` on badges.
-- Controls are 36px high (`h-9`); compact row actions are 32px.
+- Buttons and fields are 40px high (`h-10`, 15px text, `rounded-lg`), row actions included.
 
 ## Patterns
 - **Buttons:** `btn` plus `btn-primary` (one per view), `btn-secondary` or `btn-ghost`. Labels say what happens ("Add user", "Save changes"). While saving, a button is disabled and shows a spinner.

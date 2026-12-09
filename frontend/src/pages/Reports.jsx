@@ -58,7 +58,7 @@ export default function Reports() {
           </label>
           <div className="flex gap-1" role="group" aria-label="Quick periods">
             {presets.map(([label, from, to]) => (
-              <button key={label} type="button" className="btn btn-ghost h-9"
+              <button key={label} type="button" className="btn btn-ghost"
                 onClick={() => setParams({ ...filters, date_from: localISO(from), date_to: localISO(to) })}>{label}</button>
             ))}
           </div>

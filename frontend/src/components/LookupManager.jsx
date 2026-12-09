@@ -61,7 +61,7 @@ export default function LookupManager({ title, description, endpoint, noun, fiel
                       : <span className="badge bg-st-cancelled-bg text-st-cancelled">Inactive</span>}
                   </td>
                   <td className="text-right">
-                    <button type="button" className="btn btn-ghost h-8 px-2.5" onClick={() => setEditing(row)}
+                    <button type="button" className="btn btn-ghost px-3" onClick={() => setEditing(row)}
                       aria-label={`Edit ${row[fields[0].key]}`}>
                       <Pencil size={15} aria-hidden="true" /> Edit
                     </button>

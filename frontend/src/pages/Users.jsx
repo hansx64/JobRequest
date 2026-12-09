@@ -96,7 +96,7 @@ export default function Users() {
                   </td>
                   <td className="whitespace-nowrap text-muted">{u.last_login ? formatDateTime(u.last_login) : 'Never'}</td>
                   <td className="text-right">
-                    <button type="button" className="btn btn-ghost h-8 px-2.5" onClick={() => setEditing(u)}
+                    <button type="button" className="btn btn-ghost px-3" onClick={() => setEditing(u)}
                       aria-label={`Edit ${u.full_name}`}>
                       <Pencil size={15} aria-hidden="true" /> Edit
                     </button>

@@ -9,10 +9,10 @@ export default function Pagination({ page, count, pageSize = 25, onPage }) {
         {(page - 1) * pageSize + 1}–{Math.min(page * pageSize, count)} of {count}
       </p>
       <div className="flex gap-2">
-        <button type="button" className="btn btn-secondary h-8" disabled={page <= 1} onClick={() => onPage(page - 1)}>
+        <button type="button" className="btn btn-secondary" disabled={page <= 1} onClick={() => onPage(page - 1)}>
           <ChevronLeft size={16} aria-hidden="true" /> Previous
         </button>
-        <button type="button" className="btn btn-secondary h-8" disabled={page >= pages} onClick={() => onPage(page + 1)}>
+        <button type="button" className="btn btn-secondary" disabled={page >= pages} onClick={() => onPage(page + 1)}>
           Next <ChevronRight size={16} aria-hidden="true" />
         </button>
       </div>
