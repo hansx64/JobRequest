@@ -87,7 +87,7 @@ export default function RequestDetail() {
               {job.history.map((h) => (
                 <li key={h.id} className="relative">
                   <span className="absolute top-1.5 -left-[1.4rem] size-2.5 rounded-full border-2 border-surface bg-brand" aria-hidden="true" />
-                  <p className="text-sm font-semibold">{h.from_status ? STATUS_LABELS[h.to_status] : 'Encoded'}</p>
+                  <p className="text-sm font-semibold">{h.from_status ? STATUS_LABELS[h.to_status] : 'Job request received'}</p>
                   <p className="text-xs text-muted">{formatDateTime(h.changed_at)} · {h.changed_by_name}</p>
                   {h.remarks && <p className="mt-1 text-sm whitespace-pre-line">{h.remarks}</p>}
                 </li>
@@ -107,7 +107,7 @@ export default function RequestDetail() {
               </ul>
             </section>
           )}
-          <p className="text-xs text-muted">Encoded by {job.created_by_name} on {formatDateTime(job.created_at)}</p>
+          <p className="text-xs text-muted">Received by {job.created_by_name} on {formatDateTime(job.created_at)}</p>
         </aside>
       </div>
 

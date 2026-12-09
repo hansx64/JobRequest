@@ -208,7 +208,7 @@ class ReportExportView(APIView):
         wb = Workbook()
         ws = wb.active
         ws.title = 'Summary'
-        ws.append([f'ICT job requests encoded {date_from:%b %d, %Y} to {date_to:%b %d, %Y}'])
+        ws.append([f'ICT job requests received {date_from:%b %d, %Y} to {date_to:%b %d, %Y}'])
         ws.append([])
         ws.append([report['group_label'], 'Total', 'Open', 'Completed', 'Disapproved / cancelled / unresolved',
                    'Avg approval wait (h)', 'Avg completion time (h)'])
@@ -219,7 +219,7 @@ class ReportExportView(APIView):
             cell.font = Font(bold=True)
 
         detail = wb.create_sheet('Requests')
-        detail.append(['Tracking no.', 'Encoded', 'Client', 'Department', 'Category', 'Status',
+        detail.append(['Tracking no.', 'Date requested', 'Client', 'Department', 'Category', 'Status',
                        'Approval wait (h)', 'Completion time (h)'])
         for cell in detail[1]:
             cell.font = Font(bold=True)

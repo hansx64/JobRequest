@@ -75,7 +75,7 @@ export default function Dashboard() {
               <Queues queues={data.queues} />
               <section className="panel p-6" aria-labelledby="aging-heading">
                 <h2 id="aging-heading" className="text-lg font-semibold">Open requests by waiting time</h2>
-                <p className="mb-4 text-sm text-muted">Days since each open request was encoded. First come, first served: the right side should stay short.</p>
+                <p className="mb-4 text-sm text-muted">Days since each open job request came in. First come, first served: the right side should stay short.</p>
                 <TotalsChart rows={data.aging} time height={200} label="Column chart of open requests by days waiting. Table below." />
                 <ChartTable rows={data.aging} group="Waiting" value="Open requests" />
               </section>
@@ -84,7 +84,7 @@ export default function Dashboard() {
                 <Funnel data={data.funnel} services={data.services} />
                 <section className="panel p-6" aria-labelledby="trend-heading">
                   <h2 id="trend-heading" className="text-lg font-semibold">Requests per month</h2>
-                  <p className="mb-4 text-sm text-muted">Encoded and completed over the last six months.</p>
+                  <p className="mb-4 text-sm text-muted">Job requests received and completed over the last six months.</p>
                   <TrendChart data={data.trend} />
                 </section>
               </>}

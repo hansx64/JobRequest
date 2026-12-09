@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { ChartTable, TotalsChart } from './Charts'
 import { PeriodSwitch, useCountUp } from './Performance'
 
-const STEPS = [['encoded', 'Encoded'], ['approved', 'Approved'], ['assigned', 'Assigned'],
+const STEPS = [['encoded', 'Job requests'], ['approved', 'Approved'], ['assigned', 'Assigned'],
   ['in_progress', 'Released to IT'], ['completed', 'Completed']]
 const OPTIONS = [['month', 'Month'], ['quarter', 'Quarter'], ['year', 'Year']]
 // Gentle spring, 700 ms; bars only scale (no width animation).
@@ -26,7 +26,7 @@ export default function Funnel({ data, services }) {
         <div className="-mt-4 w-80"><PeriodSwitch value={period} onChange={setPeriod} options={OPTIONS} /></div>
       </div>
       {f.encoded === 0 ? (
-        <p className="py-10 text-center text-sm text-muted">No requests encoded this {period} yet.</p>
+        <p className="py-10 text-center text-sm text-muted">No job requests this {period} yet.</p>
       ) : (
         <div className="mt-6 grid grid-cols-2 gap-8">
           <div>
@@ -62,7 +62,7 @@ function Step({ label, value, of, delay, ready }) {
       </div>
       <span className="text-right tabular-nums">
         <span className="text-lg font-semibold">{Math.round(shown)}</span>
-        <span className="ml-2 text-sm text-muted">{Math.round(share * 100)}%<span className="sr-only"> of encoded</span></span>
+        <span className="ml-2 text-sm text-muted">{Math.round(share * 100)}%<span className="sr-only"> of job requests</span></span>
       </span>
     </li>
   )

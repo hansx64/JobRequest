@@ -34,7 +34,7 @@ export default function RequestCard({ job, canPrint }) {
       </div>
       <div className="jcard-foot">
         <p className="jcard-d text-xs text-muted" style={{ '--d': '530ms' }} aria-hidden="true">
-          Encoded {since(job.created_at)} ago
+          Requested {since(job.created_at)} ago
         </p>
         {canPrint && (
           <Link to={`/requests/${job.id}/print`} className="jcard-d btn btn-secondary relative z-10 px-2.5" style={{ '--d': '600ms' }}

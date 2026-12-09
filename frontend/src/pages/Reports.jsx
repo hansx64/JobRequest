@@ -41,7 +41,7 @@ export default function Reports() {
 
   return (
     <>
-      <PageHeader title="Reports" description="Requests encoded in the chosen period, grouped your way.">
+      <PageHeader title="Reports" description="Job requests received in the chosen period, grouped your way.">
         <div className="flex gap-2">
           <a href={`/api/reports/export/?${query}`} className="btn btn-secondary"><FileSpreadsheet size={16} aria-hidden="true" /> Export Excel</a>
           <button type="button" className="btn btn-secondary" onClick={() => window.print()}><Printer size={16} aria-hidden="true" /> Print or save PDF</button>
@@ -70,7 +70,7 @@ export default function Reports() {
         </div>
 
         <p className="hidden text-sm print:block">
-          Requests encoded {formatDate(filters.date_from)} to {formatDate(filters.date_to)}, by {GROUPS[filters.group_by].toLowerCase()}.
+          Job requests received {formatDate(filters.date_from)} to {formatDate(filters.date_to)}, by {GROUPS[filters.group_by].toLowerCase()}.
         </p>
 
         {error && <p className="text-sm text-danger" role="alert">{error}</p>}
@@ -89,7 +89,7 @@ export default function Reports() {
             </section>
 
             {data.rows.length === 0 ? (
-              <div className="panel px-6 py-12 text-center text-sm text-muted">No requests were encoded in this period.</div>
+              <div className="panel px-6 py-12 text-center text-sm text-muted">No job requests in this period.</div>
             ) : (
               <>
                 <section className="panel p-6 break-inside-avoid" aria-labelledby="chart-heading">
@@ -126,7 +126,7 @@ export default function Reports() {
                 </div>
                 <p className="text-xs text-muted">
                   Completion time runs from approval to completion and leaves out time spent waiting for parts (For recommendation).
-                  Approval wait runs from encoding to approval. A request with several personnel counts once for each person.
+                  Approval wait runs from the job request to its approval. A request with several personnel counts once for each person.
                 </p>
               </>
             )}

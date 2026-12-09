@@ -11,13 +11,13 @@ const TOOLTIP = {
 
 const monthLabel = (m) => new Date(`${m}-01T00:00`).toLocaleDateString('en-PH', { month: 'short', year: '2-digit' })
 
-/** Requests encoded vs completed per month: two lines, so a widening gap (a growing backlog) is easy to see.
+/** Job requests received vs completed per month: two lines, so a widening gap (a growing backlog) is easy to see.
  *  Legend + table view, because the orange line is low-contrast. */
 export function TrendChart({ data }) {
   const rows = data.map((d) => ({ ...d, label: monthLabel(d.month) }))
   return (
     <figure>
-      <div className="h-64" role="img" aria-label="Line chart of requests encoded and completed per month. Table below.">
+      <div className="h-64" role="img" aria-label="Line chart of job requests received and completed per month. Table below.">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={rows} margin={{ top: 8, right: 16, left: -16, bottom: 0 }}>
             <CartesianGrid vertical={false} stroke="var(--color-line)" />
@@ -27,7 +27,7 @@ export function TrendChart({ data }) {
             <Legend iconType="plainline" wrapperStyle={{ fontSize: 13 }}
               formatter={(name) => <span style={{ color: 'var(--color-ink)' }}>{name}</span>} />
             {/* full variable names: Tailwind only emits theme colours it can find written out */}
-            {[['encoded', 'Encoded', 'var(--color-series-1)'], ['completed', 'Completed', 'var(--color-series-2)']].map(([key, name, color]) => (
+            {[['encoded', 'Job requests', 'var(--color-series-1)'], ['completed', 'Completed', 'var(--color-series-2)']].map(([key, name, color]) => (
               <Line key={key} type="linear" dataKey={key} name={name} stroke={color} strokeWidth={2}
                 dot={{ r: 4, strokeWidth: 2, fill: 'var(--color-surface)' }} activeDot={{ r: 6 }} isAnimationActive={ANIMATE} />
             ))}
@@ -37,7 +37,7 @@ export function TrendChart({ data }) {
       <details className="mt-2 text-sm">
         <summary className="cursor-pointer text-muted hover:text-ink">Show as table</summary>
         <table className="table mt-2">
-          <thead><tr><th scope="col">Month</th><th scope="col">Encoded</th><th scope="col">Completed</th></tr></thead>
+          <thead><tr><th scope="col">Month</th><th scope="col">Job requests</th><th scope="col">Completed</th></tr></thead>
           <tbody>{rows.map((r) => <tr key={r.month}><td>{r.label}</td><td className="tabular-nums">{r.encoded}</td><td className="tabular-nums">{r.completed}</td></tr>)}</tbody>
         </table>
       </details>
