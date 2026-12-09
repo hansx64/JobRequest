@@ -6,7 +6,7 @@ import { TotalsChart } from '../components/Charts'
 import PageHeader from '../components/PageHeader'
 
 const GROUPS = {
-  department: 'Department', category: 'Category', status: 'Status', priority: 'Priority', personnel: 'IT personnel',
+  department: 'Department', category: 'Category', status: 'Status', personnel: 'IT personnel',
   day: 'Day', week: 'Week', month: 'Month',
 }
 const TIME = new Set(['day', 'week', 'month'])

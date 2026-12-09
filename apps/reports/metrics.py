@@ -46,7 +46,6 @@ GROUPS = {  # group_by: (label, job -> list of group keys). A job with several p
     'department': ('Department', lambda j: [j.department.name]),
     'category': ('Category', lambda j: [j.category.name]),
     'status': ('Status', lambda j: [j.get_status_display()]),
-    'priority': ('Priority', lambda j: [j.get_priority_display()]),
     'personnel': ('IT personnel', _personnel),
     'day': ('Day', lambda j: [local_date(j.created_at).isoformat()]),
     'week': ('Week starting', lambda j: [(local_date(j.created_at) - timedelta(days=local_date(j.created_at).weekday())).isoformat()]),

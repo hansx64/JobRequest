@@ -88,7 +88,7 @@ FOR RECOMMENDATION means the job can't be finished yet, e.g. a replacement part 
 
 | # | From → To | Action | Who | Required / recorded |
 |---|---|---|---|---|
-| T1 | new → PENDING_APPROVAL | Encode request | Front desk | Tracking no., client details, department, category, priority, description, optional equipment |
+| T1 | new → PENDING_APPROVAL | Encode request | Front desk | Tracking no., client details, department, category, description, optional equipment. No priority: first come, first served. |
 | T2 | PENDING_APPROVAL → APPROVED | Approve | Admin | Remarks optional |
 | T3 | PENDING_APPROVAL → DISAPPROVED | Disapprove | Admin | **Reason required.** Final, no resubmission. |
 | T4 | APPROVED → ASSIGNED | Assign | Front desk | Cycle 1, one or more personnel |

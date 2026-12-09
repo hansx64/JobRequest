@@ -153,7 +153,7 @@ class JobRequestListSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = JobRequest
-        fields = ['id', 'tracking_no', 'client_name', 'department_name', 'category_name', 'priority', 'status', 'description',
+        fields = ['id', 'tracking_no', 'client_name', 'department_name', 'category_name', 'status', 'description',
                   'created_at']
 
 
@@ -172,7 +172,7 @@ class JobRequestSerializer(serializers.ModelSerializer):
     class Meta:
         model = JobRequest
         fields = ['id', 'uuid', 'tracking_no', 'status', 'client_name', 'client_gender', 'client_position',
-                  'client_contact', 'department', 'department_name', 'category', 'category_name', 'priority',
+                  'client_contact', 'department', 'department_name', 'category', 'category_name',
                   'description', 'time_to_accomplish', 'equipment_type', 'equipment_brand_model', 'serial_no',
                   'property_no', 'created_by_name', 'created_at', 'updated_at', 'closed_at', 'turnaround_hours',
                   'history', 'approval', 'assignments', 'print_logs', 'attachments', 'actions']

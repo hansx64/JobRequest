@@ -1,7 +1,6 @@
 import { Printer } from 'lucide-react'
 import { Link } from 'react-router'
 import { STATUS_LABELS, since } from '../api'
-import Priority from './Priority'
 import StatusBadge, { STATUS_STYLES } from './StatusBadge'
 
 /**
@@ -27,10 +26,7 @@ export default function RequestCard({ job, canPrint }) {
       <div className="jcard-rest" aria-hidden="true"><StatusBadge status={job.status} /></div>
 
       <div className="jcard-details" aria-hidden="true">
-        <div className="jcard-d flex items-center justify-between gap-2 text-xs" style={{ '--d': '340ms' }}>
-          <StatusBadge status={job.status} />
-          <Priority value={job.priority} />
-        </div>
+        <div className="jcard-d" style={{ '--d': '340ms' }}><StatusBadge status={job.status} /></div>
         <p className="jcard-d truncate text-sm text-muted" style={{ '--d': '380ms' }}>
           {job.category_name} · {job.department_name}
         </p>

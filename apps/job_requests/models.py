@@ -85,6 +85,7 @@ class JobRequest(TimeStamped):
     client_gender = models.CharField(max_length=5, choices=Gender.choices, blank=True)  # blank only on old requests
     department = models.ForeignKey(Department, on_delete=models.PROTECT, related_name='requests')
     category = models.ForeignKey(RequestCategory, on_delete=models.PROTECT, related_name='requests')
+    # Unused: jobs are served first come, first served. Kept so old requests keep their stored value.
     priority = models.CharField(max_length=10, choices=Priority.choices, default=Priority.NORMAL)
     description = models.TextField()
     time_to_accomplish = models.CharField(max_length=50, blank=True)  # "Required period of time to accomplish"

@@ -1,13 +1,13 @@
 import { Plus, Search } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import api, { PRIORITY_LABELS, STATUS_LABELS } from '../api'
+import api, { STATUS_LABELS } from '../api'
 import { useAuth } from '../auth'
 import PageHeader from '../components/PageHeader'
 import RequestCard from '../components/RequestCard'
 import Pagination from '../components/Pagination'
 
-const FILTERS = ['search', 'status', 'department', 'category', 'priority', 'date_from', 'date_to']
+const FILTERS = ['search', 'status', 'department', 'category', 'date_from', 'date_to']
 
 export default function Requests() {
   const { user } = useAuth()
@@ -69,7 +69,6 @@ export default function Requests() {
               onBlur={() => search.trim() !== (params.get('search') || '') && setFilter('search', search.trim())} />
           </form>
           {select('status', 'Status', Object.entries(STATUS_LABELS))}
-          {select('priority', 'Priority', Object.entries(PRIORITY_LABELS))}
           {select('department', 'Department', lookups.departments.map((d) => [d.id, d.name]))}
           {select('category', 'Category', lookups.categories.map((c) => [c.id, c.name]))}
           <label className="flex items-center gap-2 text-sm text-muted">

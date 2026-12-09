@@ -48,7 +48,7 @@ class DashboardView(APIView):
             items = waiting.filter(status=status).order_by('since')[:8]
             queues.append({'status': status, 'heading': heading, 'count': counts.get(status, 0), 'items': [
                 {'id': j.id, 'tracking_no': j.tracking_no, 'client_name': j.client_name,
-                 'department_name': j.department.name, 'priority': j.priority, 'since': j.since} for j in items]})
+                 'department_name': j.department.name, 'since': j.since} for j in items]})
         body = {'counts': counts, 'queues': queues}
         if user.role != Role.IT_PERSONNEL:
             body['trend'] = self.trend()
@@ -185,14 +185,14 @@ class ReportExportView(APIView):
             cell.font = Font(bold=True)
 
         detail = wb.create_sheet('Requests')
-        detail.append(['Tracking no.', 'Encoded', 'Client', 'Department', 'Category', 'Priority', 'Status',
+        detail.append(['Tracking no.', 'Encoded', 'Client', 'Department', 'Category', 'Status',
                        'Approval wait (h)', 'Completion time (h)'])
         for cell in detail[1]:
             cell.font = Font(bold=True)
         for j in jobs:
             t = timings(list(j.history.all()))
             detail.append([j.tracking_no, timezone.localtime(j.created_at).replace(tzinfo=None), j.client_name,
-                           j.department.name, j.category.name, j.get_priority_display(), j.get_status_display(),
+                           j.department.name, j.category.name, j.get_status_display(),
                            hours(t['approval_wait']), hours(t['active'])])
         for sheet in (ws, detail):
             for row in sheet.iter_rows():

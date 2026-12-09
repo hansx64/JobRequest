@@ -95,7 +95,7 @@ class JobRequestViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, mixins.R
                            | Q(serial_no__icontains=q) | Q(property_no__icontains=q))
         if status := p.get('status'):
             qs = qs.filter(status__in=status.split(','))
-        for field in ('department', 'category', 'priority'):
+        for field in ('department', 'category'):
             if value := p.get(field):
                 qs = qs.filter(**{field: value})
         if value := p.get('date_from'):

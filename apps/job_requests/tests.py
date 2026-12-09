@@ -25,7 +25,7 @@ class Base(APITestCase):
 
     def payload(self, **kw):
         return {'client_name': 'Juan Dela Cruz', 'client_gender': 'M', 'client_position': 'Clerk', 'department': self.dept.pk,
-                'category': self.cat.pk, 'priority': 'HIGH', 'description': 'Printer jams', **kw}
+                'category': self.cat.pk, 'description': 'Printer jams', **kw}
 
     def create(self, **kw):
         self.client.force_login(self.desk)
@@ -73,9 +73,8 @@ class CreateRequestTests(Base):
 
     def test_validation(self):
         self.client.force_login(self.desk)
-        r = self.client.post('/api/requests/', self.payload(client_name='', description='  ', priority='MEGA',
-                                                            client_gender=''))
-        self.assertEqual(set(r.data), {'client_name', 'description', 'priority', 'client_gender'})
+        r = self.client.post('/api/requests/', self.payload(client_name='', description='  ', client_gender=''))
+        self.assertEqual(set(r.data), {'client_name', 'description', 'client_gender'})
         payload = self.payload()
         del payload['client_gender']
         self.assertIn('client_gender', self.client.post('/api/requests/', payload).data)
@@ -96,33 +95,33 @@ class EditRequestTests(Base):
     def test_edit_logs_changes(self):
         data = self.create()
         self.client.force_login(self.admin)
-        r = self.client.patch(f"/api/requests/{data['id']}/", {'priority': 'URGENT', 'status': 'COMPLETED'})
+        r = self.client.patch(f"/api/requests/{data['id']}/", {'client_name': 'Juan D. Cruz', 'status': 'COMPLETED'})
         self.assertEqual(r.status_code, 200)
         self.assertEqual(r.data['status'], Status.PENDING_APPROVAL)
-        self.assertEqual(ActivityLog.objects.get(action='REQUEST_UPDATED').details, {'priority': ['HIGH', 'URGENT']})
+        self.assertEqual(ActivityLog.objects.get(action='REQUEST_UPDATED').details, {'client_name': ['Juan Dela Cruz', 'Juan D. Cruz']})
 
     def test_closed_request_cannot_be_edited(self):
         data = self.create()
         JobRequest.objects.filter(pk=data['id']).update(status=Status.CANCELLED)
-        self.assertEqual(self.client.patch(f"/api/requests/{data['id']}/", {'priority': 'LOW'}).status_code, 409)
+        self.assertEqual(self.client.patch(f"/api/requests/{data['id']}/", {'client_name': 'X'}).status_code, 409)
 
     def test_it_personnel_cannot_edit(self):
         data = self.create()
         self.client.force_login(self.tech)
-        self.assertEqual(self.client.patch(f"/api/requests/{data['id']}/", {'priority': 'LOW'}).status_code, 403)
+        self.assertEqual(self.client.patch(f"/api/requests/{data['id']}/", {'client_name': 'X'}).status_code, 403)
 
 
 class ListRequestTests(Base):
     def test_search_and_filters(self):
         self.create(client_name='Maria Santos', serial_no='ABC-123')
         other = Department.objects.create(name='Library', code='LIB')
-        self.create(department=other.pk, priority='LOW')
+        self.create(department=other.pk)
         self.client.force_login(self.admin)
         get = lambda q: [r['client_name'] for r in self.client.get(f'/api/requests/?{q}').data['results']]  # noqa: E731
         self.assertEqual(get('search=abc-1'), ['Maria Santos'])
         self.assertEqual(get('search=ICT-'), ['Juan Dela Cruz', 'Maria Santos'])
         self.assertEqual(get(f'department={other.pk}'), ['Juan Dela Cruz'])
-        self.assertEqual(get('priority=HIGH'), ['Maria Santos'])
+        self.assertEqual(get(f'department={self.dept.pk}'), ['Maria Santos'])
         self.assertEqual(get('status=PENDING_APPROVAL,APPROVED'), ['Juan Dela Cruz', 'Maria Santos'])
         self.assertEqual(get('status=COMPLETED'), [])
         today = date.today().isoformat()

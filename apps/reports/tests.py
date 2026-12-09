@@ -117,7 +117,7 @@ class ReportTests(WorkflowBase):
         self.assertEqual(r['totals']['avg_active_hours'], 3.0)
         r = self.client.get('/api/reports/?group_by=personnel').data
         self.assertEqual({row['label'] for row in r['rows']}, {'Tech', 'Not assigned'})
-        for group in ('department', 'category', 'priority', 'day', 'week', 'month'):
+        for group in ('department', 'category', 'day', 'week', 'month'):
             self.assertEqual(self.client.get(f'/api/reports/?group_by={group}').data['totals']['total'], 2, group)
 
     def test_report_validation_and_permission(self):
@@ -138,8 +138,8 @@ class ReportTests(WorkflowBase):
         wb = load_workbook(io.BytesIO(r.content))
         self.assertEqual(wb.sheetnames, ['Summary', 'Requests'])
         self.assertEqual(wb['Summary']['A4'].value, 'Registrar')
-        self.assertEqual(wb['Requests']['G2'].value, 'Completed')
-        self.assertEqual(wb['Requests']['I2'].value, 3.0)
+        self.assertEqual(wb['Requests']['F2'].value, 'Completed')
+        self.assertEqual(wb['Requests']['H2'].value, 3.0)
         self.assertEqual((wb['Requests']['C2'].data_type, wb['Requests']['C2'].value), ('s', '=HYPERLINK("http://evil","x")'))
 
 

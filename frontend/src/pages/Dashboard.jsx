@@ -5,7 +5,6 @@ import { useAuth } from '../auth'
 import { TrendChart } from '../components/Charts'
 import PageHeader from '../components/PageHeader'
 import Performance from '../components/Performance'
-import Priority from '../components/Priority'
 
 const TILES = ['PENDING_APPROVAL', 'APPROVED', 'ASSIGNED', 'IN_PROGRESS', 'FOR_RECOMMENDATION']
 
@@ -92,7 +91,7 @@ function Queue({ queue }) {
         <p className="px-5 py-8 text-center text-sm text-muted">Nothing here right now.</p>
       ) : (
         <table className="table">
-          <thead className="sr-only"><tr><th>Tracking no.</th><th>Client</th><th>Priority</th><th>Waiting</th></tr></thead>
+          <thead className="sr-only"><tr><th>Tracking no.</th><th>Client</th><th>Waiting</th></tr></thead>
           <tbody>
             {queue.items.map((j) => (
               <tr key={j.id}>
@@ -103,7 +102,6 @@ function Queue({ queue }) {
                   <p>{j.client_name}</p>
                   <p className="text-xs text-muted">{j.department_name}</p>
                 </td>
-                <td><Priority value={j.priority} /></td>
                 <td className="text-right whitespace-nowrap text-muted tabular-nums" title={new Date(j.since).toLocaleString('en-PH')}>
                   {since(j.since)}
                 </td>

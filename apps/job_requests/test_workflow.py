@@ -188,7 +188,7 @@ class PersonnelTests(WorkflowBase):
         self.assertEqual([x['id'] for x in r.data['results']], [self.job])
         self.assertEqual(self.client.get(f'/api/requests/{other}/').status_code, 404)
         self.assertEqual(self.client.get(f'/api/requests/{self.job}/').data['actions'], [])
-        self.assertEqual(self.client.patch(f'/api/requests/{self.job}/', {'priority': 'LOW'}).status_code, 403)
+        self.assertEqual(self.client.patch(f'/api/requests/{self.job}/', {'client_name': 'X'}).status_code, 403)
         self.client.force_login(self.desk)
         self.client.post(f'/api/requests/{self.job}/set-personnel/', {'personnel': [self.tech2.pk]})
         self.client.force_login(self.tech)
