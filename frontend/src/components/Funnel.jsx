@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { ChartTable, TotalsChart } from './Charts'
 import { PeriodSwitch, useCountUp } from './Performance'
 
 const STEPS = [['encoded', 'Encoded'], ['approved', 'Approved'], ['assigned', 'Assigned'],
@@ -7,8 +8,9 @@ const OPTIONS = [['month', 'Month'], ['quarter', 'Quarter'], ['year', 'Year']]
 // Gentle spring, 700 ms; bars only scale (no width animation).
 const GROW = 'transform 700ms linear(0, 0.094 5.6%, 0.274 11.1%, 0.455 16.7%, 0.608 22.2%, 0.726 27.8%, 0.812 33.3%, 0.873 38.9%, 0.916 44.4%, 0.944 50%, 0.964 55.6%, 0.976 61.1%, 0.985 66.7%, 0.99 72.2%, 0.994 77.8%, 0.996 83.3%, 0.998 88.9%, 1 100%)'
 
-/** Of the requests encoded in the period, how many reached each step. Switching the period springs the bars. */
-export default function Funnel({ data }) {
+/** Request flow for the chosen period: how far requests got (funnel) and what was asked for (by service).
+ *  Switching the period springs the funnel bars. */
+export default function Funnel({ data, services }) {
   const [period, setPeriod] = useState('month')
   const [ready, setReady] = useState(false) // first paint at zero, so the bars grow in when the section opens
   useEffect(() => { const id = requestAnimationFrame(() => setReady(true)); return () => cancelAnimationFrame(id) }, [])
@@ -19,18 +21,30 @@ export default function Funnel({ data }) {
       <div className="flex flex-wrap items-start justify-between gap-x-6">
         <div>
           <h2 id="funnel-heading" className="text-lg font-semibold">Request flow</h2>
-          <p className="text-sm text-muted">How far this {period}’s requests have moved through the workflow.</p>
+          <p className="text-sm text-muted">How far this {period}’s requests have got, and what they asked for.</p>
         </div>
         <div className="-mt-4 w-80"><PeriodSwitch value={period} onChange={setPeriod} options={OPTIONS} /></div>
       </div>
       {f.encoded === 0 ? (
         <p className="py-10 text-center text-sm text-muted">No requests encoded this {period} yet.</p>
       ) : (
-        <ol className="mt-6 space-y-3">
-          {STEPS.map(([key, label], i) => (
-            <Step key={key} label={label} value={f[key]} of={f.encoded} delay={i * 50} ready={ready} />
-          ))}
-        </ol>
+        <div className="mt-6 grid grid-cols-2 gap-8">
+          <div>
+            <h3 className="mb-3 text-sm font-semibold">Workflow steps reached</h3>
+            <ol className="space-y-3">
+              {STEPS.map(([key, label], i) => (
+                <Step key={key} label={label} value={f[key]} of={f.encoded} delay={i * 50} ready={ready} />
+              ))}
+            </ol>
+          </div>
+          <div>
+            <h3 className="text-sm font-semibold">Requests by service</h3>
+            <p className="mb-2 text-xs text-muted">A request with several services counts under each.</p>
+            <TotalsChart rows={services[period]} labelWidth={200} key={period}
+              label={`Bar chart of requests per service this ${period}. Table below.`} />
+            <ChartTable rows={services[period]} group="Service" />
+          </div>
+        </div>
       )}
     </section>
   )

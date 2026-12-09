@@ -13,10 +13,11 @@ from rest_framework.views import APIView
 from apps.accounts.models import Role
 from apps.accounts.permissions import roles_required
 from apps.accounts.models import User
-from apps.job_requests.models import AssignmentPersonnel, JobRequest, OPEN_STATUSES, RequestStatusHistory, Status
+from apps.job_requests.models import (AssignmentPersonnel, JobRequest, OPEN_STATUSES, RequestCategory,
+                                      RequestStatusHistory, Status)
 from apps.job_requests.services import visible_requests
 
-from .metrics import GROUPS, build_report, hours, timings
+from .metrics import GROUPS, build_report, hours, local_date, timings
 
 S = Status
 QUEUES = {  # role: [(status, heading)] shown on the dashboard, oldest first
@@ -58,8 +59,10 @@ class DashboardView(APIView):
             today = timezone.localdate()
             body['performance'] = {'month': performance(*period_bounds(today, 1), today),
                                    'quarter': performance(*period_bounds(today, 3), today)}
-            body['funnel'] = {k: funnel(*period_bounds(today, months))
-                              for k, months in (('month', 1), ('quarter', 3), ('year', 12))}
+            periods = {k: period_bounds(today, months) for k, months in (('month', 1), ('quarter', 3), ('year', 12))}
+            body['funnel'] = {k: funnel(*bounds) for k, bounds in periods.items()}
+            body['services'] = {k: by_service(*bounds) for k, bounds in periods.items()}
+            body['aging'] = aging(today)
         return Response(body)
 
     def trend(self):
@@ -87,6 +90,24 @@ def funnel(start, end):
     reached = {s.lower(): Count('id', filter=Q(history__to_status=s), distinct=True) for s in FUNNEL}
     return JobRequest.objects.filter(created_at__date__gte=start, created_at__date__lt=end) \
         .aggregate(encoded=Count('id', distinct=True), **reached)
+
+
+def by_service(start, end):
+    """Requests encoded in [start, end) per service, most asked first. A request counts under each of its services."""
+    rows = RequestCategory.objects.filter(job_requests__created_at__date__gte=start,
+                                          job_requests__created_at__date__lt=end) \
+        .annotate(n=Count('job_requests')).order_by('-n', 'name').values_list('name', 'n')
+    return [{'label': name, 'total': n} for name, n in rows]
+
+
+AGING = [('Today', 0, 1), ('1–2 days', 1, 3), ('3–7 days', 3, 8), ('Over a week', 8, None)]
+
+
+def aging(today):
+    """Open requests by days since they were encoded: first come, first served, so the oldest should be few."""
+    days = [(today - local_date(c)).days
+            for c in JobRequest.objects.filter(status__in=OPEN_STATUSES).values_list('created_at', flat=True)]
+    return [{'label': label, 'total': sum(lo <= d and (hi is None or d < hi) for d in days)} for label, lo, hi in AGING]
 
 
 def period_bounds(today, months):

@@ -1,4 +1,6 @@
-import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+
+const ANIMATE = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 // Theme tokens, so the charts follow light and dark mode.
 const AXIS = { stroke: 'var(--color-muted)', fontSize: 12, tickLine: false, axisLine: { stroke: 'var(--color-line)' } }
@@ -9,22 +11,27 @@ const TOOLTIP = {
 
 const monthLabel = (m) => new Date(`${m}-01T00:00`).toLocaleDateString('en-PH', { month: 'short', year: '2-digit' })
 
-/** Requests encoded vs completed per month. Two series: legend + table view (orange is low-contrast). */
+/** Requests encoded vs completed per month: two lines, so a widening gap (a growing backlog) is easy to see.
+ *  Legend + table view, because the orange line is low-contrast. */
 export function TrendChart({ data }) {
   const rows = data.map((d) => ({ ...d, label: monthLabel(d.month) }))
   return (
     <figure>
-      <div className="h-64" role="img" aria-label="Bar chart of requests encoded and completed per month. Table below.">
+      <div className="h-64" role="img" aria-label="Line chart of requests encoded and completed per month. Table below.">
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={rows} barGap={2} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
+          <LineChart data={rows} margin={{ top: 8, right: 16, left: -16, bottom: 0 }}>
             <CartesianGrid vertical={false} stroke="var(--color-line)" />
-            <XAxis dataKey="label" {...AXIS} />
+            <XAxis dataKey="label" {...AXIS} padding={{ left: 16, right: 16 }} />
             <YAxis allowDecimals={false} {...AXIS} axisLine={false} />
-            <Tooltip {...TOOLTIP} />
-            <Legend iconType="square" iconSize={10} wrapperStyle={{ fontSize: 13, color: 'var(--color-ink)' }} />
-            <Bar dataKey="encoded" name="Encoded" fill="var(--color-series-1)" radius={[4, 4, 0, 0]} maxBarSize={22} />
-            <Bar dataKey="completed" name="Completed" fill="var(--color-series-2)" radius={[4, 4, 0, 0]} maxBarSize={22} />
-          </BarChart>
+            <Tooltip {...TOOLTIP} cursor={{ stroke: 'var(--color-line-strong)' }} />
+            <Legend iconType="plainline" wrapperStyle={{ fontSize: 13 }}
+              formatter={(name) => <span style={{ color: 'var(--color-ink)' }}>{name}</span>} />
+            {/* full variable names: Tailwind only emits theme colours it can find written out */}
+            {[['encoded', 'Encoded', 'var(--color-series-1)'], ['completed', 'Completed', 'var(--color-series-2)']].map(([key, name, color]) => (
+              <Line key={key} type="linear" dataKey={key} name={name} stroke={color} strokeWidth={2}
+                dot={{ r: 4, strokeWidth: 2, fill: 'var(--color-surface)' }} activeDot={{ r: 6 }} isAnimationActive={ANIMATE} />
+            ))}
+          </LineChart>
         </ResponsiveContainer>
       </div>
       <details className="mt-2 text-sm">
@@ -38,11 +45,13 @@ export function TrendChart({ data }) {
   )
 }
 
-/** One series of totals per group: horizontal bars for names, columns for time. The report table is its table view. */
-export function TotalsChart({ rows, time }) {
-  const height = time ? 256 : Math.max(120, rows.length * 30 + 40)
+/** One series of totals per group: horizontal bars for names, columns for ordered buckets or time.
+ *  The caller provides the table view (the report table, or ChartTable). */
+export function TotalsChart({ rows, time, label = 'Bar chart of total requests per group. The table below has the same numbers.',
+  labelWidth = 170, height: fixed }) {
+  const height = fixed ?? (time ? 256 : Math.max(120, rows.length * 30 + 40))
   return (
-    <div style={{ height }} role="img" aria-label="Bar chart of total requests per group. The table below has the same numbers.">
+    <div style={{ height }} role="img" aria-label={label}>
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={rows} layout={time ? 'horizontal' : 'vertical'} margin={{ top: 8, right: 24, left: time ? -16 : 8, bottom: 0 }}>
           <CartesianGrid horizontal={time} vertical={!time} stroke="var(--color-line)" />
@@ -54,13 +63,26 @@ export function TotalsChart({ rows, time }) {
           ) : (
             <>
               <XAxis type="number" allowDecimals={false} {...AXIS} />
-              <YAxis type="category" dataKey="label" width={170} {...AXIS} axisLine={false} />
+              <YAxis type="category" dataKey="label" width={labelWidth} {...AXIS} axisLine={false} />
             </>
           )}
           <Tooltip {...TOOLTIP} />
-          <Bar dataKey="total" name="Requests" fill="var(--color-series-1)" radius={time ? [4, 4, 0, 0] : [0, 4, 4, 0]} maxBarSize={22} />
+          <Bar dataKey="total" name="Requests" fill="var(--color-series-1)" isAnimationActive={ANIMATE} radius={time ? [4, 4, 0, 0] : [0, 4, 4, 0]} maxBarSize={22} />
         </BarChart>
       </ResponsiveContainer>
     </div>
+  )
+}
+
+/** "Show as table" view for a TotalsChart. */
+export function ChartTable({ rows, group, value = 'Requests' }) {
+  return (
+    <details className="mt-2 text-sm">
+      <summary className="cursor-pointer text-muted hover:text-ink">Show as table</summary>
+      <table className="table mt-2">
+        <thead><tr><th scope="col">{group}</th><th scope="col" className="text-right">{value}</th></tr></thead>
+        <tbody>{rows.map((r) => <tr key={r.label}><td>{r.label}</td><td className="text-right tabular-nums">{r.total}</td></tr>)}</tbody>
+      </table>
+    </details>
   )
 }

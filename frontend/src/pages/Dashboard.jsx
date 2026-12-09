@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import api, { STATUS_LABELS, since } from '../api'
 import { useAuth } from '../auth'
-import { TrendChart } from '../components/Charts'
+import { ChartTable, TotalsChart, TrendChart } from '../components/Charts'
 import Funnel from '../components/Funnel'
 import PageHeader from '../components/PageHeader'
 import Performance from '../components/Performance'
@@ -73,9 +73,15 @@ export default function Dashboard() {
                 </div>
               </section>
               <Queues queues={data.queues} />
+              <section className="panel p-6" aria-labelledby="aging-heading">
+                <h2 id="aging-heading" className="text-lg font-semibold">Open requests by waiting time</h2>
+                <p className="mb-4 text-sm text-muted">Days since each open request was encoded. First come, first served: the right side should stay short.</p>
+                <TotalsChart rows={data.aging} time height={200} label="Column chart of open requests by days waiting. Table below." />
+                <ChartTable rows={data.aging} group="Waiting" value="Open requests" />
+              </section>
               </>}
               {tab === 'flow' && <>
-                <Funnel data={data.funnel} />
+                <Funnel data={data.funnel} services={data.services} />
                 <section className="panel p-6" aria-labelledby="trend-heading">
                   <h2 id="trend-heading" className="text-lg font-semibold">Requests per month</h2>
                   <p className="mb-4 text-sm text-muted">Encoded and completed over the last six months.</p>

@@ -4,6 +4,7 @@ from types import SimpleNamespace as H
 from zoneinfo import ZoneInfo
 
 from django.test import SimpleTestCase
+from django.utils import timezone
 from openpyxl import load_workbook
 
 from apps.job_requests.models import JobRequest, RequestStatusHistory, Status
@@ -66,6 +67,11 @@ class DashboardTests(WorkflowBase):
         f = steps()
         self.assertEqual(f['month'], {'encoded': 1, 'approved': 1, 'assigned': 1, 'in_progress': 1, 'completed': 0})
         self.assertEqual(f['year'], f['month'])
+        r = self.client.get('/api/dashboard/').data
+        self.assertEqual(r['services']['month'], [{'label': 'PC Repair', 'total': 1}])
+        self.assertEqual([a['total'] for a in r['aging']], [1, 0, 0, 0])
+        JobRequest.objects.filter(pk=self.job).update(created_at=timezone.now() - timedelta(days=9))
+        self.assertEqual([a['total'] for a in self.client.get('/api/dashboard/').data['aging']], [0, 0, 0, 1])
         self.client.force_login(self.tech)
         self.assertNotIn('funnel', self.client.get('/api/dashboard/').data)
 
