@@ -1,9 +1,10 @@
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
-const AXIS = { stroke: '#56636F', fontSize: 12, tickLine: false, axisLine: { stroke: '#D9E0E5' } }
+// Theme tokens, so the charts follow light and dark mode.
+const AXIS = { stroke: 'var(--color-muted)', fontSize: 12, tickLine: false, axisLine: { stroke: 'var(--color-line)' } }
 const TOOLTIP = {
-  cursor: { fill: '#F4F6F7' },
-  contentStyle: { borderRadius: 6, border: '1px solid #D9E0E5', fontSize: 13, color: '#18232E' },
+  cursor: { fill: 'var(--color-zebra)' },
+  contentStyle: { borderRadius: 6, border: '1px solid var(--color-line)', background: 'var(--color-surface)', fontSize: 13, color: 'var(--color-ink)' },
 }
 
 const monthLabel = (m) => new Date(`${m}-01T00:00`).toLocaleDateString('en-PH', { month: 'short', year: '2-digit' })
@@ -16,11 +17,11 @@ export function TrendChart({ data }) {
       <div className="h-64" role="img" aria-label="Bar chart of requests encoded and completed per month. Table below.">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={rows} barGap={2} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
-            <CartesianGrid vertical={false} stroke="#EEF1F3" />
+            <CartesianGrid vertical={false} stroke="var(--color-line)" />
             <XAxis dataKey="label" {...AXIS} />
             <YAxis allowDecimals={false} {...AXIS} axisLine={false} />
             <Tooltip {...TOOLTIP} />
-            <Legend iconType="square" iconSize={10} wrapperStyle={{ fontSize: 13, color: '#18232E' }} />
+            <Legend iconType="square" iconSize={10} wrapperStyle={{ fontSize: 13, color: 'var(--color-ink)' }} />
             <Bar dataKey="encoded" name="Encoded" fill="var(--color-series-1)" radius={[4, 4, 0, 0]} maxBarSize={22} />
             <Bar dataKey="completed" name="Completed" fill="var(--color-series-2)" radius={[4, 4, 0, 0]} maxBarSize={22} />
           </BarChart>
@@ -44,7 +45,7 @@ export function TotalsChart({ rows, time }) {
     <div style={{ height }} role="img" aria-label="Bar chart of total requests per group. The table below has the same numbers.">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={rows} layout={time ? 'horizontal' : 'vertical'} margin={{ top: 8, right: 24, left: time ? -16 : 8, bottom: 0 }}>
-          <CartesianGrid horizontal={time} vertical={!time} stroke="#EEF1F3" />
+          <CartesianGrid horizontal={time} vertical={!time} stroke="var(--color-line)" />
           {time ? (
             <>
               <XAxis dataKey="label" {...AXIS} />

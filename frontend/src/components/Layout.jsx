@@ -1,4 +1,5 @@
-import { BarChart3, Building2, FileText, History, LayoutDashboard, LogOut, Settings, Tags, UserCog, Users } from 'lucide-react'
+import { BarChart3, Building2, FileText, History, LayoutDashboard, LogOut, Moon, Settings, Sun, Tags, UserCog, Users } from 'lucide-react'
+import { useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router'
 import { ROLE_LABELS } from '../api'
 import { useAuth } from '../auth'
@@ -17,12 +18,20 @@ const NAV = [
 // macOS source list: the selected item is an accent pill; other icons wear the accent tint.
 const linkClass = ({ isActive }) =>
   `flex h-8 items-center gap-2.5 rounded-[7px] px-2.5 text-sm transition-colors ${
-    isActive ? 'bg-brand font-medium text-white [&_svg]:text-white' : 'text-nav-text hover:bg-black/5 [&_svg]:text-brand'
+    isActive ? 'bg-brand font-medium text-paper [&_svg]:text-paper' : 'text-nav-text hover:bg-ink/5 [&_svg]:text-brand'
   }`
 
 export default function Layout() {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
+  const [dark, setDark] = useState(() => document.documentElement.dataset.theme === 'dark')
+
+  const toggleTheme = () => {
+    const theme = dark ? 'light' : 'dark'
+    document.documentElement.dataset.theme = theme
+    localStorage.setItem('theme', theme)
+    setDark(!dark)
+  }
 
   const signOut = async () => {
     await logout()
@@ -34,7 +43,7 @@ export default function Layout() {
       <a href="#main" className="sr-only z-10 rounded-md bg-surface px-3 py-2 focus:not-sr-only focus:absolute focus:top-2 focus:left-2">
         Skip to content
       </a>
-      <aside className="sticky top-2 flex h-[calc(100vh-1rem)] w-60 shrink-0 flex-col rounded-xl border border-black/[0.08]
+      <aside className="sticky top-2 flex h-[calc(100vh-1rem)] w-60 shrink-0 flex-col rounded-xl border border-ink/[0.08]
         bg-nav/80 text-nav-text shadow-[0_8px_24px_-12px_rgb(0_0_0/0.18)] backdrop-blur-xl print:hidden">
         <div className="flex items-center gap-3 px-4 pt-4 pb-3">
           <span className="grid h-10 w-14 shrink-0 place-items-center rounded-lg bg-white p-1 ring-1 ring-black/5">
@@ -60,7 +69,7 @@ export default function Layout() {
           ))}
         </nav>
 
-        <div className="space-y-0.5 border-t border-black/[0.08] px-2.5 py-3">
+        <div className="space-y-0.5 border-t border-ink/[0.08] px-2.5 py-3">
           <div className="px-2.5 pb-2">
             <p className="truncate text-sm font-semibold">{user.full_name || user.username}</p>
             <p className="text-xs text-nav-muted">{ROLE_LABELS[user.role]}</p>
@@ -69,6 +78,11 @@ export default function Layout() {
             <UserCog size={18} aria-hidden="true" />
             My account
           </NavLink>
+          <button type="button" onClick={toggleTheme} aria-pressed={dark} className={`${linkClass({ isActive: false })} w-full cursor-pointer`}>
+            {dark ? <Moon size={18} aria-hidden="true" /> : <Sun size={18} aria-hidden="true" />}
+            Dark mode
+            <span className="ml-auto text-xs text-nav-muted" aria-hidden="true">{dark ? 'On' : 'Off'}</span>
+          </button>
           <button type="button" onClick={signOut} className={`${linkClass({ isActive: false })} w-full cursor-pointer`}>
             <LogOut size={18} aria-hidden="true" />
             Sign out

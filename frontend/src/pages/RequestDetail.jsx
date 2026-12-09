@@ -30,7 +30,7 @@ export default function RequestDetail() {
 
   return (
     <>
-      <header className="px-8 pt-6 pb-1">
+      <header className="px-6 pt-5 pb-1">
         <Link to="/requests" className="inline-flex items-center gap-1 text-sm text-muted hover:text-ink">
           <ArrowLeft size={14} aria-hidden="true" /> Job requests
         </Link>
@@ -59,7 +59,7 @@ export default function RequestDetail() {
         <p role="status" className="mx-8 mt-6 rounded-md border border-st-pending/30 bg-st-pending-bg px-4 py-3 text-sm text-st-pending">{notice}</p>
       )}
 
-      <div className="grid grid-cols-[minmax(0,1fr)_20rem] gap-6 p-8">
+      <div className="grid grid-cols-[minmax(0,1fr)_20rem] gap-5 px-6 py-5">
         <div className="space-y-6">
           {job.approval?.decision === 'DISAPPROVED' && (
             <p className="rounded-md border border-st-disapproved/30 bg-st-disapproved-bg px-4 py-3 text-sm text-st-disapproved">

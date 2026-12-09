@@ -48,7 +48,7 @@ export default function Reports() {
         </div>
       </PageHeader>
 
-      <div className="space-y-6 p-8">
+      <div className="space-y-5 px-6 py-5">
         <div className="flex flex-wrap items-end gap-3 print:hidden">
           <label className="text-sm"><span className="label">From</span>
             <input type="date" className="input w-auto" value={filters.date_from} max={filters.date_to} onChange={set('date_from')} />

@@ -34,10 +34,10 @@ export default function Settings() {
   return (
     <>
       <PageHeader title="Settings" description="Office details for printed forms, and the Mother Dashboard sync history." />
-      <div className="p-8">
-        {errors.detail && <p role="alert" className="field-error mb-4">{errors.detail}</p>}
+      <div className="grid items-start gap-5 px-6 py-5 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]">
+        {errors.detail && <p role="alert" className="field-error lg:col-span-2">{errors.detail}</p>}
         {form && (
-          <form onSubmit={submit} noValidate className="panel max-w-2xl space-y-4 p-6">
+          <form onSubmit={submit} noValidate className="panel space-y-4 p-5">
             {saved && <p role="status" className="rounded-md bg-success-soft px-3 py-2 text-sm text-success">Settings saved.</p>}
             <Field id="s-org" label="Organization" hint="e.g. the university or agency name. Leave blank to hide."
               value={form.organization_name} onChange={set('organization_name')} />
@@ -47,8 +47,8 @@ export default function Settings() {
           </form>
         )}
 
-        <section className="panel mt-6 max-w-4xl" aria-labelledby="sync-heading">
-          <div className="border-b border-line px-6 py-4">
+        <section className="panel overflow-x-auto" aria-labelledby="sync-heading">
+          <div className="border-b border-line px-5 py-3">
             <h2 id="sync-heading" className="font-semibold">Mother Dashboard sync</h2>
             <p className="mt-0.5 text-sm text-muted">Outbound only. The server address and key are set in the server’s .env file. Last 20 runs.</p>
           </div>

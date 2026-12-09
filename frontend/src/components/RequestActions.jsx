@@ -67,7 +67,7 @@ export default function ActionDialog({ action, job, onClose, onDone }) {
 
   return (
     <Dialog title={`${copy.title}: ${job.tracking_no}`} onClose={onClose} onSubmit={submit} wide={kind === 'result'}
-      footer={<SubmitButton busy={busy} className={destructive ? 'bg-danger text-white hover:bg-danger/90' : 'btn-primary'}>{copy.submit}</SubmitButton>}>
+      footer={<SubmitButton busy={busy} className={destructive ? 'bg-danger text-paper hover:bg-danger/90' : 'btn-primary'}>{copy.submit}</SubmitButton>}>
       <div className="space-y-4">
         {copy.note && <p className="text-sm text-muted">{copy.note}</p>}
         {errors.detail && <p role="alert" className="field-error">{errors.detail}</p>}

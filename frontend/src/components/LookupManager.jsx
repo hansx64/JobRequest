@@ -31,8 +31,8 @@ export default function LookupManager({ title, description, endpoint, noun, fiel
           <Plus size={16} aria-hidden="true" /> Add {noun}
         </button>
       </PageHeader>
-      <div className="p-8">
-        <div className="panel max-w-4xl overflow-x-auto">
+      <div className="px-6 py-5">
+        <div className="panel overflow-x-auto">
           <table className="table">
             <thead>
               <tr>

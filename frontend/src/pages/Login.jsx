@@ -48,7 +48,7 @@ function AuthShell({ children }) {
         <span className="text-sm text-muted max-[760px]:hidden">English</span>
       </header>
       <main className="relative flex flex-1 items-center justify-center px-4 py-8">
-        <div className="w-full max-w-[420px] rounded-[22px] max-[760px]:max-w-none bg-white p-7 shadow-[0_0_0_1px_rgb(14_58_30/0.06),0_30px_80px_-30px_rgb(14_58_30/0.35)]">
+        <div className="w-full max-w-[420px] rounded-[22px] max-[760px]:max-w-none bg-surface p-7 shadow-[0_0_0_1px_rgb(14_58_30/0.06),0_30px_80px_-30px_rgb(14_58_30/0.35)]">
           {children}
         </div>
       </main>
@@ -113,14 +113,14 @@ function AuthForm({ phase, setPhase }) {
       )}
 
       <AuthField id="username" label="Username" icon={User} error={errors.username}>
-        <input ref={refs.username} id="username" className="auth-input h-[46px] w-full rounded-lg border border-line-strong bg-white pr-3 pl-10 text-sm"
+        <input ref={refs.username} id="username" className="auth-input h-[46px] w-full rounded-lg border border-line-strong bg-surface pr-3 pl-10 text-sm"
           autoComplete="username" autoFocus value={form.username} onChange={set('username')} disabled={busy}
           aria-invalid={!!errors.username} aria-describedby={errors.username ? 'username-error' : undefined} />
       </AuthField>
 
       <AuthField id="password" label="Password" icon={Lock} error={errors.password}>
         <input ref={refs.password} id="password" type={showPassword ? 'text' : 'password'}
-          className="auth-input h-[46px] w-full rounded-lg border border-line-strong bg-white pr-11 pl-10 text-sm"
+          className="auth-input h-[46px] w-full rounded-lg border border-line-strong bg-surface pr-11 pl-10 text-sm"
           autoComplete="current-password" value={form.password} onChange={set('password')} disabled={busy}
           aria-invalid={!!errors.password} aria-describedby={errors.password ? 'password-error' : undefined} />
         <button type="button" onClick={() => setShowPassword(!showPassword)}
@@ -133,7 +133,7 @@ function AuthForm({ phase, setPhase }) {
       <p className="mt-3 text-sm text-muted">Forgot your password? Ask the ICT admin to reset it.</p>
 
       <button type="submit" disabled={busy}
-        className={`mt-6 inline-flex h-[46px] w-full items-center justify-center gap-2 rounded-lg text-sm font-semibold text-white transition-colors
+        className={`mt-6 inline-flex h-[46px] w-full items-center justify-center gap-2 rounded-lg text-sm font-semibold text-paper transition-colors
           ${phase === 'done' ? 'bg-success' : 'bg-brand hover:bg-brand-hover'} ${phase === 'busy' ? 'auth-sheen' : ''}`}>
         {phase === 'done' ? <><Check size={18} aria-hidden="true" /> Signed in</> : phase === 'busy' ? 'Signing in…' : 'Sign in'}
       </button>
@@ -158,7 +158,7 @@ function SuccessView({ user }) {
   const first = (user?.full_name || user?.username || '').split(' ')[0]
   return (
     <div className="py-6 text-center" role="status">
-      <span className="mx-auto grid size-16 place-items-center rounded-full bg-success text-white">
+      <span className="mx-auto grid size-16 place-items-center rounded-full bg-success text-paper">
         <svg viewBox="0 0 24 24" className="auth-check size-8" fill="none" stroke="currentColor" strokeWidth="2.5"
           strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M5 12.5l4.5 4.5L19 7.5" pathLength="1" />

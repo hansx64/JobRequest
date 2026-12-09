@@ -61,7 +61,7 @@ function PeriodSwitch({ value, onChange }) {
   const index = PERIODS.findIndex(([k]) => k === value)
   return (
     <div className="relative mt-4 grid grid-cols-2 rounded-lg bg-paper p-1" role="group" aria-label="Period">
-      <span aria-hidden="true" className="absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-md bg-white shadow-sm ring-1 ring-black/5"
+      <span aria-hidden="true" className="absolute inset-y-1 left-1 w-[calc(50%-4px)] rounded-md bg-surface shadow-sm ring-1 ring-ink/5"
         style={{ transform: `translateX(${index * 100}%)`, transition: SPRING }} />
       {PERIODS.map(([k, label]) => (
         <button key={k} type="button" aria-pressed={value === k} onClick={() => onChange(k)}
@@ -198,7 +198,7 @@ function ServiceBars({ items, total }) {
 function CompletionToast({ toast }) {
   return (
     <div role="status" className="pointer-events-none absolute inset-x-6 top-3 z-10 flex justify-center">
-      <p className={`pointer-events-auto flex items-center gap-2 rounded-full bg-ink/90 px-4 py-2 text-sm text-white shadow-lg backdrop-blur transition-all duration-300
+      <p className={`pointer-events-auto flex items-center gap-2 rounded-full bg-ink/90 px-4 py-2 text-sm text-paper shadow-lg backdrop-blur transition-all duration-300
         ${toast ? 'translate-y-0 opacity-100' : '-translate-y-16 opacity-0'}`}>
         {toast && <>
           <CheckCircle2 size={16} className="text-accent" aria-hidden="true" />

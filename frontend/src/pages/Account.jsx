@@ -40,7 +40,7 @@ export default function Account() {
   return (
     <>
       <PageHeader title="My account" />
-      <div className="grid max-w-4xl grid-cols-2 gap-6 p-8">
+      <div className="grid items-start grid-cols-2 gap-5 px-6 py-5">
         <section className="panel p-6" aria-labelledby="profile-heading">
           <h2 id="profile-heading" className="font-semibold">Profile</h2>
           <dl className="mt-4 space-y-3 text-sm">

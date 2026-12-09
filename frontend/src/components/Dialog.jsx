@@ -9,7 +9,7 @@ export default function Dialog({ title, onClose, onSubmit, children, footer, wid
 
   return (
     <dialog ref={ref} onClose={onClose} aria-labelledby={titleId}
-      className={`m-auto w-full ${wide ? 'max-w-2xl' : 'max-w-xl'} rounded-xl bg-surface p-0 text-ink shadow-2xl ring-1 ring-black/10 backdrop:bg-black/25 backdrop:backdrop-blur-[2px]`}>
+      className={`m-auto w-full ${wide ? 'max-w-2xl' : 'max-w-xl'} rounded-xl bg-surface p-0 text-ink shadow-2xl ring-1 ring-ink/10 backdrop:bg-black/25 backdrop:backdrop-blur-[2px]`}>
       <form onSubmit={(e) => { e.preventDefault(); onSubmit() }} noValidate>
         <div className="flex items-center justify-between border-b border-line px-6 py-3.5">
           <h2 id={titleId} className="text-lg font-semibold">{title}</h2>

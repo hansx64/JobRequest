@@ -61,6 +61,38 @@
   --color-st-cancelled: #475569;    --color-st-cancelled-bg: #F1F5F9;
 }
 
+/* Dark theme: the same tokens with their own steps, each re-checked against the dark surface.
+   Screen only, so printed pages stay light. Filled controls use text-paper, which flips with them. */
+@media screen {
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --color-paper: #1C1C1E;
+    --color-surface: #2A2A2D;
+    --color-ink: #F2F2F5;          /* 12.8:1 on surface */
+    --color-muted: #A1A1A6;        /* 5.6:1 on surface */
+    --color-line: #3A3A3E;
+    --color-line-strong: #7A7A80;  /* 3.4:1 on surface */
+    --color-zebra: #262629;
+    --color-brand: #5DBB78;        /* 6.0:1 as text on surface; paper text on it 7.2:1 */
+    --color-brand-hover: #72C88A;
+    --color-brand-soft: #1E3526;
+    --color-nav: #2C2C2F;
+    --color-nav-text: #F2F2F5;
+    --color-nav-muted: #A1A1A6;    /* 5.4:1 on nav */
+    --color-danger: #FF8A80;       --color-danger-soft: #3A1F1D;
+    --color-success: #6EE7A0;      --color-success-soft: #16301F;
+    --color-st-pending: #FCD34D;      --color-st-pending-bg: #3A2E12;
+    --color-st-approved: #93C5FD;     --color-st-approved-bg: #172A4A;
+    --color-st-disapproved: #FCA5A5;  --color-st-disapproved-bg: #3F1D1D;
+    --color-st-assigned: #C4B5FD;     --color-st-assigned-bg: #2B2050;
+    --color-st-progress: #67E8F9;     --color-st-progress-bg: #123840;
+    --color-st-completed: #86EFAC;    --color-st-completed-bg: #143222;
+    --color-st-recommend: #FDBA74;    --color-st-recommend-bg: #3D2512;
+    --color-st-unresolved: #E2E8F0;   --color-st-unresolved-bg: #3F4A5C;
+    --color-st-cancelled: #CBD5E1;    --color-st-cancelled-bg: #33373D;
+  }
+}
+
 @layer base {
   body { @apply bg-paper text-ink antialiased; }
   :focus-visible { outline: 3px solid color-mix(in oklab, var(--color-brand) 55%, transparent); outline-offset: 1px; }
@@ -76,12 +108,12 @@
       transition-colors disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-primary {
-    @apply bg-brand text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.18),0_1px_1px_rgb(0_0_0/0.14)] hover:bg-brand-hover;
+    @apply bg-brand text-paper shadow-[inset_0_1px_0_rgb(255_255_255/0.18),0_1px_1px_rgb(0_0_0/0.14)] hover:bg-brand-hover;
   }
   .btn-secondary {
-    @apply border border-black/12 bg-surface text-ink shadow-[0_1px_1px_rgb(0_0_0/0.05)] hover:bg-zebra active:bg-line;
+    @apply border border-ink/12 bg-surface text-ink shadow-[0_1px_1px_rgb(0_0_0/0.05)] hover:bg-zebra active:bg-line;
   }
-  .btn-ghost { @apply text-brand hover:bg-black/5; }
+  .btn-ghost { @apply text-brand hover:bg-ink/5; }
 
   .label { @apply mb-1 block text-sm font-medium; }
   .input {
@@ -94,7 +126,7 @@
   .field-error { @apply mt-1 text-sm text-danger; }
   .hint { @apply mt-1 text-sm text-muted; }
 
-  .panel { @apply rounded-xl border border-black/[0.06] bg-surface shadow-[0_1px_2px_rgb(0_0_0/0.04),0_6px_16px_-8px_rgb(0_0_0/0.10)]; }
+  .panel { @apply rounded-xl border border-ink/[0.06] bg-surface shadow-[0_1px_2px_rgb(0_0_0/0.04),0_6px_16px_-8px_rgb(0_0_0/0.10)]; }
   /* macOS lists: small grey column headers, zebra rows instead of row lines */
   .table { @apply w-full text-left text-sm; }
   .table th { @apply border-b border-line px-4 py-2 text-xs font-medium text-muted; }
@@ -115,7 +147,7 @@
   }
   .auth-tile {
     position: absolute; display: grid; place-items: center; border-radius: 24px;
-    background: linear-gradient(160deg, #fff, var(--color-brand-soft));
+    background: linear-gradient(160deg, var(--color-surface), var(--color-brand-soft));
     box-shadow: 0 0 0 1px rgb(14 58 30 / 0.06), 0 18px 40px -18px rgb(14 58 30 / 0.28);
     color: var(--color-brand);
     animation: auth-drift 9s ease-in-out infinite;

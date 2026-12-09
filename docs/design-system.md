@@ -27,6 +27,16 @@ quiet: no gradients, no card grids, and shadows only on dialogs.
 | `zebra` | #F6F6F8 | Alternate list rows, dialog footers |
 | `danger`, `success` (+ `-soft`) | #B42318, #166534 | Errors, confirmations |
 
+### Dark mode
+- The sidebar's **Dark mode** button switches the theme. The choice is saved in `localStorage('theme')`; with no saved choice
+  the app follows the system setting. A small script in `index.html` sets `<html data-theme>` before first paint, so the page never flashes.
+- `index.css` re-declares the same tokens under `:root[data-theme="dark"]`, inside `@media screen`, so printouts stay light.
+  Main steps: paper #1C1C1E, surface #2A2A2D, ink #F2F2F5 (12.8:1), muted #A1A1A6 (5.6:1), brand #5DBB78 (6.0:1 as text).
+  Every status badge pair is at least 7:1.
+- To work in both themes: text on filled controls (brand, danger, success, the toast) uses `text-paper`, never `text-white`.
+  Hovers and hairlines use `ink/5` and `ink/[0.08]`, not `black/…`. Charts use `var(--color-…)`.
+  Only the logo tiles and the printed IT Solutions Form stay white on purpose.
+
 ## Status badges
 Each badge always shows its text label, so colour is never the only signal. Use `badge` plus the pair below; every pair meets 4.5:1.
 
@@ -48,7 +58,7 @@ scale: page title `text-xl` semibold, section `font-semibold`, body and tables `
 Use `tabular-nums` for tracking numbers, dates and counts. Don't use a monospace font, and don't use all-caps labels.
 
 ## Spacing and shape
-- Page padding is `p-8`. Page headers are a white bar (`PageHeader`) with the title and description on the left and actions on the right.
+- Page padding is `px-6 py-5`, with `gap-5` between panels. Pages use the full width: side-by-side panels (`grid-cols-2`, or a form column next to a table as on Settings) rather than narrow `max-w-*` columns. Only long forms (new request) keep a reading width.
 - Corners: `rounded-md` on controls, `rounded-lg` on panels and dialogs, `rounded-full` on badges.
 - Controls are 36px high (`h-9`); compact row actions are 32px.
 

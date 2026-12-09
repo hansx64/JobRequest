@@ -41,7 +41,7 @@ export default function Users() {
         </button>
       </PageHeader>
 
-      <div className="p-8">
+      <div className="px-6 py-5">
         <div className="mb-4 flex gap-3">
           <div className="relative w-80">
             <Search size={16} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" aria-hidden="true" />
