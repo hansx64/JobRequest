@@ -2,6 +2,7 @@ from django.utils import timezone
 from rest_framework import serializers
 
 from apps.accounts.models import Role, User
+from apps.reports.metrics import hours, timings
 
 from .models import (AssignmentPersonnel, Department, JobRequest, JobResult, PrintLog, RequestApproval,
                      RequestAssignment, RequestAttachment, RequestCategory, RequestStatusHistory)
@@ -166,18 +167,24 @@ class JobRequestSerializer(serializers.ModelSerializer):
     print_logs = PrintLogSerializer(many=True, read_only=True)
     attachments = AttachmentSerializer(many=True, read_only=True)
     actions = serializers.SerializerMethodField()
+    turnaround_hours = serializers.SerializerMethodField()
 
     class Meta:
         model = JobRequest
-        fields = ['id', 'uuid', 'tracking_no', 'status', 'client_name', 'client_position', 'client_contact',
-                  'department', 'department_name', 'category', 'category_name', 'priority', 'description',
-                  'equipment_type', 'equipment_brand_model', 'serial_no', 'property_no',
-                  'created_by_name', 'created_at', 'updated_at', 'closed_at', 'history', 'approval', 'assignments',
-                  'print_logs', 'attachments', 'actions']
+        fields = ['id', 'uuid', 'tracking_no', 'status', 'client_name', 'client_gender', 'client_position',
+                  'client_contact', 'department', 'department_name', 'category', 'category_name', 'priority',
+                  'description', 'time_to_accomplish', 'equipment_type', 'equipment_brand_model', 'serial_no',
+                  'property_no', 'created_by_name', 'created_at', 'updated_at', 'closed_at', 'turnaround_hours',
+                  'history', 'approval', 'assignments', 'print_logs', 'attachments', 'actions']
         read_only_fields = ['uuid', 'tracking_no', 'status', 'closed_at']
+        extra_kwargs = {'client_gender': {'required': True, 'allow_blank': False}}
 
     def get_actions(self, job):
         return available_actions(job, self.context['request'].user)
+
+    def get_turnaround_hours(self, job):
+        # Same rule as the reports' completion time: approval to COMPLETED, minus FOR_RECOMMENDATION pauses.
+        return hours(timings(list(job.history.all()))['active'])
 
     def _check_active(self, value, field):
         # Inactive choices are fine on old requests, but can't be newly picked.

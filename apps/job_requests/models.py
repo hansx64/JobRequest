@@ -62,6 +62,12 @@ class Priority(models.TextChoices):
     URGENT = 'URGENT', 'Urgent'
 
 
+class Gender(models.TextChoices):  # as on the IT Solutions Form
+    FEMALE = 'F', 'F'
+    MALE = 'M', 'M'
+    LGBTQ = 'LGBTQ', 'LGBTQ'
+
+
 class TrackingCounter(models.Model):
     year = models.PositiveIntegerField(unique=True)
     last_number = models.PositiveIntegerField(default=0)
@@ -76,10 +82,12 @@ class JobRequest(TimeStamped):
     client_name = models.CharField(max_length=150)
     client_position = models.CharField(max_length=150, blank=True)
     client_contact = models.CharField(max_length=100, blank=True)
+    client_gender = models.CharField(max_length=5, choices=Gender.choices, blank=True)  # blank only on old requests
     department = models.ForeignKey(Department, on_delete=models.PROTECT, related_name='requests')
     category = models.ForeignKey(RequestCategory, on_delete=models.PROTECT, related_name='requests')
     priority = models.CharField(max_length=10, choices=Priority.choices, default=Priority.NORMAL)
     description = models.TextField()
+    time_to_accomplish = models.CharField(max_length=50, blank=True)  # "Required period of time to accomplish"
     equipment_type = models.CharField(max_length=100, blank=True)
     equipment_brand_model = models.CharField(max_length=150, blank=True)
     serial_no = models.CharField(max_length=100, blank=True)

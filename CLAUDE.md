@@ -53,8 +53,11 @@ This project uses three skills. Load each one at the moments below. Don't skip a
 - Phases 1-7 are built: see README.md for the layout, API and commands, and DEPLOY.md for the LAN install.
 - Django apps live in `apps/` (`accounts`, `job_requests`, `reports`, `audit`, `sync`), React in `frontend/`.
 - All status changes go through `apps/job_requests/services.py` (`RULES` table).
-- Still waiting on the office: the acknowledgment receipt template (not built), the job order template (the current
-  A4 layout is provisional), and the Mother Dashboard payload (`build_payload()` in `apps/sync/client.py`).
+- The printed job order is the office's **IT Solutions Form** (`MPSU-IT-Solutions-Form.pdf`): `frontend/src/pages/JobOrderPrint.jsx`
+  copies it on long bond (8.5 x 13 in) landscape, pre-filled. Its SERVICES list is the request categories (migration 0006).
+  The front desk can print it any time after encoding; every print is logged.
+- Still waiting on the office: the acknowledgment receipt template (not built) and the Mother Dashboard payload
+  (`build_payload()` in `apps/sync/client.py`).
 - `db.sqlite3` holds real data now: never delete or recreate it; only add new migrations.
 
 ## Roles
@@ -160,7 +163,7 @@ Key rules:
 - Make migrations for every model change and never edit an applied migration.
 - Keep a `README.md` with setup and run steps up to date.
 - **Still open; ask when you reach them:**
-  - the receipt and job order templates
+  - the receipt template
   - Mother Dashboard data and whether it collects from other offices
   - whether a "lead" personnel flag is needed
 - Commit at the end of each working step with a clear message.

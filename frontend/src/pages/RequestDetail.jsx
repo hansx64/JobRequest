@@ -1,7 +1,7 @@
 import { ArrowLeft, Paperclip, Pencil, Printer } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
-import api, { PRIORITY_LABELS, STATUS_LABELS, fieldErrors, formatDate, formatDateTime } from '../api'
+import api, { GENDER_LABELS, PRIORITY_LABELS, STATUS_LABELS, fieldErrors, formatDate, formatDateTime } from '../api'
 import ActionDialog, { ACTIONS } from '../components/RequestActions'
 import StatusBadge from '../components/StatusBadge'
 
@@ -25,7 +25,7 @@ export default function RequestDetail() {
   const done = (data) => {
     setAction(null)
     setJob(data)
-    setNotice(data.needs_reprint ? 'Personnel changed after the job order was printed. Open Job order and reprint it so the form shows the right names.' : '')
+    setNotice(data.needs_reprint ? 'Personnel changed after the job order was printed. Open Print form and reprint it so the form shows the right names.' : '')
   }
 
   return (
@@ -46,7 +46,7 @@ export default function RequestDetail() {
               </button>
             ))}
             {can('print_job_order') && (
-              <Link to={`/requests/${job.id}/print`} className="btn btn-secondary"><Printer size={15} aria-hidden="true" /> Job order</Link>
+              <Link to={`/requests/${job.id}/print`} className="btn btn-secondary"><Printer size={15} aria-hidden="true" /> Print form</Link>
             )}
             {can('edit') && (
               <Link to={`/requests/${job.id}/edit`} className="btn btn-secondary"><Pencil size={15} aria-hidden="true" /> Edit details</Link>
@@ -67,13 +67,15 @@ export default function RequestDetail() {
             </p>
           )}
           <Section title="Request">
-            <Item label="Client">{job.client_name}</Item>
+            <Item label="Name">{job.client_name}</Item>
+            <Item label="Office/Unit">{job.department_name}</Item>
+            <Item label="Gender">{GENDER_LABELS[job.client_gender]}</Item>
+            <Item label="Service">{job.category_name}</Item>
+            <Item label="Time to accomplish">{job.time_to_accomplish}</Item>
+            <Item label="Priority">{PRIORITY_LABELS[job.priority]}</Item>
             <Item label="Position">{job.client_position}</Item>
             <Item label="Contact no.">{job.client_contact}</Item>
-            <Item label="Department">{job.department_name}</Item>
-            <Item label="Category">{job.category_name}</Item>
-            <Item label="Priority">{PRIORITY_LABELS[job.priority]}</Item>
-            <Item label="Description" wide><span className="whitespace-pre-line">{job.description}</span></Item>
+            <Item label="Details" wide><span className="whitespace-pre-line">{job.description}</span></Item>
           </Section>
           <Section title="Equipment">
             <Item label="Type">{job.equipment_type}</Item>
@@ -103,11 +105,11 @@ export default function RequestDetail() {
           </section>
           {job.print_logs.length > 0 && (
             <section className="panel p-5" aria-labelledby="prints-heading">
-              <h2 id="prints-heading" className="font-semibold">Job order prints</h2>
+              <h2 id="prints-heading" className="font-semibold">Form prints</h2>
               <ul className="mt-3 space-y-2 text-sm">
                 {job.print_logs.map((p, i) => (
                   <li key={p.id}>
-                    <p>{i === 0 ? 'Printed' : 'Reprinted'} for cycle {p.cycle_no}</p>
+                    <p>{i === 0 ? 'Printed' : 'Reprinted'} {p.cycle_no ? `for cycle ${p.cycle_no}` : 'before assignment'}</p>
                     <p className="text-xs text-muted">{formatDateTime(p.printed_at)}, {p.printed_by_name}</p>
                   </li>
                 ))}

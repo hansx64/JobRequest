@@ -56,6 +56,10 @@ cd frontend && npm run build
 From there, `FOR_RECOMMENDATION → ASSIGNED` (a new cycle) or `CLOSED_UNRESOLVED`. The admin can cancel from any open status.
 The allowed moves and roles are the `RULES` table in `apps/job_requests/services.py`.
 
+After encoding a request, the front desk lands on its pre-filled **IT Solutions Form** (the office's form,
+`MPSU-IT-Solutions-Form.pdf`). Print it on long bond (8.5 × 13 in) paper in landscape. The form's SERVICES list is the request
+categories. Fields filled in later (turnaround time, date accomplished, status, remarks, personnel) appear on reprints.
+
 ## API
 Every endpoint needs a signed-in session, except `csrf` and `login`. Roles are checked on the server.
 

@@ -27,15 +27,22 @@ class PrintingTests(WorkflowBase):
         self.assertTrue(r.content.startswith(b'<svg'))
 
     def test_print_is_logged_and_never_changes_status(self):
-        self.assertEqual(self.post(self.desk, 'print').status_code, 409)  # not assigned yet
+        data = self.ok(self.desk, 'print')  # right after encoding, before approval
+        self.assertEqual(data['status'], S.PENDING_APPROVAL)
         self.to(S.ASSIGNED)
         self.ok(self.desk, 'print')
         data = self.ok(self.desk, 'print')
         self.assertEqual(data['status'], S.ASSIGNED)
-        self.assertEqual([p['cycle_no'] for p in data['print_logs']], [1, 1])
+        self.assertEqual([p['cycle_no'] for p in data['print_logs']], [None, 1, 1])
         self.assertEqual(list(ActivityLog.objects.filter(action__startswith='JOB_ORDER').order_by('id')
-                              .values_list('action', flat=True)), ['JOB_ORDER_PRINTED', 'JOB_ORDER_REPRINTED'])
+                              .values_list('action', flat=True)),
+                         ['JOB_ORDER_PRINTED', 'JOB_ORDER_PRINTED', 'JOB_ORDER_REPRINTED'])
         self.assertEqual(self.post(self.tech, 'print').status_code, 403)
+
+    def test_form_services_are_the_active_categories(self):
+        from .models import RequestCategory
+        self.assertTrue(RequestCategory.objects.filter(name='PC Repair', is_active=True).exists())
+        self.assertFalse(RequestCategory.objects.get(name='Other').is_active)
 
     def test_personnel_change_after_print_asks_for_reprint(self):
         self.to(S.ASSIGNED)

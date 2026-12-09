@@ -21,10 +21,10 @@ class Base(APITestCase):
         self.desk = make_user('desk', Role.FRONT_DESK)
         self.tech = make_user('tech', Role.IT_PERSONNEL)
         self.dept = Department.objects.create(name='Registrar', code='REG')
-        self.cat = RequestCategory.objects.get(name='Hardware repair')  # seeded by migration
+        self.cat = RequestCategory.objects.get(name='PC Repair')  # seeded by migration
 
     def payload(self, **kw):
-        return {'client_name': 'Juan Dela Cruz', 'client_position': 'Clerk', 'department': self.dept.pk,
+        return {'client_name': 'Juan Dela Cruz', 'client_gender': 'M', 'client_position': 'Clerk', 'department': self.dept.pk,
                 'category': self.cat.pk, 'priority': 'HIGH', 'description': 'Printer jams', **kw}
 
     def create(self, **kw):
@@ -67,8 +67,12 @@ class CreateRequestTests(Base):
 
     def test_validation(self):
         self.client.force_login(self.desk)
-        r = self.client.post('/api/requests/', self.payload(client_name='', description='  ', priority='MEGA'))
-        self.assertEqual(set(r.data), {'client_name', 'description', 'priority'})
+        r = self.client.post('/api/requests/', self.payload(client_name='', description='  ', priority='MEGA',
+                                                            client_gender=''))
+        self.assertEqual(set(r.data), {'client_name', 'description', 'priority', 'client_gender'})
+        payload = self.payload()
+        del payload['client_gender']
+        self.assertIn('client_gender', self.client.post('/api/requests/', payload).data)
         r = self.client.post('/api/requests/', self.payload(status='COMPLETED', tracking_no='X'))
         self.assertEqual(r.data['status'], Status.PENDING_APPROVAL)
         self.assertNotEqual(r.data['tracking_no'], 'X')
@@ -139,4 +143,4 @@ class LookupTests(Base):
         names = [d['name'] for d in self.client.get('/api/departments/?active=1').data]
         self.assertNotIn('Accounting', names)
         self.assertEqual(ActivityLog.objects.get(action='DEPARTMENT_UPDATED').details, {'is_active': [True, False]})
-        self.assertIn('name', self.client.post('/api/categories/', {'name': 'Network'}).data)  # unique
+        self.assertIn('name', self.client.post('/api/categories/', {'name': 'PC Repair'}).data)  # unique

@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import api, { PRIORITY_LABELS, fieldErrors } from '../api'
+import api, { GENDER_LABELS, PRIORITY_LABELS, fieldErrors } from '../api'
 import Field from '../components/Field'
 import PageHeader from '../components/PageHeader'
 import SubmitButton from '../components/SubmitButton'
 
 const BLANK = {
-  client_name: '', client_position: '', client_contact: '', department: '', category: '', priority: 'NORMAL',
-  description: '', equipment_type: '', equipment_brand_model: '', serial_no: '', property_no: '',
+  client_name: '', client_gender: '', client_position: '', client_contact: '', department: '', category: '',
+  priority: 'NORMAL', description: '', time_to_accomplish: '', equipment_type: '', equipment_brand_model: '', serial_no: '', property_no: '',
 }
 
 export default function RequestForm() {
@@ -39,7 +39,8 @@ export default function RequestForm() {
     setErrors({})
     try {
       const r = id ? await api.patch(`/requests/${id}/`, form) : await api.post('/requests/', form)
-      navigate(`/requests/${r.data.id}`, { replace: !!id })
+      // A new request goes straight to its pre-filled IT Solutions Form for printing.
+      navigate(id ? `/requests/${id}` : `/requests/${r.data.id}/print`, { replace: !!id })
     } catch (err) {
       setErrors(fieldErrors(err))
       window.scrollTo({ top: 0 })
@@ -63,40 +64,53 @@ export default function RequestForm() {
         {errors.detail && <p role="alert" className="mb-4 max-w-4xl rounded-md border border-danger/30 bg-danger-soft px-3 py-2 text-sm text-danger">{errors.detail}</p>}
         {!form || !lookups ? (!errors.detail && <p className="text-sm text-muted" role="status">Loading…</p>) : (
           <form onSubmit={submit} noValidate className="max-w-4xl space-y-6">
-            <fieldset className="panel grid grid-cols-3 gap-4 p-6">
-              <legend className="float-left col-span-3 mb-1 font-semibold">Client</legend>
+            <fieldset className="panel grid grid-cols-2 gap-4 p-6">
+              <legend className="float-left col-span-2 mb-1 font-semibold">IT Solutions Form</legend>
               {field('client_name', 'Name', { required: true, autoFocus: !id })}
-              {field('client_position', 'Position')}
-              {field('client_contact', 'Contact no.', { inputMode: 'tel' })}
+              <Field as="select" id="department" label="Office/Unit" required value={form.department}
+                onChange={set('department')} error={errors.department}>
+                <option value="">Select office or unit</option>
+                {options(lookups.departments, form.department).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+              </Field>
+              <fieldset aria-describedby={errors.client_gender ? 'client_gender-error' : undefined}>
+                <legend className="label">Gender<span className="text-danger" aria-hidden="true"> *</span></legend>
+                <div className="flex h-9 items-center gap-6">
+                  {Object.entries(GENDER_LABELS).map(([k, v]) => (
+                    <label key={k} className="inline-flex items-center gap-2 text-sm">
+                      <input type="radio" name="client_gender" value={k} checked={form.client_gender === k}
+                        onChange={set('client_gender')} required className="size-4 accent-brand" /> {v}
+                    </label>
+                  ))}
+                </div>
+                {errors.client_gender && <p id="client_gender-error" className="field-error">{errors.client_gender}</p>}
+              </fieldset>
+              <Field as="select" id="category" label="Service" required value={form.category}
+                onChange={set('category')} error={errors.category}>
+                <option value="">Select service</option>
+                {options(lookups.categories, form.category).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </Field>
+              {field('description', 'Details', { as: 'textarea', rows: 4, required: true, className: 'col-span-2' })}
+              {field('time_to_accomplish', 'Required period of time to accomplish', { placeholder: 'e.g. 3 days' })}
+              {lookups.departments.length === 0 && (
+                <p className="hint col-span-2">No offices or units yet. Ask the admin to add them under Departments.</p>
+              )}
             </fieldset>
 
             <fieldset className="panel grid grid-cols-3 gap-4 p-6">
-              <legend className="float-left col-span-3 mb-1 font-semibold">Request</legend>
-              <Field as="select" id="department" label="Department" required value={form.department}
-                onChange={set('department')} error={errors.department}>
-                <option value="">Select department</option>
-                {options(lookups.departments, form.department).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-              </Field>
-              <Field as="select" id="category" label="Category" required value={form.category}
-                onChange={set('category')} error={errors.category}>
-                <option value="">Select category</option>
-                {options(lookups.categories, form.category).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </Field>
+              <legend className="float-left col-span-3 mb-1 font-semibold">
+                Other details <span className="font-normal text-muted">(not printed on the form)</span>
+              </legend>
+              {field('client_position', 'Position')}
+              {field('client_contact', 'Contact no.', { inputMode: 'tel' })}
               <Field as="select" id="priority" label="Priority" required value={form.priority}
                 onChange={set('priority')} error={errors.priority}>
                 {Object.entries(PRIORITY_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
               </Field>
-              {field('description', 'Description of the problem or request', {
-                as: 'textarea', rows: 4, required: true, className: 'col-span-3',
-              })}
-              {lookups.departments.length === 0 && (
-                <p className="hint col-span-3">No departments yet. Ask the admin to add them under Departments.</p>
-              )}
             </fieldset>
 
             <fieldset className="panel grid grid-cols-2 gap-4 p-6">
               <legend className="float-left col-span-2 mb-1 font-semibold">
-                Equipment <span className="font-normal text-muted">(optional)</span>
+                Equipment <span className="font-normal text-muted">(optional, not printed)</span>
               </legend>
               {field('equipment_type', 'Type', { placeholder: 'e.g. Desktop, printer' })}
               {field('equipment_brand_model', 'Brand / model')}
@@ -105,7 +119,7 @@ export default function RequestForm() {
             </fieldset>
 
             <div className="flex gap-3">
-              <SubmitButton busy={busy}>{id ? 'Save changes' : 'Encode request'}</SubmitButton>
+              <SubmitButton busy={busy}>{id ? 'Save changes' : 'Encode and preview form'}</SubmitButton>
               <Link to={id ? `/requests/${id}` : '/requests'} className="btn btn-secondary">Cancel</Link>
             </div>
           </form>

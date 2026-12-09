@@ -31,6 +31,8 @@ export const STATUS_LABELS = {
   CANCELLED: 'Cancelled',
 }
 
+export const GENDER_LABELS = { F: 'F', M: 'M', LGBTQ: 'LGBTQ' }
+
 export const PRIORITY_LABELS = { LOW: 'Low', NORMAL: 'Normal', HIGH: 'High', URGENT: 'Urgent' }
 
 export const formatDateTime = (iso) =>

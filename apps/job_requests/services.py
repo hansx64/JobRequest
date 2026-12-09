@@ -31,7 +31,7 @@ RULES = {
     'cancel': (OPEN_STATUSES, ADMIN),                                  # T10
     'set_personnel': ({S.ASSIGNED, S.IN_PROGRESS}, DESK),              # no status change
     'edit': (OPEN_STATUSES, EDITORS),                                  # no status change
-    'print_job_order': (ASSIGNED_ONCE, EDITORS),                       # any time after assignment; logged
+    'print_job_order': (set(S), EDITORS),                              # IT Solutions Form, any time; logged
     'upload_attachment': (ASSIGNED_ONCE, EDITORS),                     # e.g. scan of the returned form
 }
 
@@ -247,25 +247,26 @@ def set_personnel(request, job, personnel):
     if added or removed:
         log_activity(request, 'PERSONNEL_CHANGED', target=job,
                      details={'tracking_no': job.tracking_no, 'cycle': cycle.cycle_no, 'added': added, 'removed': removed})
-    return was_printed(cycle) and bool(added or removed)
+    return was_printed(job, cycle) and bool(added or removed)
 
 
-def was_printed(cycle):
-    return cycle.print_logs.filter(document=PrintLog.Document.JOB_ORDER).exists()
+def was_printed(job, cycle):
+    """Has the form been printed for this cycle (cycle None = before assignment)?"""
+    return PrintLog.objects.filter(job_request=job, assignment=cycle, document=PrintLog.Document.JOB_ORDER).exists()
 
 
 # --- Printing and attachments (no status change, always logged) ------------------------------------------------
 
 @transaction.atomic
 def log_print(request, job):
-    """Record a job order print for the current cycle. Printing never changes the status."""
+    """Record a form print for the current cycle (none yet = printed at encoding). Never changes the status."""
     job = _lock(job, request.user, 'print_job_order')
     cycle = _current_cycle(job)
-    reprint = was_printed(cycle)
+    reprint = was_printed(job, cycle)
     PrintLog.objects.create(job_request=job, assignment=cycle, document=PrintLog.Document.JOB_ORDER,
                             printed_by=request.user, printed_at=timezone.now())
     log_activity(request, 'JOB_ORDER_REPRINTED' if reprint else 'JOB_ORDER_PRINTED', target=job,
-                 details={'tracking_no': job.tracking_no, 'cycle': cycle.cycle_no})
+                 details={'tracking_no': job.tracking_no, 'cycle': cycle.cycle_no if cycle else None})
 
 
 @transaction.atomic
