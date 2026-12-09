@@ -59,7 +59,7 @@ class CategoryViewSet(LookupViewSet):
 
 
 class RequestPagination(PageNumberPagination):
-    page_size = 25
+    page_size = 24  # fills 2, 3 or 4 card columns evenly
 
 
 class JobRequestViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, mixins.RetrieveModelMixin,

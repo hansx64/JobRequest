@@ -12,6 +12,8 @@ const STYLES = {
   CANCELLED: 'bg-st-cancelled-bg text-st-cancelled',
 }
 
+export { STYLES as STATUS_STYLES }
+
 export default function StatusBadge({ status }) {
   return (
     <span className={`badge ${STYLES[status]}`}>

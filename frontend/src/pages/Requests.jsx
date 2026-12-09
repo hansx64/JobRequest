@@ -1,18 +1,16 @@
 import { Plus, Search } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router'
-import api, { PRIORITY_LABELS, STATUS_LABELS, formatDateTime } from '../api'
+import { Link, useSearchParams } from 'react-router'
+import api, { PRIORITY_LABELS, STATUS_LABELS } from '../api'
 import { useAuth } from '../auth'
 import PageHeader from '../components/PageHeader'
-import Priority from '../components/Priority'
+import RequestCard from '../components/RequestCard'
 import Pagination from '../components/Pagination'
-import StatusBadge from '../components/StatusBadge'
 
 const FILTERS = ['search', 'status', 'department', 'category', 'priority', 'date_from', 'date_to']
 
 export default function Requests() {
   const { user } = useAuth()
-  const navigate = useNavigate()
   const [params, setParams] = useSearchParams() // filters live in the URL so Back and links keep them
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
@@ -89,48 +87,24 @@ export default function Requests() {
           )}
         </div>
 
-        <div className="panel overflow-x-auto">
-          <table className="table">
-            <thead>
-              <tr>
-                <th scope="col">Tracking no.</th>
-                <th scope="col">Client</th>
-                <th scope="col">Department</th>
-                <th scope="col">Category</th>
-                <th scope="col">Priority</th>
-                <th scope="col">Status</th>
-                <th scope="col">Encoded</th>
-              </tr>
-            </thead>
-            <tbody>
-              {error ? (
-                <tr><td colSpan={7} className="py-10 text-center text-danger" role="alert">{error}</td></tr>
-              ) : data === null ? (
-                <tr><td colSpan={7} className="py-10 text-center text-muted" role="status">Loading requests…</td></tr>
-              ) : data.results.length === 0 ? (
-                <tr><td colSpan={7} className="py-10 text-center text-muted">
-                  {hasFilters ? 'No requests match these filters.'
-                    : isTech ? 'No jobs assigned to you yet.' : 'No requests yet.'}
-                </td></tr>
-              ) : data.results.map((r) => (
-                <tr key={r.id} className="cursor-pointer" onClick={() => navigate(`/requests/${r.id}`)}>
-                  <td className="font-semibold whitespace-nowrap tabular-nums">
-                    <Link to={`/requests/${r.id}`} className="text-brand hover:underline" onClick={(e) => e.stopPropagation()}>
-                      {r.tracking_no}
-                    </Link>
-                  </td>
-                  <td>{r.client_name}</td>
-                  <td>{r.department_name}</td>
-                  <td>{r.category_name}</td>
-                  <td><Priority value={r.priority} /></td>
-                  <td><StatusBadge status={r.status} /></td>
-                  <td className="whitespace-nowrap text-muted">{formatDateTime(r.created_at)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {data && <Pagination page={page} count={data.count} onPage={(p) => setFilter('page', String(p))} />}
-        </div>
+        {error ? (
+          <p className="panel py-10 text-center text-danger" role="alert">{error}</p>
+        ) : data === null ? (
+          <p className="panel py-10 text-center text-muted" role="status">Loading requests…</p>
+        ) : data.results.length === 0 ? (
+          <p className="panel py-10 text-center text-muted">
+            {hasFilters ? 'No requests match these filters.' : isTech ? 'No jobs assigned to you yet.' : 'No requests yet.'}
+          </p>
+        ) : (
+          <ul className="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-4" aria-label="Requests">
+            {data.results.map((r) => <li key={r.id}><RequestCard job={r} canPrint={!isTech} /></li>)}
+          </ul>
+        )}
+        {data && (
+          <div className="panel mt-4 empty:hidden">
+            <Pagination page={page} count={data.count} pageSize={24} onPage={(p) => setFilter('page', String(p))} />
+          </div>
+        )}
       </div>
     </>
   )

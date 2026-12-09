@@ -182,6 +182,39 @@
   .svc-in .svc-value { animation: svc-fade 250ms ease-out calc(var(--d) + 600ms) both; }
   @keyframes svc-grow { to { transform: scaleX(1); } }
 
+  /* Job request card (RequestCard.jsx). Only transform, clip-path and opacity animate: never width or height.
+     Open = :hover or :focus-within. Closing mirrors the delays: details leave at once, the tile waits for them. */
+  .jcard {
+    --spring: linear(0, 0.094 5.6%, 0.274 11.1%, 0.455 16.7%, 0.608 22.2%, 0.726 27.8%, 0.812 33.3%, 0.873 38.9%,
+      0.916 44.4%, 0.944 50%, 0.964 55.6%, 0.976 61.1%, 0.985 66.7%, 0.99 72.2%, 0.994 77.8%, 0.996 83.3%, 0.998 88.9%, 1 100%);
+    position: relative; height: 222px; overflow: hidden; container-type: inline-size;
+    transition: box-shadow 200ms;
+  }
+  .jcard-link { position: absolute; inset: 0; z-index: 1; border-radius: inherit; outline: none; }
+  .jcard:has(.jcard-link:focus-visible) {
+    outline: 3px solid color-mix(in oklab, var(--color-brand) 55%, transparent); outline-offset: 2px;
+  }
+  .jcard-tile, .jcard-name { position: absolute; left: 16px; top: 16px; transform-origin: 0 0;
+    transition: transform 700ms var(--spring) 260ms, clip-path 700ms var(--spring) 260ms; }
+  /* 88px tile centred at rest; a 40px circle in the corner when open (40 / 88 = 0.4545). */
+  .jcard-tile { display: grid; place-content: center; text-align: center; width: 88px; height: 88px;
+    transform: translate(calc(50cqw - 60px), 4px); clip-path: inset(0 round 22px); }
+  .jcard-name { max-width: calc(100cqw - 84px); transform: translate(calc(50cqw - 16px - 50%), 112px); }
+  .jcard-rest { position: absolute; inset-inline: 16px; top: 148px; text-align: center; transition: opacity 250ms 480ms; }
+  .jcard-details { position: absolute; inset-inline: 16px; top: 66px; display: grid; gap: 8px; }
+  .jcard-foot { position: absolute; inset-inline: 16px; bottom: 14px; display: flex; align-items: center; justify-content: space-between; }
+  .jcard-d { opacity: 0; transform: translateY(9px); visibility: hidden;
+    transition: opacity 200ms, transform 200ms, visibility 0s 200ms; }
+
+  .jcard:is(:hover, :focus-within) { box-shadow: 0 2px 4px rgb(0 0 0 / 0.05), 0 14px 30px -12px rgb(0 0 0 / 0.22); }
+  .jcard:is(:hover, :focus-within) .jcard-tile { transform: scale(0.4545); clip-path: inset(0 round 50%); transition-delay: 0s; }
+  .jcard:is(:hover, :focus-within) .jcard-name { transform: translate(52px, 2px); transition-delay: 0s; }
+  .jcard:is(:hover, :focus-within) .jcard-rest { opacity: 0; transition: opacity 120ms; }
+  .jcard:is(:hover, :focus-within) .jcard-d { opacity: 1; transform: none; visibility: visible;
+    transition: opacity 700ms var(--spring) var(--d), transform 700ms var(--spring) var(--d), visibility 0s var(--d); }
+  /* No motion: the card still opens, but in one step. */
+  @media (prefers-reduced-motion: reduce) { .jcard, .jcard * { transition: none !important; } }
+
   /* Unread badge digits: the old number rolls out as the new one rolls in (up when the count grows). */
   .roll-in-up, .roll-in-down { animation: roll-in 320ms cubic-bezier(.2, .8, .2, 1) both; }
   .roll-out-up, .roll-out-down { animation: roll-out 320ms cubic-bezier(.2, .8, .2, 1) both; }
