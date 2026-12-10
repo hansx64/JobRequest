@@ -52,9 +52,20 @@ foreach ($url in "https://www.python.org/ftp/python/$pythonVersion/python-$pytho
 }
 
 Step 'Zip'
-$zip = "$out\ICT-Job-Requests-Setup-$(Get-Date -Format yyyyMMdd).zip"
+$date = Get-Date -Format yyyyMMdd
+$name = "ICT-Job-Requests-Setup-$date"
+$zip = "$out\$name.zip"
 if (Test-Path $zip) { Remove-Item $zip }
 Run tar.exe -a -c -f $zip -C $out ict-jobs   # tar.exe ships with Windows; Compress-Archive trips over files antivirus is scanning
+
+Step 'Setup.exe (Inno Setup)'
+$iscc = @("$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe", "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe") |
+    Where-Object { Test-Path $_ } | Select-Object -First 1
+if ($iscc) { Run $iscc /Q "/DStage=$stage" "/DOutName=$name" "/DVersion=$date" "$root\deploy\windows\setup.iss" }
+else { Write-Host 'Inno Setup not installed (winget install JRSoftware.InnoSetup): skipping the exe, the zip still works.' -ForegroundColor Yellow }
 Remove-Item $stage -Recurse -Force
-Write-Host "`nDone: $zip ($([math]::Round((Get-Item $zip).Length / 1MB)) MB)" -ForegroundColor Green
-Write-Host 'Copy it to the server, extract to C:\, open C:\ict-jobs and double-click "Install ICT Job Requests.cmd".'
+
+Write-Host "`nDone:" -ForegroundColor Green
+Get-ChildItem "$out\$name.*" | ForEach-Object { Write-Host "  $($_.FullName) ($([math]::Round($_.Length / 1MB)) MB)" }
+Write-Host 'exe: copy it to the server by USB and double-click it.'
+Write-Host 'zip: extract to C:\, open C:\ict-jobs and double-click "Install ICT Job Requests.cmd".'

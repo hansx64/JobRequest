@@ -90,22 +90,29 @@ The code uses only the ORM. To switch:
 ## Windows server (automatic)
 One script installs everything and makes the app start by itself whenever the PC turns on, even before anyone signs in.
 
-**Easiest: the offline installer package.** It needs no internet and no Node on the server.
-1. On a PC with internet and Node (e.g. the dev laptop), run
+**Easiest: the offline installer.** It needs no internet and no Node on the server.
+1. On a PC with internet and Node (e.g. the dev laptop), commit your work and run
    `powershell -ExecutionPolicy Bypass -File deploy\windows\make-package.ps1`.
-   It makes `package\ICT-Job-Requests-Setup-<date>.zip` (about 60 MB). The zip holds:
-   - the committed code
-   - the built frontend
-   - the Python packages
-   - the Python 3.13 installer and nginx
-2. Copy the zip to the server (a USB stick is fine) and extract it to `C:\`. You get `C:\ict-jobs`.
-3. Open `C:\ict-jobs` and double-click **`Install ICT Job Requests.cmd`**. It installs Python itself if it's missing.
+   It makes two files in `package\`; both hold the same things:
+   - **`ICT-Job-Requests-Setup-<date>.exe`**: a normal installer with an uninstaller. Building it needs Inno Setup on that PC (`winget install JRSoftware.InnoSetup`).
+   - **`ICT-Job-Requests-Setup-<date>.zip`**: the same files, for when the exe isn't wanted.
+
+   The package holds the committed code, the built frontend, the Python packages, the Python 3.13 installer and nginx.
+2. Copy the exe to the server by USB.
+   - Downloaded or emailed files get the "Windows protected your PC" screen; a USB copy usually doesn't.
+3. Double-click it and click **Yes**. The exe isn't code-signed, so Windows shows "Unknown publisher".
+   - It installs to `C:\ict-jobs`, then opens the setup window, which installs Python if needed and asks for the admin account on a first install.
+   - With the zip: extract it to `C:\`, open `C:\ict-jobs` and double-click **`Install ICT Job Requests.cmd`**.
+
+**Uninstall:** Settings → Apps → *ICT Job Request System* → Uninstall.
+- It stops the app and removes the startup tasks, the firewall rule and the shortcut.
+- `db.sqlite3`, `.env`, `backups` and `logs` stay in `C:\ict-jobs`. Delete that folder yourself only if the data isn't needed.
 
 The package never contains `.env`, the database or backups. To move existing data to a new server:
 1. Run `python manage.py backup_db` on the old PC.
 2. Copy the newest `backups\db-*.sqlite3` to `C:\ict-jobs\db.sqlite3` **before** the first install.
 
-To update later, make a new package, extract it over `C:\ict-jobs` (your data, `.env` and backups stay), and run the installer again.
+To update later, build a new package and run the new exe on the server. With the zip, extract it over `C:\ict-jobs` and run the installer again. Your data, `.env` and backups stay either way.
 
 **Without the package (from a copy of the repo):**
 - Install Python 3.13 (tick "Add to PATH") and Node 20 or newer.
