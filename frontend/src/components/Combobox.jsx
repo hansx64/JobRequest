@@ -2,7 +2,8 @@ import { ChevronDown } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
 /**
- * Type-to-search dropdown (WAI-ARIA combobox): typing filters the options by name or code,
+ * Type-to-search dropdown (WAI-ARIA combobox): typing searches the options like a search bar
+ * (every typed word, in any order, anywhere in the name or code),
  * the chevron opens the full list. `value` is the chosen option's id; onChange gets the new id ('' when cleared).
  */
 export default function Combobox({ id, label, options, value, onChange, error, required, placeholder }) {
@@ -15,7 +16,8 @@ export default function Combobox({ id, label, options, value, onChange, error, r
 
   const q = text.trim().toLowerCase()
   const typing = open && q && q !== chosen?.name.toLowerCase()
-  const shown = typing ? options.filter((o) => `${o.name} ${o.code ?? ''}`.toLowerCase().includes(q)) : options
+  const words = q.split(/\s+/)
+  const shown = typing ? options.filter((o) => words.every((w) => `${o.name} ${o.code ?? ''}`.toLowerCase().includes(w))) : options
 
   const pick = (o) => { onChange(o ? o.id : ''); setText(o?.name ?? ''); setOpen(false) }
   const show = () => { setActive(Math.max(0, shown.indexOf(chosen))); setOpen(true) }
