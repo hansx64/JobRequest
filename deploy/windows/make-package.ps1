@@ -54,7 +54,7 @@ foreach ($url in "https://www.python.org/ftp/python/$pythonVersion/python-$pytho
 Step 'Zip'
 $zip = "$out\ICT-Job-Requests-Setup-$(Get-Date -Format yyyyMMdd).zip"
 if (Test-Path $zip) { Remove-Item $zip }
-Compress-Archive $stage $zip
+Run tar.exe -a -c -f $zip -C $out ict-jobs   # tar.exe ships with Windows; Compress-Archive trips over files antivirus is scanning
 Remove-Item $stage -Recurse -Force
 Write-Host "`nDone: $zip ($([math]::Round((Get-Item $zip).Length / 1MB)) MB)" -ForegroundColor Green
 Write-Host 'Copy it to the server, extract to C:\, open C:\ict-jobs and double-click "Install ICT Job Requests.cmd".'
