@@ -55,8 +55,8 @@ class DashboardView(APIView):
             body['completed_this_month'] = RequestStatusHistory.objects.filter(
                 to_status=S.COMPLETED, changed_at__date__gte=month_start).count()
             today = timezone.localdate()
-            body['performance'] = {'month': performance(*period_bounds(today, 1), today),
-                                   'quarter': performance(*period_bounds(today, 3), today)}
+            body['performance'] = {'month': performance(*period_bounds(today, 1)),
+                                   'quarter': performance(*period_bounds(today, 3))}
             periods = {k: period_bounds(today, months) for k, months in (('month', 1), ('quarter', 3), ('year', 12))}
             body['funnel'] = {k: funnel(*bounds) for k, bounds in periods.items()}
             body['services'] = {k: by_service(*bounds) for k, bounds in periods.items()}
@@ -115,7 +115,7 @@ def period_bounds(today, months):
     return start, date(start.year + year, month + 1, 1)
 
 
-def performance(start, end, today):
+def performance(start, end):
     """Dashboard panel: how much of the period's intake is done, and each IT personnel's completed and open jobs."""
     received = JobRequest.objects.filter(created_at__date__gte=start, created_at__date__lt=end)
     statuses = list(received.values_list('status', flat=True))
@@ -160,7 +160,7 @@ def performance(start, end, today):
             for p in people.values()]
     rows.sort(key=lambda r: (-r['completed'], r['open'], r['name']))
     return {
-        'start': start, 'end': end - timedelta(days=1), 'days_left': (end - today).days - 1,
+        'start': start, 'end': end - timedelta(days=1),
         'received': len(statuses), 'completed': statuses.count(S.COMPLETED),
         'open': sum(st in OPEN_STATUSES for st in statuses), 'avg_hours': avg(all_hours),
         'personnel': rows, 'recent': recent,

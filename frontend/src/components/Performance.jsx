@@ -47,9 +47,8 @@ export default function Performance({ data, toast }) {
         <dl className="mt-6 grid grid-cols-2 border-t border-line">
           <Fact label="Received" value={p.received} className="border-r border-b" />
           <Fact label="Completed" value={p.completed} className="border-b" />
-          <Fact label="Still open" value={p.open} className="border-r border-b" />
-          <Fact label="Days left" value={p.days_left} className="border-b" />
-          <Fact label="Avg completion time" value={formatHours(p.avg_hours)} className="col-span-2" />
+          <Fact label="Still open" value={p.open} className="border-r" />
+          <Fact label="Avg completion time" value={formatHours(p.avg_hours)} />
         </dl>
       </div>
       <PersonnelBoard rows={p.personnel} toast={toast} period={period} periodTitle={title} />
