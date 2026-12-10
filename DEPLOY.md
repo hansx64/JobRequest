@@ -92,7 +92,24 @@ The code uses only the ORM. To switch:
 ## Windows server (automatic)
 One script installs everything and makes the app start by itself whenever the PC turns on, even before anyone signs in.
 
-**Before you start:**
+**Easiest: the offline installer package.** It needs no internet and no Node on the server.
+1. On a PC with internet and Node (e.g. the dev laptop), run
+   `powershell -ExecutionPolicy Bypass -File deploy\windows\make-package.ps1`.
+   It makes `package\ICT-Job-Requests-Setup-<date>.zip` (about 60 MB). The zip holds:
+   - the committed code
+   - the built frontend
+   - the Python packages
+   - the Python 3.13 installer and nginx
+2. Copy the zip to the server (a USB stick is fine) and extract it to `C:\`. You get `C:\ict-jobs`.
+3. Open `C:\ict-jobs` and double-click **`Install ICT Job Requests.cmd`**. It installs Python itself if it's missing.
+
+The package never contains `.env`, the database, uploads or backups. To move existing data to a new server:
+1. Run `python manage.py backup_db` on the old PC.
+2. Copy the newest `backups\db-*.sqlite3` to `C:\ict-jobs\db.sqlite3`, and the `media` folder to `C:\ict-jobs\media`, **before** the first install.
+
+To update later, make a new package, extract it over `C:\ict-jobs` (your data, `.env` and backups stay), and run the installer again.
+
+**Without the package (from a copy of the repo):**
 - Install Python 3.13 (tick "Add to PATH") and Node 20 or newer.
 - Copy the project folder to the server, e.g. `C:\ict-jobs`. Use a path without spaces.
 - The first run needs internet for Python and Node packages and the nginx download. After that, the app runs fully offline.

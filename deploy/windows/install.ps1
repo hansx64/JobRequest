@@ -18,9 +18,26 @@ function Run($exe) {  # run a native command, stop on failure
     if ($LASTEXITCODE -ne 0) { throw "Failed: $exe $args" }
 }
 
+# Offline package (make-package.ps1): bundled wheels, Python installer and a built frontend, so no internet or Node.
+$packaged = Test-Path "$here\wheels"
+if ($packaged) { Get-ChildItem $root -Recurse -File | Unblock-File }   # files from a downloaded zip carry a "from the internet" mark
+
 Step 'Checking Python and Node'
-if (-not (Get-Command python -ErrorAction SilentlyContinue)) { throw 'Install Python 3.13 (tick "Add to PATH"), then run this again.' }
-$haveNpm = [bool](Get-Command npm.cmd -ErrorAction SilentlyContinue)
+function Find-Python {  # skip the WindowsApps alias: it only opens the Microsoft Store
+    $c = @("$env:ProgramFiles\Python313\python.exe") + @(Get-Command python -All -ErrorAction SilentlyContinue | ForEach-Object Source)
+    $c | Where-Object { $_ -and $_ -notlike '*\WindowsApps\*' -and (Test-Path $_) } | Select-Object -First 1
+}
+$basePy = Find-Python
+if (-not $basePy) {
+    $setup = Get-ChildItem "$here\python-*-amd64.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+    if (-not $setup) { throw 'Install Python 3.13 (tick "Add to PATH"), then run this again.' }
+    Write-Host "Installing $($setup.Name) (takes a minute)..."
+    $p = Start-Process $setup.FullName '/quiet InstallAllUsers=1 PrependPath=1 Include_test=0' -Wait -PassThru
+    if ($p.ExitCode -ne 0) { throw "Python setup failed (exit $($p.ExitCode))." }
+    $basePy = Find-Python
+    if (-not $basePy) { throw 'Python was installed but not found. Restart the PC and run this again.' }
+}
+$haveNpm = (-not $packaged) -and [bool](Get-Command npm.cmd -ErrorAction SilentlyContinue)
 if (-not $haveNpm -and -not (Test-Path "$root\frontend\dist\index.html")) {
     throw 'Install Node 20 or newer, or copy a built frontend\dist folder here, then run this again.'
 }
@@ -34,9 +51,10 @@ Get-CimInstance Win32_Process | Where-Object {
     ($_.CommandLine -like '*waitress*config.wsgi*') -or ($_.Name -eq 'nginx.exe' -and $_.ExecutablePath -like "$nginxDir\*")
 } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 
-Step 'Python packages (needs internet only the first time)'
-if (-not (Test-Path $py)) { Run python -m venv venv }
-Run $py -m pip install -q -r requirements.txt
+Step 'Python packages'
+if (-not (Test-Path $py)) { Run $basePy -m venv venv }
+if ($packaged) { Run $py -m pip install -q --no-index --find-links "$here\wheels" -r requirements.txt }
+else { Run $py -m pip install -q -r requirements.txt }   # needs internet only the first time
 
 Step 'Settings (.env)'
 if (-not (Test-Path "$root\.env")) { Copy-Item "$root\.env.example" "$root\.env" }
@@ -65,7 +83,7 @@ if ($haveNpm) {
         if (-not (Test-Path 'node_modules')) { Run npm.cmd ci }   # needs internet only the first time
         Run npm.cmd run build   # npm.cmd, not npm.ps1: under ErrorActionPreference=Stop the .ps1 fails on build warnings
     } finally { Pop-Location }
-} else { Write-Host 'Node not installed: using the existing frontend\dist.' }
+} else { Write-Host 'Using the built frontend\dist.' }
 
 Step 'Web server (nginx)'
 if (-not (Test-Path "$nginxDir\nginx.exe")) {

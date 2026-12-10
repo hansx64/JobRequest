@@ -49,7 +49,7 @@ cd frontend && npm run build
 - `apps/sync/`: Mother Dashboard push (`sync_logs`, `sync_mother_dashboard`). The payload is still to be decided.
 - `frontend/src/pages`: one file per page. `frontend/src/components`: shared components.
 - `docs/design-system.md`: UI tokens and patterns.
-- `deploy/` and `DEPLOY.md`: Nginx, services, backups and the LAN install. On Windows, double-click `Install ICT Job Requests.cmd` to set it all up.
+- `deploy/` and `DEPLOY.md`: Nginx, services, backups and the LAN install. On Windows, `deploy\windows\make-package.ps1` builds an offline installer zip for the server.
 
 ## Workflow
 `PENDING_APPROVAL → APPROVED | DISAPPROVED`, then `APPROVED → ASSIGNED → IN_PROGRESS → COMPLETED | FOR_RECOMMENDATION`. Printing the form after assigning moves it to IN_PROGRESS; then "Update form".

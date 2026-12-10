@@ -30,6 +30,11 @@ logs/
 # windows deploy: downloaded nginx
 deploy/windows/nginx/
 deploy/windows/nginx-*.zip
+deploy/windows/wheels/
+deploy/windows/python-*.exe
+
+# offline installer built by deploy/windows/make-package.ps1
+package/
 
 # editors and OS
 .vscode/

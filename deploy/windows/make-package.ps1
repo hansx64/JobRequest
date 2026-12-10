@@ -1,0 +1,58 @@
+# Builds one offline installer zip for the server PC. Run it on a PC with internet and Node (e.g. the dev laptop):
+#   powershell -ExecutionPolicy Bypass -File deploy\windows\make-package.ps1
+# Output: package\ICT-Job-Requests-Setup-<date>.zip. On the server: extract it to C:\, open C:\ict-jobs,
+# double-click "Install ICT Job Requests.cmd". The server needs no internet and no Node.
+# Only committed code goes in (git archive): never .env, db.sqlite3, media, backups or venv.
+$ErrorActionPreference = 'Stop'
+$root = (Resolve-Path "$PSScriptRoot\..\..").Path
+$pythonVersion = '3.13.17'
+$nginxVersion = '1.30.9'   # keep in step with install.ps1
+Set-Location $root
+
+function Step($text) { Write-Host "`n== $text" -ForegroundColor Cyan }
+function Run($exe) {
+    & $exe @args
+    if ($LASTEXITCODE -ne 0) { throw "Failed: $exe $args" }
+}
+
+if (git status --porcelain --untracked-files=no) {
+    Write-Host 'Warning: uncommitted changes are NOT included. Commit them first if they should ship.' -ForegroundColor Yellow
+}
+
+$out = "$root\package"
+$stage = "$out\ict-jobs"
+if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
+New-Item -ItemType Directory -Force $stage | Out-Null
+
+Step 'App code (committed files only)'
+Run git archive --format=zip -o "$out\code.zip" HEAD
+Expand-Archive "$out\code.zip" $stage -Force
+Remove-Item "$out\code.zip"
+
+Step 'Frontend build'
+Push-Location "$root\frontend"
+try { Run npm.cmd run build } finally { Pop-Location }   # npm.cmd: npm.ps1 fails on build warnings under Stop
+Copy-Item "$root\frontend\dist" "$stage\frontend\dist" -Recurse
+
+Step 'Python packages for the server (Windows, Python 3.13)'
+Run python -m pip download -q -r requirements.txt -d "$stage\deploy\windows\wheels" `
+    --only-binary=:all: --platform win_amd64 --python-version 3.13
+
+Step 'Python and nginx installers'
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+$cache = "$out\downloads"   # kept between runs so they download once
+New-Item -ItemType Directory -Force $cache | Out-Null
+foreach ($url in "https://www.python.org/ftp/python/$pythonVersion/python-$pythonVersion-amd64.exe",
+                 "https://nginx.org/download/nginx-$nginxVersion.zip") {
+    $file = "$cache\$(Split-Path $url -Leaf)"
+    if (-not (Test-Path $file)) { Invoke-WebRequest $url -OutFile "$file.part" -UseBasicParsing; Move-Item "$file.part" $file }
+    Copy-Item $file "$stage\deploy\windows\"
+}
+
+Step 'Zip'
+$zip = "$out\ICT-Job-Requests-Setup-$(Get-Date -Format yyyyMMdd).zip"
+if (Test-Path $zip) { Remove-Item $zip }
+Compress-Archive $stage $zip
+Remove-Item $stage -Recurse -Force
+Write-Host "`nDone: $zip ($([math]::Round((Get-Item $zip).Length / 1MB)) MB)" -ForegroundColor Green
+Write-Host 'Copy it to the server, extract to C:\, open C:\ict-jobs and double-click "Install ICT Job Requests.cmd".'
