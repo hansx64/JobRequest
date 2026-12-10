@@ -103,7 +103,6 @@ export default function JobOrderPrint() {
           <p className="mt-[2pt] text-center">CONFIRMED:</p>
           <div className="mt-[22pt] flex justify-center"><Signature role="ICT Director" /></div>
 
-          <img src={`/api/requests/${id}/qr/`} alt={`QR code for ${job.tracking_no}`} className="absolute right-0 bottom-0 size-[0.6in]" />
         </article>
       </div>
     </div>

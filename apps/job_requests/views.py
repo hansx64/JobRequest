@@ -1,10 +1,8 @@
-import io
 import mimetypes
 
-import segno
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db.models import Q
-from django.http import FileResponse, HttpResponse
+from django.http import FileResponse
 from django.shortcuts import get_object_or_404
 from rest_framework import mixins, viewsets
 from rest_framework.decorators import action
@@ -168,13 +166,6 @@ class JobRequestViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, mixins.R
         return self._respond(needs_reprint=reprint)
 
     # --- Printing and attachments --------------------------------------------------------------------------------
-
-    @action(detail=True, methods=['get'])
-    def qr(self, request, pk=None):
-        """SVG QR code of the tracking number, for the printed job order."""
-        buf = io.BytesIO()
-        segno.make(self.get_object().tracking_no, error='m').save(buf, kind='svg', scale=4, border=0, xmldecl=False)
-        return HttpResponse(buf.getvalue(), content_type='image/svg+xml')
 
     @action(detail=True, methods=['post'], url_path='print')
     def print_job_order(self, request, pk=None):

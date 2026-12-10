@@ -20,12 +20,6 @@ class PrintingTests(WorkflowBase):
         shutil.rmtree(MEDIA, ignore_errors=True)
         super().tearDownClass()
 
-    def test_qr_code_is_svg_of_tracking_number(self):
-        self.client.force_login(self.desk)
-        r = self.client.get(f'/api/requests/{self.job}/qr/')
-        self.assertEqual(r['Content-Type'], 'image/svg+xml')
-        self.assertTrue(r.content.startswith(b'<svg'))
-
     def test_print_is_logged_and_never_changes_status(self):
         data = self.ok(self.desk, 'print')  # right after encoding, before approval
         self.assertEqual(data['status'], S.PENDING_APPROVAL)
