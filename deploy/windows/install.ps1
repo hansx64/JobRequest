@@ -20,7 +20,7 @@ function Run($exe) {  # run a native command, stop on failure
 
 Step 'Checking Python and Node'
 if (-not (Get-Command python -ErrorAction SilentlyContinue)) { throw 'Install Python 3.13 (tick "Add to PATH"), then run this again.' }
-$haveNpm = [bool](Get-Command npm -ErrorAction SilentlyContinue)
+$haveNpm = [bool](Get-Command npm.cmd -ErrorAction SilentlyContinue)
 if (-not $haveNpm -and -not (Test-Path "$root\frontend\dist\index.html")) {
     throw 'Install Node 20 or newer, or copy a built frontend\dist folder here, then run this again.'
 }
@@ -62,8 +62,8 @@ Step 'Frontend'
 if ($haveNpm) {
     Push-Location "$root\frontend"
     try {
-        if (-not (Test-Path 'node_modules')) { Run npm ci }   # needs internet only the first time
-        Run npm run build
+        if (-not (Test-Path 'node_modules')) { Run npm.cmd ci }   # needs internet only the first time
+        Run npm.cmd run build   # npm.cmd, not npm.ps1: under ErrorActionPreference=Stop the .ps1 fails on build warnings
     } finally { Pop-Location }
 } else { Write-Host 'Node not installed: using the existing frontend\dist.' }
 
