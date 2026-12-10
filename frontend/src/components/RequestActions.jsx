@@ -10,8 +10,7 @@ const today = () => new Date().toLocaleDateString('en-CA') // YYYY-MM-DD in loca
 export const ACTIONS = {
   approve: { label: 'Approve', style: 'btn-primary', kind: 'remarks', url: 'approve' },
   assign: { label: 'Assign personnel', style: 'btn-primary', kind: 'personnel', url: 'assign' },
-  release: { label: 'Release form', style: 'btn-primary', kind: 'confirm', url: 'release' },
-  encode_result: { label: 'Encode returned form', style: 'btn-primary', kind: 'result', url: 'encode-result' },
+  encode_result: { label: 'Update form', style: 'btn-primary', kind: 'result', url: 'encode-result' },
   resume: { label: 'Resume job', style: 'btn-primary', kind: 'personnel', url: 'resume' },
   set_personnel: { label: 'Change personnel', style: 'btn-secondary', kind: 'personnel', url: 'set-personnel' },
   disapprove: { label: 'Disapprove', style: 'btn-secondary text-danger', kind: 'reason', url: 'disapprove' },
@@ -23,8 +22,7 @@ const COPY = {
   approve: { title: 'Approve request', submit: 'Approve', note: 'The front desk can then assign IT personnel.' },
   disapprove: { title: 'Disapprove request', submit: 'Disapprove', note: 'This is final. A disapproved request can’t be resubmitted.' },
   assign: { title: 'Assign IT personnel', submit: 'Assign' },
-  release: { title: 'Release job order', submit: 'Release form', note: 'Confirm that the printed job order has been handed to the assigned personnel. The request moves to In progress.' },
-  encode_result: { title: 'Encode returned form', submit: 'Save result' },
+  encode_result: { title: 'Update form', submit: 'Save result', note: 'Record what the IT personnel wrote on the returned form.' },
   resume: { title: 'Resume job', submit: 'Resume job', note: 'The part is available. This starts a new assignment cycle without a new approval.' },
   set_personnel: { title: 'Change personnel', submit: 'Save personnel', note: 'The status stays the same. The change is logged.' },
   close_unresolved: { title: 'Close as unresolved', submit: 'Close request', note: 'Use this when the job can’t go ahead, e.g. the part was denied. This is final.' },
@@ -51,7 +49,6 @@ export default function ActionDialog({ action, job, onClose, onDone }) {
     const body = {
       remarks: { remarks: form.remarks },
       reason: { reason: form.reason },
-      confirm: {},
       personnel: action === 'resume' ? { personnel: form.personnel, part_available_at: form.part_available_at } : { personnel: form.personnel },
       result: Object.fromEntries(['outcome', 'work_performed', 'technical_findings', 'recommendation', 'date_performed', 'date_returned', 'remarks'].map((k) => [k, form[k]])),
     }[kind]

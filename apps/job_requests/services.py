@@ -24,8 +24,7 @@ RULES = {
     'approve': ({S.PENDING_APPROVAL}, ADMIN),                          # T2
     'disapprove': ({S.PENDING_APPROVAL}, ADMIN),                       # T3
     'assign': ({S.APPROVED}, DESK),                                    # T4
-    'release': ({S.ASSIGNED}, DESK),                                   # T5
-    'encode_result': ({S.IN_PROGRESS}, DESK),                          # T6, T7
+    'encode_result': ({S.ASSIGNED, S.IN_PROGRESS}, DESK),              # T6, T7 (IN_PROGRESS: released before T5 was dropped)
     'resume': ({S.FOR_RECOMMENDATION}, DESK),                          # T8
     'close_unresolved': ({S.FOR_RECOMMENDATION}, ADMIN),               # T9
     'cancel': (OPEN_STATUSES, ADMIN),                                  # T10
@@ -173,17 +172,6 @@ def assign(request, job, personnel):
     job = _lock(job, request.user, 'assign')
     _start_cycle(request, job, personnel)
     _move(request, job, S.ASSIGNED, details={'cycle': 1, 'personnel': [p.full_name for p in personnel]})
-    return job
-
-
-@transaction.atomic
-def release(request, job):
-    """T5: the printed form is handed to the personnel. Printing alone doesn't change the status."""
-    job = _lock(job, request.user, 'release')
-    cycle = _current_cycle(job)
-    cycle.released_at, cycle.released_by = timezone.now(), request.user
-    cycle.save(update_fields=['released_at', 'released_by', 'updated_at'])
-    _move(request, job, S.IN_PROGRESS, details={'cycle': cycle.cycle_no})
     return job
 
 

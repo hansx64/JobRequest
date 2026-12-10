@@ -3,7 +3,7 @@ import { ChartTable, TotalsChart } from './Charts'
 import { PeriodSwitch, useCountUp } from './Performance'
 
 const STEPS = [['encoded', 'Job requests'], ['approved', 'Approved'], ['assigned', 'Assigned'],
-  ['in_progress', 'Released to IT'], ['completed', 'Completed']]
+  ['completed', 'Completed']]
 const OPTIONS = [['month', 'Month'], ['quarter', 'Quarter'], ['year', 'Year']]
 // Gentle spring, 700 ms; bars only scale (no width animation).
 const GROW = 'transform 700ms linear(0, 0.094 5.6%, 0.274 11.1%, 0.455 16.7%, 0.608 22.2%, 0.726 27.8%, 0.812 33.3%, 0.873 38.9%, 0.916 44.4%, 0.944 50%, 0.964 55.6%, 0.976 61.1%, 0.985 66.7%, 0.99 72.2%, 0.994 77.8%, 0.996 83.3%, 0.998 88.9%, 1 100%)'

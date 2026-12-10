@@ -189,7 +189,7 @@ function Cycle({ cycle }) {
         </ul>
       </Item>
       <Item label="Assigned">{formatDateTime(cycle.assigned_at)} by {cycle.assigned_by_name}</Item>
-      <Item label="Form released">{cycle.released_at && `${formatDateTime(cycle.released_at)} by ${cycle.released_by_name}`}</Item>
+      {cycle.released_at && <Item label="Form released">{`${formatDateTime(cycle.released_at)} by ${cycle.released_by_name}`}</Item>}
       {cycle.part_available_at && <Item label="Part available">{formatDate(cycle.part_available_at)}</Item>}
       {r && (
         <>

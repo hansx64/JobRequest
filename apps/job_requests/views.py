@@ -149,11 +149,6 @@ class JobRequestViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, mixins.R
         services.assign(request, self.get_object(), **self._input(sz.PersonnelInput))
         return self._respond()
 
-    @action(detail=True, methods=['post'])
-    def release(self, request, pk=None):
-        services.release(request, self.get_object())
-        return self._respond()
-
     @action(detail=True, methods=['post'], url_path='encode-result')
     def encode_result(self, request, pk=None):
         services.encode_result(request, self.get_object(), dict(self._input(sz.ResultInput)))

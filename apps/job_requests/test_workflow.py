@@ -32,7 +32,6 @@ class WorkflowBase(Base):
         path = [
             (S.APPROVED, self.admin, 'approve', {}),
             (S.ASSIGNED, self.desk, 'assign', {'personnel': [self.tech.pk]}),
-            (S.IN_PROGRESS, self.desk, 'release', {}),
             (S.FOR_RECOMMENDATION, self.desk, 'encode-result',
              {**RESULT, 'outcome': 'FOR_RECOMMENDATION', 'recommendation': 'Request new fuser'}),
         ]
@@ -51,22 +50,19 @@ class HappyPathTests(WorkflowBase):
     def test_full_cycle_with_pause_and_resume(self):
         self.ok(self.admin, 'approve', {'remarks': 'Go'})
         self.ok(self.desk, 'assign', {'personnel': [self.tech.pk, self.tech2.pk, self.tech.pk]})
-        self.ok(self.desk, 'release')
         self.ok(self.desk, 'encode-result', {**RESULT, 'outcome': 'FOR_RECOMMENDATION', 'recommendation': 'New fuser'})
         data = self.ok(self.desk, 'resume', {'personnel': [self.tech2.pk], 'part_available_at': TODAY})
         self.assertEqual([a['cycle_no'] for a in data['assignments']], [1, 2])
         self.assertEqual(len(data['assignments'][0]['personnel']), 2)  # duplicate dropped
         self.assertEqual(data['assignments'][1]['part_available_at'], TODAY)
-        self.ok(self.desk, 'release')
         data = self.ok(self.desk, 'encode-result', {**RESULT, 'outcome': 'COMPLETED'})
         self.assertEqual(data['status'], S.COMPLETED)
         self.assertIsNotNone(data['closed_at'])
         self.assertEqual(data['approval']['decision'], 'APPROVED')
         self.assertEqual(data['assignments'][1]['result']['outcome'], 'COMPLETED')
         self.assertEqual([h['to_status'] for h in data['history']], [
-            S.PENDING_APPROVAL, S.APPROVED, S.ASSIGNED, S.IN_PROGRESS, S.FOR_RECOMMENDATION,
-            S.ASSIGNED, S.IN_PROGRESS, S.COMPLETED])
-        self.assertEqual(ActivityLog.objects.filter(action='STATUS_CHANGED').count(), 7)
+            S.PENDING_APPROVAL, S.APPROVED, S.ASSIGNED, S.FOR_RECOMMENDATION, S.ASSIGNED, S.COMPLETED])
+        self.assertEqual(ActivityLog.objects.filter(action='STATUS_CHANGED').count(), 5)
         self.assertEqual(data['actions'], ['print_job_order', 'upload_attachment'])  # final: no status actions
 
     def test_disapprove_requires_reason_and_is_final(self):
@@ -82,7 +78,7 @@ class HappyPathTests(WorkflowBase):
         self.assertEqual((data['status'], data['history'][-1]['remarks']), (S.CLOSED_UNRESOLVED, 'Part denied'))
 
     def test_cancel_from_every_open_status(self):
-        for status in [S.PENDING_APPROVAL, S.APPROVED, S.ASSIGNED, S.IN_PROGRESS, S.FOR_RECOMMENDATION]:
+        for status in [S.PENDING_APPROVAL, S.APPROVED, S.ASSIGNED, S.FOR_RECOMMENDATION]:
             self.job = self.create()['id']
             self.to(status)
             self.assertIn('reason', self.post(self.admin, 'cancel', {}).data)
@@ -94,7 +90,6 @@ class RuleTests(WorkflowBase):
         'approve': ('approve', 'admin', {}),
         'disapprove': ('disapprove', 'admin', {'reason': 'x'}),
         'assign': ('assign', 'desk', {'personnel': ['tech']}),
-        'release': ('release', 'desk', {}),
         'encode_result': ('encode-result', 'desk', {**RESULT, 'outcome': 'COMPLETED'}),
         'resume': ('resume', 'desk', {'personnel': ['tech'], 'part_available_at': TODAY}),
         'close_unresolved': ('close-unresolved', 'admin', {'reason': 'x'}),
@@ -106,7 +101,7 @@ class RuleTests(WorkflowBase):
         return {k: [self.tech.pk] if v == ['tech'] else v for k, v in data.items()}
 
     def test_every_action_is_refused_from_every_other_status(self):
-        reachable = [S.PENDING_APPROVAL, S.APPROVED, S.ASSIGNED, S.IN_PROGRESS, S.FOR_RECOMMENDATION]
+        reachable = [S.PENDING_APPROVAL, S.APPROVED, S.ASSIGNED, S.FOR_RECOMMENDATION]
         for status in reachable + [S.CANCELLED]:
             self.job = self.create()['id']
             self.to(status if status != S.CANCELLED else S.PENDING_APPROVAL)
@@ -144,7 +139,7 @@ class ValidationTests(WorkflowBase):
         self.assertEqual(self.status(), S.APPROVED)
 
     def test_result_validation(self):
-        self.to(S.IN_PROGRESS)
+        self.to(S.ASSIGNED)
         r = self.post(self.desk, 'encode-result', {**RESULT, 'outcome': 'FOR_RECOMMENDATION'})
         self.assertIn('recommendation', r.data)
         future = (date.today() + timedelta(days=1)).isoformat()
@@ -154,7 +149,12 @@ class ValidationTests(WorkflowBase):
         r = self.post(self.desk, 'encode-result', {**RESULT, 'outcome': 'COMPLETED', 'date_returned': earlier})
         self.assertIn('date_returned', r.data)
         self.assertIn('work_performed', self.post(self.desk, 'encode-result', {'outcome': 'COMPLETED'}).data)
-        self.assertEqual(self.status(), S.IN_PROGRESS)
+        self.assertEqual(self.status(), S.ASSIGNED)
+
+    def test_older_in_progress_request_can_still_be_updated(self):
+        self.to(S.ASSIGNED)
+        JobRequest.objects.filter(pk=self.job).update(status=S.IN_PROGRESS)  # released before T5 was dropped
+        self.assertEqual(self.ok(self.desk, 'encode-result', {**RESULT, 'outcome': 'COMPLETED'})['status'], S.COMPLETED)
 
     def test_resume_needs_part_date(self):
         self.to(S.FOR_RECOMMENDATION)
@@ -171,7 +171,6 @@ class PersonnelTests(WorkflowBase):
         self.assertIsNone(people['Tech2'])
         self.assertEqual(self.status(), S.ASSIGNED)
         self.ok(self.desk, 'print')
-        self.ok(self.desk, 'release')
         r = self.ok(self.desk, 'set-personnel', {'personnel': [self.tech.pk, self.tech2.pk]})  # add back
         self.assertTrue(r['needs_reprint'])
         self.assertEqual(AssignmentPersonnel.objects.count(), 2)

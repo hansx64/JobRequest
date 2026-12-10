@@ -22,8 +22,8 @@ from .metrics import GROUPS, build_report, hours, local_date, timings
 S = Status
 QUEUES = {  # role: [(status, heading)] shown on the dashboard, oldest first
     Role.ADMIN: [(S.PENDING_APPROVAL, 'Waiting for your approval'), (S.FOR_RECOMMENDATION, 'Paused, waiting for a part')],
-    Role.FRONT_DESK: [(S.APPROVED, 'Approved, ready to assign'), (S.ASSIGNED, 'Assigned, form not yet released'),
-                      (S.IN_PROGRESS, 'With IT personnel'), (S.FOR_RECOMMENDATION, 'Paused, waiting for a part')],
+    Role.FRONT_DESK: [(S.APPROVED, 'Approved, ready to assign'), (S.ASSIGNED, 'With IT personnel'),
+                      (S.IN_PROGRESS, 'Released (older requests)'), (S.FOR_RECOMMENDATION, 'Paused, waiting for a part')],
     Role.IT_PERSONNEL: [(S.ASSIGNED, 'Assigned to you'), (S.IN_PROGRESS, 'In progress')],
 }
 
@@ -82,7 +82,7 @@ class DashboardView(APIView):
                  'completed': done.count(m.strftime('%Y-%m'))} for m in months]
 
 
-FUNNEL = [S.APPROVED, S.ASSIGNED, S.IN_PROGRESS, S.COMPLETED]
+FUNNEL = [S.APPROVED, S.ASSIGNED, S.COMPLETED]
 
 
 def funnel(start, end):

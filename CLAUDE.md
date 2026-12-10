@@ -77,8 +77,8 @@ This project uses three skills. Load each one at the moments below. Don't skip a
 
 ```
 PENDING APPROVAL → APPROVED | DISAPPROVED (final)
-APPROVED → ASSIGNED → IN PROGRESS → COMPLETED (final)
-                                  → FOR RECOMMENDATION
+APPROVED → ASSIGNED → COMPLETED (final)
+                    → FOR RECOMMENDATION
 FOR RECOMMENDATION → ASSIGNED (part arrived: new assignment cycle)
                    → CLOSED_UNRESOLVED (final)
 Any open status → CANCELLED (final, admin only)
@@ -92,9 +92,9 @@ FOR RECOMMENDATION means the job can't be finished yet, e.g. a replacement part 
 | T2 | PENDING_APPROVAL → APPROVED | Approve | Admin | Remarks optional |
 | T3 | PENDING_APPROVAL → DISAPPROVED | Disapprove | Admin | **Reason required.** Final, no resubmission. |
 | T4 | APPROVED → ASSIGNED | Assign | Front desk | Cycle 1, one or more personnel |
-| T5 | ASSIGNED → IN_PROGRESS | Release form | Front desk | Date released. Printing alone does not change the status. |
-| T6 | IN_PROGRESS → COMPLETED | Encode returned form | Front desk | Work performed, findings, date performed, date returned |
-| T7 | IN_PROGRESS → FOR_RECOMMENDATION | Encode returned form | Front desk | Same as T6, plus the recommendation (required) |
+| T5 | (dropped) | Release form | — | Removed: after assigning, the front desk goes straight to Update form. Older IN_PROGRESS requests can still be updated. |
+| T6 | ASSIGNED → COMPLETED | Update form (returned form) | Front desk | Work performed, findings, date performed, date returned |
+| T7 | ASSIGNED → FOR_RECOMMENDATION | Update form (returned form) | Front desk | Same as T6, plus the recommendation (required) |
 | T8 | FOR_RECOMMENDATION → ASSIGNED | Resume job | Front desk | Part available date, new cycle (2, 3, …). No new approval. |
 | T9 | FOR_RECOMMENDATION → CLOSED_UNRESOLVED | Close unresolved | Admin | **Reason required** |
 | T10 | any open → CANCELLED | Cancel | Admin | **Reason required** |
@@ -104,7 +104,7 @@ Rules:
 - Each change checks the allowed-transition table and the user's role, then writes a `request_status_history` row and an activity log entry, all inside one transaction.
 - Views never set `status` directly.
 - Returned forms are encoded as soon as they come back. There's no separate "form returned" status.
-- Changing personnel (while ASSIGNED or IN_PROGRESS), reprinting, and uploading a scan don't change the status, but they are logged.
+- Changing personnel (while ASSIGNED), reprinting, and uploading a scan don't change the status, but they are logged.
 
 ## Data design
 

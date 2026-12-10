@@ -51,7 +51,7 @@ class PrintingTests(WorkflowBase):
                                 {'file': SimpleUploadedFile(name, content), 'kind': kind}, format='multipart')
 
     def test_upload_and_download_scan(self):
-        self.to(S.IN_PROGRESS)
+        self.to(S.ASSIGNED)
         r = self.upload(self.desk)
         self.assertEqual(r.status_code, 200, r.data)
         att = r.data['attachments'][0]
@@ -65,7 +65,7 @@ class PrintingTests(WorkflowBase):
         self.assertEqual(self.client.get(f"/api/attachments/{att['id']}/download/").status_code, 404)
 
     def test_upload_validation(self):
-        self.to(S.IN_PROGRESS)
+        self.to(S.ASSIGNED)
         self.assertIn('file', self.upload(self.desk, name='virus.exe').data)
         self.assertIn('file', self.upload(self.desk, content=b'x' * (10 * 1024 * 1024 + 1)).data)
         self.assertEqual(self.upload(self.tech).status_code, 403)
