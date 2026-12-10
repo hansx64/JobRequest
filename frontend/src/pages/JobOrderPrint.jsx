@@ -44,7 +44,7 @@ export default function JobOrderPrint() {
   if (!job) return <p className="p-8 text-sm text-muted" role="status">Loading…</p>
 
   const cycle = job.assignments.at(-1)
-  const personnel = cycle?.personnel.filter((p) => !p.removed_at).map((p) => p.full_name).join(', ') ?? ''
+  const personnel = cycle?.personnel.filter((p) => !p.removed_at).map((p) => p.full_name) ?? []
   const completed = job.status === 'COMPLETED'
   const services = job.category_names.map((n) => n.toLowerCase())
 
@@ -96,7 +96,7 @@ export default function JobOrderPrint() {
           </section>
 
           <p className="mt-[18pt]">CONFORMANCE:</p>
-          <div className="mt-[22pt] flex justify-between pr-[0.65in]">
+          <div className="mt-[22pt] flex items-end justify-between pr-[0.65in]">
             <Signature name={personnel} role="IT Solutions Personnel" />
             <Signature name={job.client_name} role="Client’s Signature" />
           </div>
@@ -134,9 +134,13 @@ function Blank({ value, width, center }) {
 }
 
 function Signature({ name, role }) {
+  const names = [].concat(name || [])
+  const wide = names.length > 1 // several personnel: a wider line, two names to a row, none cut off
   return (
-    <div className="w-[1.5in] text-center">
-      <p className="truncate border-b border-black text-[8.5pt] leading-tight">{name || ' '}</p>
+    <div className={`${wide ? 'w-[3.4in]' : 'w-[1.5in]'} text-center`}>
+      <p className={`grid ${wide ? 'grid-cols-2 gap-x-[8pt]' : ''} break-words border-b border-black text-[8.5pt] leading-tight`}>
+        {names.length ? names.map((n) => <span key={n}>{n}</span>) : '\u00a0'}
+      </p>
       <p>{role}</p>
     </div>
   )
