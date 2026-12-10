@@ -39,13 +39,15 @@ Run python -m pip download -q -r requirements.txt -d "$stage\deploy\windows\whee
     --only-binary=:all: --platform win_amd64 --python-version 3.13
 
 Step 'Python and nginx installers'
-[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $cache = "$out\downloads"   # kept between runs so they download once
 New-Item -ItemType Directory -Force $cache | Out-Null
 foreach ($url in "https://www.python.org/ftp/python/$pythonVersion/python-$pythonVersion-amd64.exe",
                  "https://nginx.org/download/nginx-$nginxVersion.zip") {
     $file = "$cache\$(Split-Path $url -Leaf)"
-    if (-not (Test-Path $file)) { Invoke-WebRequest $url -OutFile "$file.part" -UseBasicParsing; Move-Item "$file.part" $file }
+    if (-not (Test-Path $file)) {   # curl.exe ships with Windows; retries and resumes on an unstable connection
+        Run curl.exe -fL --retry 10 --retry-all-errors -C - -o "$file.part" $url
+        Move-Item "$file.part" $file
+    }
     Copy-Item $file "$stage\deploy\windows\"
 }
 
