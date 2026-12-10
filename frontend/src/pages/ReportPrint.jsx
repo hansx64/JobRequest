@@ -36,6 +36,8 @@ export default function ReportPrint() {
       </div>
 
       <article className="report-sheet mx-auto my-8 w-[297mm] bg-white px-[10mm] py-[10mm] text-[9pt] leading-snug text-black shadow-sm print:m-0 print:w-auto print:p-0">
+        <img src="/mpsu-header.jpg" alt="Mountain Province State University, Bontoc, Mountain Province"
+          className="mb-[3mm] block h-auto w-full [print-color-adjust:exact]" />
         <header className="flex items-end justify-between gap-6 border-b-2 border-[#1E6B34] pb-[3mm]">
           <div className="flex items-center gap-[4mm]">
             <img src="/ict-logo.png" alt="" className="h-[14mm] w-auto" />

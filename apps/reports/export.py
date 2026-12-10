@@ -5,8 +5,10 @@ kind tells every renderer how to show a value: text, long (wrapped text), int, h
 """
 import io
 
+from django.conf import settings
 from django.utils import timezone
 from openpyxl import Workbook
+from openpyxl.drawing.image import Image
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
@@ -69,6 +71,21 @@ def report_document(user, date_from, date_to, group_by, jobs):
 
 
 BRAND = '1E6B34'
+HEADER = settings.BASE_DIR / 'frontend' / 'public' / 'mpsu-header.jpg'  # the same banner as on screen (1655 x 192)
+HEADER_W, HEADER_H = 760, 88  # px in the sheet, same proportions
+
+
+class HeaderImage(Image):
+    """openpyxl needs Pillow to read pictures; the JPEG's bytes and size are known, so skip it.
+    shortcut: only for this one known JPEG; use openpyxl's Image (and add Pillow) for arbitrary pictures."""
+
+    def __init__(self, data):
+        self.ref, self.format, self.width, self.height = data, 'jpeg', HEADER_W, HEADER_H
+
+    def _data(self):
+        return self.ref
+
+
 FORMATS = {'hours': '0.0', 'datetime': 'mmm d, yyyy h:mm AM/PM', 'int': '0'}
 WIDTHS = {'long': 48, 'datetime': 20}
 THIN = Side(style='thin', color='C9C9CF')
@@ -77,6 +94,7 @@ THIN = Side(style='thin', color='C9C9CF')
 def workbook_bytes(doc):
     wb = Workbook()
     wb.remove(wb.active)
+    banner = HEADER.read_bytes()
     heading = [doc['title'], ' · '.join(x for x in (doc['organization'], doc['office']) if x),
                f"Job requests received {doc['date_from']:%b %d, %Y} to {doc['date_to']:%b %d, %Y}, "
                f"grouped by {doc['group_label'].lower()}",
@@ -84,9 +102,11 @@ def workbook_bytes(doc):
     for sheet in doc['sheets']:
         ws = wb.create_sheet(sheet['name'])
         kinds = [k for _, k in sheet['columns']]
-        for i, line in enumerate(heading, 1):
-            ws.cell(i, 1, line).font = Font(bold=i == 1, size=14 if i == 1 else 10, color=None if i == 1 else '6E6E73')
-        top = len(heading) + 2
+        ws.add_image(HeaderImage(banner), 'A1')
+        ws.row_dimensions[1].height = HEADER_H * 0.75 + 4  # points; the banner sits in row 1
+        for i, line in enumerate(heading, 2):
+            ws.cell(i, 1, line).font = Font(bold=i == 2, size=14 if i == 2 else 10, color=None if i == 2 else '6E6E73')
+        top = len(heading) + 3
         for c, (label, kind) in enumerate(sheet['columns'], 1):
             cell = ws.cell(top, c, label)
             cell.font = Font(bold=True, color='FFFFFF')

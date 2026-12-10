@@ -159,12 +159,15 @@ class ReportTests(WorkflowBase):
         self.assertIn('spreadsheetml', r['Content-Type'])
         wb = load_workbook(io.BytesIO(r.content))
         self.assertEqual(wb.sheetnames, ['Summary', 'Requests'])
-        self.assertEqual(wb['Summary']['A1'].value, 'Job Request Report')
-        self.assertEqual((wb['Summary']['A7'].value, wb['Summary']['A8'].value), ('Registrar', 'All requests'))
+        self.assertEqual(wb['Summary']['A2'].value, 'Job Request Report')
+        import zipfile
+        media = [n for n in zipfile.ZipFile(io.BytesIO(r.content)).namelist() if n.startswith('xl/media/')]
+        self.assertEqual(len(media), 2)  # the MPSU header banner on each sheet
+        self.assertEqual((wb['Summary']['A8'].value, wb['Summary']['A9'].value), ('Registrar', 'All requests'))
         req = wb['Requests']
-        self.assertEqual((req['A6'].value, req['J7'].value, req['M7'].value), ('Control no.', 'Completed', 3.0))
-        self.assertEqual(req['I7'].value, 'Tech')  # IT personnel
-        self.assertEqual((req['C7'].data_type, req['C7'].value), ('s', '=HYPERLINK("http://evil","x")'))
+        self.assertEqual((req['A7'].value, req['J8'].value, req['M8'].value), ('Control no.', 'Completed', 3.0))
+        self.assertEqual(req['I8'].value, 'Tech')  # IT personnel
+        self.assertEqual((req['C8'].data_type, req['C8'].value), ('s', '=HYPERLINK("http://evil","x")'))
         # The preview document holds the same rows as the workbook.
         doc = self.client.get('/api/reports/document/?group_by=department').data
         self.assertEqual([s['name'] for s in doc['sheets']], ['Summary', 'Requests'])

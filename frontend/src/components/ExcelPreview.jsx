@@ -24,6 +24,7 @@ export default function ExcelPreview({ query, onClose }) {
       {!doc && !error && <p className="text-sm text-muted" role="status">Loading preview…</p>}
       {s && (
         <>
+          <img src="/mpsu-header.jpg" alt="Mountain Province State University, Bontoc, Mountain Province" className="mb-2 block h-auto w-[760px] max-w-full" />
           <div className="mb-3 text-sm">
             <p className="text-base font-semibold">{doc.title}</p>
             <p className="text-muted">{[doc.organization, doc.office].filter(Boolean).join(' · ')}</p>
