@@ -1,7 +1,7 @@
-import { ArrowLeft, Paperclip, Pencil, Printer } from 'lucide-react'
+import { ArrowLeft, Pencil, Printer } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
-import api, { GENDER_LABELS, STATUS_LABELS, fieldErrors, formatDate, formatDateTime } from '../api'
+import api, { GENDER_LABELS, STATUS_LABELS, formatDate, formatDateTime } from '../api'
 import { useLiveTick } from '../live'
 import ActionDialog, { ACTIONS } from '../components/RequestActions'
 import StatusBadge from '../components/StatusBadge'
@@ -79,9 +79,6 @@ export default function RequestDetail() {
             <Item label="Details" wide><span className="whitespace-pre-line">{job.description}</span></Item>
           </Section>
           {[...job.assignments].reverse().map((a) => <Cycle key={a.id} cycle={a} />)}
-          {(job.attachments.length > 0 || can('upload_attachment')) && (
-            <Attachments job={job} canUpload={can('upload_attachment')} onUploaded={setJob} />
-          )}
         </div>
 
         <aside className="space-y-6">
@@ -117,65 +114,6 @@ export default function RequestDetail() {
 
       {action && <ActionDialog action={action} job={job} onClose={() => setAction(null)} onDone={done} />}
     </>
-  )
-}
-
-function Attachments({ job, canUpload, onUploaded }) {
-  const [kind, setKind] = useState('SCANNED_FORM')
-  const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
-
-  const upload = async (e) => {
-    const file = e.target.files[0]
-    e.target.value = ''
-    if (!file) return
-    setBusy(true)
-    setError('')
-    const body = new FormData()
-    body.append('file', file)
-    body.append('kind', kind)
-    try {
-      onUploaded((await api.post(`/requests/${job.id}/attachments/`, body)).data)
-    } catch (err) {
-      const errors = fieldErrors(err)
-      setError(errors.file || errors.detail || 'Upload failed.')
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  return (
-    <section className="panel p-6" aria-labelledby="files-heading">
-      <h2 id="files-heading" className="font-semibold">Attachments</h2>
-      {job.attachments.length === 0 ? <p className="mt-2 text-sm text-muted">No files yet. Upload a scan of the returned form if you have one.</p> : (
-        <ul className="mt-3 divide-y divide-line text-sm">
-          {job.attachments.map((a) => (
-            <li key={a.id} className="flex items-center justify-between gap-4 py-2">
-              <a href={`/api/attachments/${a.id}/download/`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 font-medium text-brand hover:underline">
-                <Paperclip size={14} aria-hidden="true" />{a.name}
-              </a>
-              <span className="text-xs text-muted">
-                {a.kind === 'SCANNED_FORM' ? 'Scanned form' : 'Other'}{a.cycle_no ? `, cycle ${a.cycle_no}` : ''}. {a.uploaded_by_name}, {formatDateTime(a.created_at)}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-      {canUpload && (
-        <div className="mt-4 flex flex-wrap items-center gap-3">
-          <select className="input w-auto" aria-label="File type" value={kind} onChange={(e) => setKind(e.target.value)}>
-            <option value="SCANNED_FORM">Scanned form</option>
-            <option value="OTHER">Other</option>
-          </select>
-          <label className={`btn btn-secondary ${busy ? 'pointer-events-none opacity-60' : ''}`}>
-            <Paperclip size={15} aria-hidden="true" /> {busy ? 'Uploading…' : 'Upload file'}
-            <input type="file" accept=".pdf,.jpg,.jpeg,.png" className="sr-only" onChange={upload} disabled={busy} />
-          </label>
-          <span className="text-xs text-muted">PDF, JPG or PNG, up to 10 MB.</span>
-          {error && <p role="alert" className="field-error w-full">{error}</p>}
-        </div>
-      )}
-    </section>
   )
 }
 

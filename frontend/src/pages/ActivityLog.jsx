@@ -36,7 +36,7 @@ export default function ActivityLog() {
 
   return (
     <>
-      <PageHeader title="Activity log" description="Every sign-in, edit, status change, print and upload, newest first." />
+      <PageHeader title="Activity log" description="Every sign-in, edit, status change and print, newest first." />
       <div className="px-6 py-5">
         <div className="mb-4 flex flex-wrap items-center gap-3">
           <form role="search" className="relative w-72" onSubmit={(e) => { e.preventDefault(); setFilter('search', search.trim()) }}>

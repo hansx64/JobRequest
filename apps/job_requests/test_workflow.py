@@ -71,7 +71,7 @@ class HappyPathTests(WorkflowBase):
             S.PENDING_APPROVAL, S.APPROVED, S.ASSIGNED, S.IN_PROGRESS, S.FOR_RECOMMENDATION,
             S.ASSIGNED, S.IN_PROGRESS, S.COMPLETED])
         self.assertEqual(ActivityLog.objects.filter(action='STATUS_CHANGED').count(), 7)
-        self.assertEqual(data['actions'], ['print_job_order', 'upload_attachment'])  # final: no status actions
+        self.assertEqual(data['actions'], ['print_job_order'])  # final: no status actions
 
     def test_disapprove_requires_reason_and_is_final(self):
         self.assertIn('reason', self.post(self.admin, 'disapprove', {'reason': '  '}).data)

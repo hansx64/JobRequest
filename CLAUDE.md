@@ -102,7 +102,7 @@ Rules:
 - Each change checks the allowed-transition table and the user's role, then writes a `request_status_history` row and an activity log entry, all inside one transaction.
 - Views never set `status` directly.
 - Returned forms are encoded as soon as they come back. There's no separate "form returned" status.
-- Changing personnel (while ASSIGNED or IN_PROGRESS), reprinting, and uploading a scan don't change the status, but they are logged.
+- Changing personnel (while ASSIGNED or IN_PROGRESS) and reprinting don't change the status, but they are logged.
 
 ## Data design
 

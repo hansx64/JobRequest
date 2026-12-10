@@ -11,7 +11,7 @@ from apps.accounts.models import Role
 from apps.audit.services import field_changes, log_activity
 
 from .models import (OPEN_STATUSES, AssignmentPersonnel, Decision, JobRequest, JobResult, Outcome, PrintLog,
-                     RequestApproval, RequestAssignment, RequestAttachment, RequestStatusHistory, Status,
+                     RequestApproval, RequestAssignment, RequestStatusHistory, Status,
                      TrackingCounter)
 
 S = Status
@@ -31,7 +31,6 @@ RULES = {
     'set_personnel': ({S.ASSIGNED, S.IN_PROGRESS}, DESK),              # no status change
     'edit': (OPEN_STATUSES, EDITORS),                                  # no status change
     'print_job_order': (ASSIGNED_ONCE, DESK),                          # IT Solutions Form, once personnel are assigned; logged
-    'upload_attachment': (ASSIGNED_ONCE, EDITORS),                     # e.g. scan of the returned form
 }
 
 
@@ -244,7 +243,7 @@ def was_printed(job, cycle):
     return PrintLog.objects.filter(job_request=job, assignment=cycle, document=PrintLog.Document.JOB_ORDER).exists()
 
 
-# --- Printing and attachments (always logged) ----------------------------------------------------------------
+# --- Printing (always logged) ---------------------------------------------------------------------------------
 
 @transaction.atomic
 def log_print(request, job):
@@ -268,14 +267,4 @@ def start_job(request, job):
     cycle.released_at, cycle.released_by = timezone.now(), request.user
     cycle.save(update_fields=['released_at', 'released_by', 'updated_at'])
     _move(request, job, S.IN_PROGRESS, details={'cycle': cycle.cycle_no})
-
-
-@transaction.atomic
-def add_attachment(request, job, file, kind):
-    job = _lock(job, request.user, 'upload_attachment')
-    attachment = RequestAttachment.objects.create(job_request=job, assignment=_current_cycle(job), file=file,
-                                                  kind=kind, uploaded_by=request.user)
-    log_activity(request, 'ATTACHMENT_UPLOADED', target=job,
-                 details={'tracking_no': job.tracking_no, 'file': attachment.file.name, 'kind': kind})
-    return attachment
 

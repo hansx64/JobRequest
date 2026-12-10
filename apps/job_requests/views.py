@@ -1,9 +1,5 @@
-import mimetypes
-
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db.models import Count, Q
-from django.http import FileResponse
-from django.shortcuts import get_object_or_404
 from rest_framework import mixins, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
@@ -17,7 +13,7 @@ from apps.accounts.permissions import roles_required
 from apps.audit.services import field_changes, log_activity
 
 from . import services
-from .models import OPEN_STATUSES, Department, RequestAttachment, RequestCategory, Status, SystemSetting
+from .models import OPEN_STATUSES, Department, RequestCategory, Status, SystemSetting
 from . import serializers as sz
 from .serializers import CategorySerializer, DepartmentSerializer, JobRequestListSerializer, JobRequestSerializer
 
@@ -91,8 +87,7 @@ class JobRequestViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, mixins.R
             return qs.select_related('approval__decided_by').prefetch_related(
                 'history__changed_by', 'assignments__assigned_by', 'assignments__released_by',
                 'assignments__personnel__personnel', 'assignments__result__encoded_by',
-                'print_logs__printed_by', 'print_logs__assignment', 'attachments__uploaded_by',
-                'attachments__assignment')
+                'print_logs__printed_by', 'print_logs__assignment')
         try:
             qs = self._filter(qs, self.request.query_params)
         except (ValueError, DjangoValidationError):
@@ -183,7 +178,7 @@ class JobRequestViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, mixins.R
         reprint = services.set_personnel(request, self.get_object(), **self._input(sz.PersonnelInput))
         return self._respond(needs_reprint=reprint)
 
-    # --- Printing and attachments --------------------------------------------------------------------------------
+    # --- Printing -----------------------------------------------------------------------------------------------
 
     @action(detail=True, methods=['post'])
     def start(self, request, pk=None):
@@ -194,25 +189,6 @@ class JobRequestViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, mixins.R
     def print_job_order(self, request, pk=None):
         services.log_print(request, self.get_object())
         return self._respond()
-
-    @action(detail=True, methods=['post'])
-    def attachments(self, request, pk=None):
-        inp = sz.AttachmentSerializer(data=request.data)
-        inp.is_valid(raise_exception=True)
-        services.add_attachment(request, self.get_object(), inp.validated_data['file'],
-                                inp.validated_data.get('kind', RequestAttachment.Kind.SCANNED_FORM))
-        return self._respond()
-
-
-class AttachmentDownloadView(APIView):
-    """Files live outside the web root; anyone who can see the request can open its files."""
-
-    def get(self, request, pk):
-        visible = services.visible_requests(request.user)
-        attachment = get_object_or_404(RequestAttachment, pk=pk, job_request__in=visible)
-        name = attachment.file.name.rsplit('/', 1)[-1]
-        return FileResponse(attachment.file.open('rb'), filename=name,
-                            content_type=mimetypes.guess_type(name)[0] or 'application/octet-stream')
 
 
 SETTINGS = {  # key: default. Shown on printed forms.

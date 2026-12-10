@@ -42,7 +42,7 @@ cd frontend && npm run build
 ## Layout
 - `config/`: settings (secrets and paths come from `.env`) and URLs.
 - `apps/accounts/`: the user model and roles, `roles_required()`, auth, users and the personnel picker.
-- `apps/job_requests/`: departments, categories, requests, cycles, results, prints, attachments and settings.
+- `apps/job_requests/`: departments, categories, requests, cycles, results, prints and settings.
   - **`services.py` is the only place where request statuses change.**
 - `apps/reports/`: dashboard, reports, completion-time metrics and the Excel export.
 - `apps/audit/`: `activity_logs`, `log_activity()`, the activity log API and the `backup_db` command.
@@ -78,7 +78,6 @@ Every endpoint needs a signed-in session, except `csrf` and `login`. Roles are c
 | POST | `/api/requests/<id>/approve/`, `disapprove/`, `close-unresolved/` | admin |
 | POST | `/api/requests/<id>/assign/`, `encode-result/`, `resume/`, `set-personnel/` | front desk |
 | POST | `/api/requests/<id>/print/`, `start/` (form printed and handed over) | front desk |
-| POST | `/api/requests/<id>/attachments/`, then GET `/api/attachments/<id>/download/` | admin and front desk / anyone who can see the request |
 | GET / PATCH | `/api/settings/` | everyone / admin |
 | GET | `/api/dashboard/` | everyone (per role) |
 | GET | `/api/nav-counts/` | everyone: new work in their inbox (sidebar badge) |
