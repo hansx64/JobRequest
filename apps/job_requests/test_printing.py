@@ -20,13 +20,16 @@ class PrintingTests(WorkflowBase):
         shutil.rmtree(MEDIA, ignore_errors=True)
         super().tearDownClass()
 
-    def test_print_is_logged_and_never_changes_status(self):
+    def test_print_is_logged_and_first_print_after_assigning_starts_the_job(self):
         data = self.ok(self.desk, 'print')  # right after encoding, before approval
         self.assertEqual(data['status'], S.PENDING_APPROVAL)
         self.to(S.ASSIGNED)
-        self.ok(self.desk, 'print')
         data = self.ok(self.desk, 'print')
-        self.assertEqual(data['status'], S.ASSIGNED)
+        self.assertEqual(data['status'], S.IN_PROGRESS)
+        self.assertIsNotNone(data['assignments'][0]['released_at'])
+        data = self.ok(self.desk, 'print')  # reprint: logged, no second status change
+        self.assertEqual(data['status'], S.IN_PROGRESS)
+        self.assertEqual([h['to_status'] for h in data['history']].count(S.IN_PROGRESS), 1)
         self.assertEqual([p['cycle_no'] for p in data['print_logs']], [None, 1, 1])
         self.assertEqual(list(ActivityLog.objects.filter(action__startswith='JOB_ORDER').order_by('id')
                               .values_list('action', flat=True)),
@@ -51,7 +54,7 @@ class PrintingTests(WorkflowBase):
                                 {'file': SimpleUploadedFile(name, content), 'kind': kind}, format='multipart')
 
     def test_upload_and_download_scan(self):
-        self.to(S.ASSIGNED)
+        self.to(S.IN_PROGRESS)
         r = self.upload(self.desk)
         self.assertEqual(r.status_code, 200, r.data)
         att = r.data['attachments'][0]
@@ -65,7 +68,7 @@ class PrintingTests(WorkflowBase):
         self.assertEqual(self.client.get(f"/api/attachments/{att['id']}/download/").status_code, 404)
 
     def test_upload_validation(self):
-        self.to(S.ASSIGNED)
+        self.to(S.IN_PROGRESS)
         self.assertIn('file', self.upload(self.desk, name='virus.exe').data)
         self.assertIn('file', self.upload(self.desk, content=b'x' * (10 * 1024 * 1024 + 1)).data)
         self.assertEqual(self.upload(self.tech).status_code, 403)

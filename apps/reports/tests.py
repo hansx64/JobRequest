@@ -62,10 +62,10 @@ class DashboardTests(WorkflowBase):
     def test_funnel_counts_each_step_reached(self):
         self.client.force_login(self.admin)
         steps = lambda: self.client.get('/api/dashboard/').data['funnel']  # noqa: E731
-        self.assertEqual(steps()['month'], {'encoded': 1, 'approved': 0, 'assigned': 0, 'completed': 0})
-        self.to(S.ASSIGNED)
+        self.assertEqual(steps()['month'], {'encoded': 1, 'approved': 0, 'assigned': 0, 'in_progress': 0, 'completed': 0})
+        self.to(S.IN_PROGRESS)
         f = steps()
-        self.assertEqual(f['month'], {'encoded': 1, 'approved': 1, 'assigned': 1, 'completed': 0})
+        self.assertEqual(f['month'], {'encoded': 1, 'approved': 1, 'assigned': 1, 'in_progress': 1, 'completed': 0})
         self.assertEqual(f['year'], f['month'])
         r = self.client.get('/api/dashboard/').data
         self.assertEqual(r['services']['month'], [{'label': 'PC Repair', 'total': 1}])
@@ -88,7 +88,7 @@ class DashboardTests(WorkflowBase):
 
     def test_performance_panel(self):
         second = self.create()['id']  # stays open, assigned to tech2
-        self.to(S.ASSIGNED)
+        self.to(S.IN_PROGRESS)
         self.ok(self.desk, 'encode-result', {**RESULT, 'outcome': 'COMPLETED'})
         self.job = second
         self.to(S.APPROVED)
@@ -116,7 +116,7 @@ class DashboardTests(WorkflowBase):
 
 class ReportTests(WorkflowBase):
     def complete(self):
-        self.to(S.ASSIGNED)
+        self.to(S.IN_PROGRESS)
         self.ok(self.desk, 'encode-result', {**RESULT, 'outcome': 'COMPLETED'})
         # Pretend approval took 2h and the job 3h, so averages are checkable.
         h = {x.to_status: x for x in RequestStatusHistory.objects.filter(job_request=self.job)}

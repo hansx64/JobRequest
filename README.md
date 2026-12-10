@@ -52,7 +52,7 @@ cd frontend && npm run build
 - `deploy/` and `DEPLOY.md`: Nginx, services, backups and the LAN install.
 
 ## Workflow
-`PENDING_APPROVAL → APPROVED | DISAPPROVED`, then `APPROVED → ASSIGNED → COMPLETED | FOR_RECOMMENDATION` ("Update form"; there is no release step any more).
+`PENDING_APPROVAL → APPROVED | DISAPPROVED`, then `APPROVED → ASSIGNED → IN_PROGRESS → COMPLETED | FOR_RECOMMENDATION`. Printing the form after assigning moves it to IN_PROGRESS; then "Update form".
 From there, `FOR_RECOMMENDATION → ASSIGNED` (a new cycle) or `CLOSED_UNRESOLVED`. The admin can cancel from any open status.
 The allowed moves and roles are the `RULES` table in `apps/job_requests/services.py`.
 

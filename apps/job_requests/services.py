@@ -24,7 +24,7 @@ RULES = {
     'approve': ({S.PENDING_APPROVAL}, ADMIN),                          # T2
     'disapprove': ({S.PENDING_APPROVAL}, ADMIN),                       # T3
     'assign': ({S.APPROVED}, DESK),                                    # T4
-    'encode_result': ({S.ASSIGNED, S.IN_PROGRESS}, DESK),              # T6, T7 (IN_PROGRESS: released before T5 was dropped)
+    'encode_result': ({S.IN_PROGRESS}, DESK),                          # T6, T7
     'resume': ({S.FOR_RECOMMENDATION}, DESK),                          # T8
     'close_unresolved': ({S.FOR_RECOMMENDATION}, ADMIN),               # T9
     'cancel': (OPEN_STATUSES, ADMIN),                                  # T10
@@ -253,11 +253,12 @@ def was_printed(job, cycle):
     return PrintLog.objects.filter(job_request=job, assignment=cycle, document=PrintLog.Document.JOB_ORDER).exists()
 
 
-# --- Printing and attachments (no status change, always logged) ------------------------------------------------
+# --- Printing and attachments (always logged) ----------------------------------------------------------------
 
 @transaction.atomic
 def log_print(request, job):
-    """Record a form print for the current cycle (none yet = printed at encoding). Never changes the status."""
+    """Record a form print for the current cycle (none yet = printed at encoding).
+    T5: printing an ASSIGNED job releases the form to the personnel and moves it to IN_PROGRESS."""
     job = _lock(job, request.user, 'print_job_order')
     cycle = _current_cycle(job)
     reprint = was_printed(job, cycle)
@@ -265,6 +266,10 @@ def log_print(request, job):
                             printed_by=request.user, printed_at=timezone.now())
     log_activity(request, 'JOB_ORDER_REPRINTED' if reprint else 'JOB_ORDER_PRINTED', target=job,
                  details={'tracking_no': job.tracking_no, 'cycle': cycle.cycle_no if cycle else None})
+    if job.status == S.ASSIGNED:
+        cycle.released_at, cycle.released_by = timezone.now(), request.user
+        cycle.save(update_fields=['released_at', 'released_by', 'updated_at'])
+        _move(request, job, S.IN_PROGRESS, details={'cycle': cycle.cycle_no})
 
 
 @transaction.atomic
