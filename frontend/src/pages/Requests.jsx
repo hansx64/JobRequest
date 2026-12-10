@@ -1,10 +1,11 @@
-import { BadgeCheck, CheckCircle2, Hourglass, LayoutList, ListOrdered, Plus, Search } from 'lucide-react'
+import { BadgeCheck, CheckCircle2, Hourglass, LayoutGrid, LayoutList, List, ListOrdered, Plus, Search } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import api, { STATUS_LABELS } from '../api'
 import { useAuth } from '../auth'
 import PageHeader from '../components/PageHeader'
 import RequestCard from '../components/RequestCard'
+import RequestRow from '../components/RequestRow'
 import Pagination from '../components/Pagination'
 import SectionTabs from '../components/SectionTabs'
 
@@ -35,6 +36,8 @@ export default function Requests() {
   const [error, setError] = useState('')
   const [search, setSearch] = useState(params.get('search') || '')
   const isTech = user.role === 'IT_PERSONNEL'
+  const [view, setView] = useState(() => localStorage.getItem('requestsView') || 'cards') // remembered per computer
+  const chooseView = (v) => { setView(v); localStorage.setItem('requestsView', v) }
   const page = Number(params.get('page') || 1)
   const shown = Object.keys(SECTIONS).filter((id) => !isTech || TECH_SECTIONS.includes(id))
   const section = shown.includes(params.get('section')) ? params.get('section') : 'all'
@@ -94,6 +97,14 @@ export default function Requests() {
           {hasSearch && (
             <button type="button" className="btn btn-ghost" onClick={() => { setSearch(''); setParams(section === 'all' ? {} : { section }) }}>Clear</button>
           )}
+          <div role="group" aria-label="Show requests as" className="ml-auto flex rounded-lg border border-ink/12 bg-surface p-1">
+            {[['cards', 'Cards', LayoutGrid], ['list', 'List', List]].map(([v, label, Icon]) => (
+              <button key={v} type="button" aria-pressed={view === v} onClick={() => chooseView(v)}
+                className={`flex h-9 items-center gap-1.5 rounded-md px-3 text-sm font-medium transition-colors ${view === v ? 'bg-brand text-paper' : 'text-muted hover:bg-zebra hover:text-ink'}`}>
+                <Icon size={16} aria-hidden="true" /> {label}
+              </button>
+            ))}
+          </div>
         </div>
 
         <p className="mb-3 text-sm text-muted">{SECTIONS[section].caption}</p>
@@ -105,6 +116,12 @@ export default function Requests() {
           <p className="panel py-10 text-center text-muted">
             {hasSearch ? 'No requests match this search or status.' : SECTIONS[section].empty}
           </p>
+        ) : view === 'list' ? (
+          <ul className="panel divide-y divide-line overflow-hidden" aria-label="Requests">
+            {data.results.map((r, i) => (
+              <RequestRow key={r.id} job={r} canPrint={user.role === 'FRONT_DESK'} place={SECTIONS[section].ranked ? (page - 1) * PAGE + i + 1 : null} />
+            ))}
+          </ul>
         ) : (
           <ul className="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-4" aria-label="Requests">
             {data.results.map((r, i) => (
