@@ -11,7 +11,7 @@ const NAV = [
   { to: '/reports', label: 'Reports', icon: BarChart3, roles: ['ADMIN'] },
   { to: '/activity', label: 'Activity log', icon: History, roles: ['ADMIN'] },
   { to: '/users', label: 'Users', icon: Users, roles: ['ADMIN'], group: 'Setup' },
-  { to: '/departments', label: 'Departments', icon: Building2, roles: ['ADMIN'], group: 'Setup' },
+  { to: '/offices', label: 'Offices', icon: Building2, roles: ['ADMIN'], group: 'Setup' },
   { to: '/categories', label: 'Categories', icon: Tags, roles: ['ADMIN'], group: 'Setup' },
   { to: '/settings', label: 'Settings', icon: Settings, roles: ['ADMIN'], group: 'Setup' },
 ]

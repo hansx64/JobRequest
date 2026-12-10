@@ -69,7 +69,7 @@ export default function Requests() {
               onBlur={() => search.trim() !== (params.get('search') || '') && setFilter('search', search.trim())} />
           </form>
           {select('status', 'Status', Object.entries(STATUS_LABELS))}
-          {select('department', 'Department', lookups.departments.map((d) => [d.id, d.name]))}
+          {select('department', 'Office', lookups.departments.map((d) => [d.id, d.name]))}
           {select('category', 'Category', lookups.categories.map((c) => [c.id, c.name]))}
           <label className="flex items-center gap-2 text-sm text-muted">
             From

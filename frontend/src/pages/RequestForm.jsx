@@ -105,7 +105,7 @@ export default function RequestForm() {
               {field('description', 'Details', { as: 'textarea', rows: 4, required: true, className: 'col-span-2' })}
               {field('time_to_accomplish', 'Required period of time to accomplish', { placeholder: 'e.g. 3 days' })}
               {lookups.departments.length === 0 && (
-                <p className="hint col-span-2">No offices or units yet. Ask the admin to add them under Departments.</p>
+                <p className="hint col-span-2">No offices or units yet. Ask the admin to add them under Offices.</p>
               )}
             </fieldset>
 

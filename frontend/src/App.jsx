@@ -40,7 +40,7 @@ export default function App() {
             <Route path="reports" element={<RequireAuth roles={['ADMIN']}><Reports /></RequireAuth>} />
             <Route path="activity" element={<RequireAuth roles={['ADMIN']}><ActivityLog /></RequireAuth>} />
             <Route path="users" element={<RequireAuth roles={['ADMIN']}><Users /></RequireAuth>} />
-            <Route path="departments" element={<RequireAuth roles={['ADMIN']}><Departments /></RequireAuth>} />
+            <Route path="offices" element={<RequireAuth roles={['ADMIN']}><Departments /></RequireAuth>} />
             <Route path="categories" element={<RequireAuth roles={['ADMIN']}><Categories /></RequireAuth>} />
             <Route path="settings" element={<RequireAuth roles={['ADMIN']}><Settings /></RequireAuth>} />
             <Route path="account" element={<Account />} />
