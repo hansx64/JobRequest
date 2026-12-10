@@ -6,7 +6,8 @@ import PageHeader from '../components/PageHeader'
 import SubmitButton from '../components/SubmitButton'
 
 // Only what the IT Solutions Form asks for.
-const BLANK = { client_name: '', department: '', client_gender: '', categories: [], description: '', time_to_accomplish: '' }
+const BLANK = { client_name: '', department: '', client_gender: '', categories: [], other_service: '', description: '', time_to_accomplish: '' }
+const isOther = (c) => c.name.trim().toLowerCase() === 'other'
 
 export default function RequestForm() {
   const { id } = useParams()
@@ -89,7 +90,7 @@ export default function RequestForm() {
                 <legend className="label">Services<span className="text-danger" aria-hidden="true"> *</span></legend>
                 <p id="categories-hint" className="hint mt-0 mb-2">Tick every service the request needs.</p>
                 <div className="grid grid-cols-3 gap-2">
-                  {lookups.categories.filter((c) => c.is_active || form.categories.includes(c.id)).map((c) => {
+                  {lookups.categories.filter((c) => (c.is_active || form.categories.includes(c.id)) && !isOther(c)).map((c) => {
                     const on = form.categories.includes(c.id)
                     return (
                       <label key={c.id} className={`flex min-h-10 cursor-pointer items-center gap-2.5 rounded-lg border px-3 py-2 text-sm transition-colors
@@ -99,8 +100,27 @@ export default function RequestForm() {
                       </label>
                     )
                   })}
+                  {lookups.categories.filter((c) => isOther(c) && (c.is_active || form.categories.includes(c.id))).map((c) => {
+                    const on = form.categories.includes(c.id)
+                    return ( // always last, like the paper form, with a blank to say what it is
+                      <div key={c.id} className={`col-span-3 flex min-h-10 items-center gap-2.5 rounded-lg border px-3 py-1.5 text-sm transition-colors
+                        ${on ? 'border-brand bg-brand-soft' : 'border-line-strong/40'}`}>
+                        <label className={`flex shrink-0 cursor-pointer items-center gap-2.5 ${on ? 'font-medium' : ''}`}>
+                          <input type="checkbox" checked={on} onChange={() => toggleService(c.id)} className="size-4 shrink-0 accent-brand" />
+                          {c.name}, please specify:
+                        </label>
+                        <input type="text" className="input h-8 flex-1 bg-surface text-sm" maxLength={150} value={form.other_service}
+                          aria-label="Other service, please specify" aria-invalid={!!errors.other_service}
+                          aria-describedby={errors.other_service ? 'other_service-error' : undefined}
+                          placeholder="e.g. CCTV check"
+                          onChange={(e) => setForm({ ...form, other_service: e.target.value,
+                            categories: e.target.value.trim() && !on ? [...form.categories, c.id] : form.categories })} />
+                      </div>
+                    )
+                  })}
                 </div>
                 {errors.categories && <p id="categories-error" role="alert" className="field-error">{errors.categories}</p>}
+                {errors.other_service && <p id="other_service-error" role="alert" className="field-error">{errors.other_service}</p>}
               </fieldset>
               {field('description', 'Details', { as: 'textarea', rows: 4, required: true, className: 'col-span-2' })}
               {field('time_to_accomplish', 'Required period of time to accomplish', { placeholder: 'e.g. 3 days' })}

@@ -175,7 +175,7 @@ class JobRequestSerializer(serializers.ModelSerializer):
     class Meta:
         model = JobRequest
         fields = ['id', 'uuid', 'tracking_no', 'status', 'client_name', 'client_gender', 'client_position',
-                  'client_contact', 'department', 'department_name', 'categories', 'category_names',
+                  'client_contact', 'department', 'department_name', 'categories', 'category_names', 'other_service',
                   'description', 'time_to_accomplish', 'equipment_type', 'equipment_brand_model', 'serial_no',
                   'property_no', 'created_by_name', 'created_at', 'updated_at', 'closed_at', 'turnaround_hours',
                   'history', 'approval', 'assignments', 'print_logs', 'attachments', 'actions']
@@ -205,6 +205,16 @@ class JobRequestSerializer(serializers.ModelSerializer):
             if not c.is_active and c not in current:
                 raise serializers.ValidationError(f'{c} is no longer active. Pick another.')
         return list(dict.fromkeys(value))  # drop repeats, keep order
+
+    def validate(self, attrs):
+        # "Other" needs its specification (as on the paper form); without "Other" none is kept.
+        cats = attrs.get('categories', self.instance.categories.all() if self.instance else [])
+        has_other = any(c.name.strip().lower() == 'other' for c in cats)
+        spec = attrs.get('other_service', self.instance.other_service if self.instance else '').strip()
+        if has_other and not spec:
+            raise serializers.ValidationError({'other_service': 'Say what the other service is.'})
+        attrs['other_service'] = spec if has_other else ''
+        return attrs
 
     def validate_description(self, value):
         if not value.strip():

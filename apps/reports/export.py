@@ -29,6 +29,11 @@ def _personnel(job):
     return ', '.join(sorted(names))
 
 
+def _services(job):
+    return ', '.join(f'Other: {job.other_service}' if c.name.strip().lower() == 'other' and job.other_service else c.name
+                     for c in job.categories.all())
+
+
 def _equipment(job):
     parts = [job.equipment_type, job.equipment_brand_model,
              job.serial_no and f'S/N {job.serial_no}', job.property_no and f'Prop. {job.property_no}']
@@ -62,7 +67,7 @@ def report_document(user, date_from, date_to, group_by, jobs):
                          ('Equipment', 'text'), ('IT personnel', 'text'), ('Status', 'text'),
                          ('Date finished', 'datetime'), ('Approval wait (h)', 'hours'), ('Completion time (h)', 'hours')],
              'rows': [[j.tracking_no, local(j.created_at), j.client_name, j.client_position, j.department.name,
-                       ', '.join(c.name for c in j.categories.all()), j.description, _equipment(j), _personnel(j),
+                       _services(j), j.description, _equipment(j), _personnel(j),
                        j.get_status_display(), local(j.closed_at), hours(j._t['approval_wait']), hours(j._t['active'])]
                       for j in jobs],
              'total': None},

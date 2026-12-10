@@ -85,6 +85,10 @@ export default function JobOrderPrint() {
               {SERVICES.flat().map((name, i) => name
                 ? <p key={name}><span className="font-[serif]">{services.includes(name.toLowerCase()) ? '☒' : '☐'}</span> {name}</p>
                 : <span key={i} />)}
+              <p className="col-span-2 flex items-end whitespace-nowrap">
+                <span className="font-[serif]">{services.includes('other') ? '☒' : '☐'}</span>&nbsp;Others, please specify:&nbsp;
+                <Blank value={job.other_service} width="3.65in" />
+              </p>
             </div>
             <p className="mt-[4pt]">Details:</p>
             <Ruled text={job.description} />

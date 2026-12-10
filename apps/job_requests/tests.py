@@ -84,6 +84,19 @@ class CreateRequestTests(Base):
         self.assertEqual(ActivityLog.objects.get(action='REQUEST_UPDATED').details,
                          {'categories': [['PC Repair', 'Website Update'], ['Website Update']]})
 
+    def test_other_service_needs_its_specification(self):
+        other = RequestCategory.objects.get(name='Other')
+        other.is_active = True
+        other.save()
+        self.client.force_login(self.desk)
+        r = self.client.post('/api/requests/', self.payload(categories=[other.pk], other_service='  '))
+        self.assertIn('other_service', r.data)
+        job = self.create(categories=[other.pk, self.cat.pk], other_service=' CCTV check ')
+        self.assertEqual(job['other_service'], 'CCTV check')
+        r = self.client.patch(f"/api/requests/{job['id']}/", {'categories': [self.cat.pk]})  # Other unticked
+        self.assertEqual(r.data['other_service'], '')
+        self.assertEqual(self.create(other_service='ignored')['other_service'], '')  # no Other ticked
+
     def test_only_front_desk_can_encode(self):
         for user in (self.admin, self.tech):
             self.client.force_login(user)
