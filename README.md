@@ -52,7 +52,7 @@ cd frontend && npm run build
 - `deploy/` and `DEPLOY.md`: Nginx, services, backups and the LAN install.
 
 ## Workflow
-`PENDING_APPROVAL → APPROVED | DISAPPROVED`, then `APPROVED → ASSIGNED → IN_PROGRESS → COMPLETED | FOR_RECOMMENDATION`.
+`PENDING_APPROVAL → APPROVED | DISAPPROVED`, then `APPROVED → ASSIGNED → COMPLETED | FOR_RECOMMENDATION` ("Update form"; there is no release step any more).
 From there, `FOR_RECOMMENDATION → ASSIGNED` (a new cycle) or `CLOSED_UNRESOLVED`. The admin can cancel from any open status.
 The allowed moves and roles are the `RULES` table in `apps/job_requests/services.py`.
 
@@ -76,7 +76,7 @@ Every endpoint needs a signed-in session, except `csrf` and `login`. Roles are c
 | POST | `/api/requests/` | front desk (T1) |
 | GET, PATCH | `/api/requests/<id>/` | everyone / admin and front desk while open |
 | POST | `/api/requests/<id>/approve/`, `disapprove/`, `close-unresolved/`, `cancel/` | admin |
-| POST | `/api/requests/<id>/assign/`, `release/`, `encode-result/`, `resume/`, `set-personnel/` | front desk |
+| POST | `/api/requests/<id>/assign/`, `encode-result/`, `resume/`, `set-personnel/` | front desk |
 | POST | `/api/requests/<id>/print/` | admin and front desk |
 | POST | `/api/requests/<id>/attachments/`, then GET `/api/attachments/<id>/download/` | admin and front desk / anyone who can see the request |
 | GET / PATCH | `/api/settings/` | everyone / admin |
