@@ -1,5 +1,5 @@
 # Installs (or updates) the ICT Job Request system on a Windows server PC.
-# Right-click > Run with PowerShell is not enough: open PowerShell as administrator and run
+# Easiest: double-click "Install ICT Job Requests.cmd" in the project folder. Or, from an administrator PowerShell:
 #   powershell -ExecutionPolicy Bypass -File deploy\windows\install.ps1
 # Safe to run again: after copying new code, run it again to update (it backs up the database first).
 #Requires -RunAsAdministrator

@@ -98,10 +98,9 @@ One script installs everything and makes the app start by itself whenever the PC
 - The first run needs internet for Python and Node packages and the nginx download. After that, the app runs fully offline.
   - If the server has no internet, download `nginx-1.30.9.zip` from nginx.org on another PC and put it in `deploy\windows\`.
 
-**Install:** open PowerShell **as administrator** in the project folder and run:
-```
-powershell -ExecutionPolicy Bypass -File deploy\windows\install.ps1
-```
+**Install:** double-click **`Install ICT Job Requests.cmd`** in the project folder and click **Yes** when Windows asks for administrator rights.
+(The same from an administrator PowerShell: `powershell -ExecutionPolicy Bypass -File deploy\windows\install.ps1`.)
+
 It does the following:
 1. Sets up the venv and the packages.
 2. Creates `.env` with a new secret key.
@@ -118,7 +117,7 @@ At the end it prints the address for the other PCs, e.g. `http://192.168.1.10/`.
 | ICT Jobs - Web | at boot | nginx on port 80 |
 | ICT Jobs - Backup | daily 01:30 | `manage.py backup_db` |
 
-**Updating:** copy in the new code (or `git pull`), then run the same command again. It stops the app, backs up the database, migrates, rebuilds and starts the app again.
+**Updating:** copy in the new code (or `git pull`), then double-click the installer again. It stops the app, backs up the database, migrates, rebuilds and starts the app again.
 
 **Tips:**
 - Give the server a fixed IP (a DHCP reservation on the router), so the staff's bookmarks keep working.
