@@ -55,7 +55,7 @@ This project uses three skills. Load each one at the moments below. Don't skip a
 - All status changes go through `apps/job_requests/services.py` (`RULES` table).
 - The printed job order is the office's **IT Solutions Form** (`MPSU-IT-Solutions-Form.pdf`): `frontend/src/pages/JobOrderPrint.jsx`
   copies it on long bond (8.5 x 13 in) landscape, pre-filled. Its SERVICES list is the request categories (migration 0006).
-  The front desk can print it any time after encoding; every print is logged.
+  The front desk can print it once IT personnel are assigned (approved, then assigned); every print is logged.
 - Still waiting on the office: the acknowledgment receipt template (not built) and the Mother Dashboard payload
   (`build_payload()` in `apps/sync/client.py`).
 - `db.sqlite3` holds real data now: never delete or recreate it; only add new migrations.

@@ -41,8 +41,8 @@ export default function RequestForm() {
     setErrors({})
     try {
       const r = id ? await api.patch(`/requests/${id}/`, form) : await api.post('/requests/', form)
-      // A new request goes straight to its pre-filled IT Solutions Form for printing.
-      navigate(id ? `/requests/${id}` : `/requests/${r.data.id}/print`, { replace: !!id })
+      // The form can only be printed once IT personnel are assigned, so a new request opens its page.
+      navigate(`/requests/${id || r.data.id}`, { replace: !!id })
     } catch (err) {
       setErrors(fieldErrors(err))
       window.scrollTo({ top: 0 })

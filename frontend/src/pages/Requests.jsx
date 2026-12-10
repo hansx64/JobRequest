@@ -10,6 +10,8 @@ import Pagination from '../components/Pagination'
 import SectionTabs from '../components/SectionTabs'
 
 const PAGE = 24
+// Same as ASSIGNED_ONCE in apps/job_requests/services.py: the form prints once IT personnel are assigned.
+const PRINTABLE = new Set(['ASSIGNED', 'IN_PROGRESS', 'FOR_RECOMMENDATION', 'COMPLETED', 'CLOSED_UNRESOLVED'])
 // Same sections as SECTIONS in apps/job_requests/views.py. `ranked`: first come, first served, so cards show #N.
 const SECTIONS = {
   all: { label: 'All', icon: LayoutList, unit: 'in total', hint: 'Every job request', empty: 'No job requests yet.',
@@ -119,13 +121,13 @@ export default function Requests() {
         ) : view === 'list' ? (
           <ul className="panel divide-y divide-line overflow-hidden" aria-label="Requests">
             {data.results.map((r, i) => (
-              <RequestRow key={r.id} job={r} canPrint={user.role === 'FRONT_DESK'} place={SECTIONS[section].ranked ? (page - 1) * PAGE + i + 1 : null} />
+              <RequestRow key={r.id} job={r} canPrint={user.role === 'FRONT_DESK' && PRINTABLE.has(r.status)} place={SECTIONS[section].ranked ? (page - 1) * PAGE + i + 1 : null} />
             ))}
           </ul>
         ) : (
           <ul className="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-4" aria-label="Requests">
             {data.results.map((r, i) => (
-              <li key={r.id}><RequestCard job={r} canPrint={user.role === 'FRONT_DESK'} place={SECTIONS[section].ranked ? (page - 1) * PAGE + i + 1 : null} /></li>
+              <li key={r.id}><RequestCard job={r} canPrint={user.role === 'FRONT_DESK' && PRINTABLE.has(r.status)} place={SECTIONS[section].ranked ? (page - 1) * PAGE + i + 1 : null} /></li>
             ))}
           </ul>
         )}

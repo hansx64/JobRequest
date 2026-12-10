@@ -30,7 +30,7 @@ RULES = {
     'cancel': (OPEN_STATUSES, ADMIN),                                  # T10
     'set_personnel': ({S.ASSIGNED, S.IN_PROGRESS}, DESK),              # no status change
     'edit': (OPEN_STATUSES, EDITORS),                                  # no status change
-    'print_job_order': (set(S), DESK),                                 # IT Solutions Form, any time; logged
+    'print_job_order': (ASSIGNED_ONCE, DESK),                          # IT Solutions Form, once personnel are assigned; logged
     'upload_attachment': (ASSIGNED_ONCE, EDITORS),                     # e.g. scan of the returned form
 }
 
@@ -257,7 +257,7 @@ def was_printed(job, cycle):
 
 @transaction.atomic
 def log_print(request, job):
-    """Record a form print for the current cycle (none yet = printed at encoding).
+    """Record a form print for the current cycle.
     T5: printing an ASSIGNED job releases the form to the personnel and moves it to IN_PROGRESS."""
     job = _lock(job, request.user, 'print_job_order')
     cycle = _current_cycle(job)
