@@ -1,0 +1,141 @@
+# Installs (or updates) the ICT Job Request system on a Windows server PC.
+# Right-click > Run with PowerShell is not enough: open PowerShell as administrator and run
+#   powershell -ExecutionPolicy Bypass -File deploy\windows\install.ps1
+# Safe to run again: after copying new code, run it again to update (it backs up the database first).
+#Requires -RunAsAdministrator
+$ErrorActionPreference = 'Stop'
+$root = (Resolve-Path "$PSScriptRoot\..\..").Path
+$here = $PSScriptRoot
+$nginxVersion = '1.30.9'
+$nginxDir = "$here\nginx"
+$nginxPrefix = ($nginxDir -replace '\\', '/') + '/'   # forward slashes: a quoted path ending in \ breaks argument parsing
+$py = "$root\venv\Scripts\python.exe"
+Set-Location $root
+
+function Step($text) { Write-Host "`n== $text" -ForegroundColor Cyan }
+function Run($exe) {  # run a native command, stop on failure
+    & $exe @args
+    if ($LASTEXITCODE -ne 0) { throw "Failed: $exe $args" }
+}
+
+Step 'Checking Python and Node'
+if (-not (Get-Command python -ErrorAction SilentlyContinue)) { throw 'Install Python 3.13 (tick "Add to PATH"), then run this again.' }
+$haveNpm = [bool](Get-Command npm -ErrorAction SilentlyContinue)
+if (-not $haveNpm -and -not (Test-Path "$root\frontend\dist\index.html")) {
+    throw 'Install Node 20 or newer, or copy a built frontend\dist folder here, then run this again.'
+}
+
+Step 'Stopping the running app (if any)'
+foreach ($t in 'ICT Jobs - App', 'ICT Jobs - Web') {
+    if (Get-ScheduledTask -TaskName $t -ErrorAction SilentlyContinue) { Stop-ScheduledTask -TaskName $t }
+}
+# Task Scheduler may leave child processes behind: stop our waitress and nginx explicitly.
+Get-CimInstance Win32_Process | Where-Object {
+    ($_.CommandLine -like '*waitress*config.wsgi*') -or ($_.Name -eq 'nginx.exe' -and $_.ExecutablePath -like "$nginxDir\*")
+} | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+
+Step 'Python packages (needs internet only the first time)'
+if (-not (Test-Path $py)) { Run python -m venv venv }
+Run $py -m pip install -q -r requirements.txt
+
+Step 'Settings (.env)'
+if (-not (Test-Path "$root\.env")) { Copy-Item "$root\.env.example" "$root\.env" }
+$envText = Get-Content "$root\.env" -Raw
+if ($envText -match '(?m)^SECRET_KEY=change-me\s*$') {
+    $key = & $py -c "from django.core.management.utils import get_random_secret_key as g; print(g())"
+    $envText = $envText -replace '(?m)^SECRET_KEY=change-me\s*$', "SECRET_KEY=$key`r`n"
+    Set-Content "$root\.env" $envText -NoNewline -Encoding ascii
+    Write-Host 'Generated a new SECRET_KEY.'
+}
+# DEBUG and ALLOWED_HOSTS are set by start-app.ps1 at every boot, so .env can keep its development values.
+
+Step 'Database'
+if (Test-Path "$root\db.sqlite3") { Run $py manage.py backup_db }   # before migrating, in case anything goes wrong
+Run $py manage.py migrate
+$hasAdmin = & $py manage.py shell -c "from apps.accounts.models import User; print(User.objects.filter(role='ADMIN', is_active=True).exists())"
+if ("$hasAdmin" -notmatch 'True') {
+    Write-Host 'No admin account yet. Create it now:' -ForegroundColor Yellow
+    Run $py manage.py createsuperuser
+}
+
+Step 'Frontend'
+if ($haveNpm) {
+    Push-Location "$root\frontend"
+    try {
+        if (-not (Test-Path 'node_modules')) { Run npm ci }   # needs internet only the first time
+        Run npm run build
+    } finally { Pop-Location }
+} else { Write-Host 'Node not installed: using the existing frontend\dist.' }
+
+Step 'Web server (nginx)'
+if (-not (Test-Path "$nginxDir\nginx.exe")) {
+    $zip = Get-ChildItem "$here\nginx-*.zip" -ErrorAction SilentlyContinue | Select-Object -First 1
+    if (-not $zip) {
+        $zipPath = "$here\nginx-$nginxVersion.zip"
+        try {
+            [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+            Invoke-WebRequest "https://nginx.org/download/nginx-$nginxVersion.zip" -OutFile $zipPath -UseBasicParsing
+        } catch {
+            throw "No internet. Download nginx-$nginxVersion.zip from nginx.org on another PC, put it in $here, then run this again."
+        }
+        $zip = Get-Item $zipPath
+    }
+    $tmp = "$here\nginx-extract"
+    Expand-Archive $zip.FullName $tmp -Force
+    Move-Item (Get-ChildItem $tmp -Directory | Select-Object -First 1).FullName $nginxDir
+    Remove-Item $tmp -Recurse -Force
+}
+# Same site config as Linux (deploy\nginx.conf), with the Windows path to the build.
+$dist = ("$root\frontend\dist" -replace '\\', '/')
+$site = (Get-Content "$root\deploy\nginx.conf" -Raw) -replace '/opt/ict-jobs/frontend/dist', $dist
+$conf = "worker_processes 1;`nevents { worker_connections 1024; }`nhttp {`n    include mime.types;`n    default_type application/octet-stream;`n    sendfile on;`n$site`n}`n"
+Set-Content "$nginxDir\conf\nginx.conf" $conf -Encoding ascii
+Run "$nginxDir\nginx.exe" -p $nginxPrefix -t
+
+$busy = Get-NetTCPConnection -LocalPort 80 -State Listen -ErrorAction SilentlyContinue
+if ($busy) {
+    $name = (Get-Process -Id $busy[0].OwningProcess).ProcessName
+    throw "Port 80 is already used by '$name'. Stop that program (or IIS / World Wide Web Publishing service), then run this again."
+}
+
+Step 'Startup tasks (run at boot, even when nobody is signed in)'
+$settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable `
+    -ExecutionTimeLimit ([TimeSpan]::Zero) -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1)
+$system = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest
+$atBoot = New-ScheduledTaskTrigger -AtStartup
+function Register($name, $action, $trigger) {
+    Register-ScheduledTask -TaskName $name -Action $action -Trigger $trigger -Settings $settings -Principal $system -Force | Out-Null
+}
+Register 'ICT Jobs - App' (New-ScheduledTaskAction -Execute 'powershell.exe' -WorkingDirectory $root `
+    -Argument "-NoProfile -ExecutionPolicy Bypass -File `"$here\start-app.ps1`"") $atBoot
+Register 'ICT Jobs - Web' (New-ScheduledTaskAction -Execute "$nginxDir\nginx.exe" -Argument "-p `"$nginxPrefix`"" -WorkingDirectory $nginxDir) $atBoot
+Register 'ICT Jobs - Backup' (New-ScheduledTaskAction -Execute $py -Argument 'manage.py backup_db' -WorkingDirectory $root) `
+    (New-ScheduledTaskTrigger -Daily -At '1:30 AM')
+Start-ScheduledTask -TaskName 'ICT Jobs - App'
+Start-ScheduledTask -TaskName 'ICT Jobs - Web'
+
+Step 'Firewall (port 80 on office/private networks)'
+if (-not (Get-NetFirewallRule -DisplayName 'ICT Jobs (HTTP)' -ErrorAction SilentlyContinue)) {
+    New-NetFirewallRule -DisplayName 'ICT Jobs (HTTP)' -Direction Inbound -Protocol TCP -LocalPort 80 -Action Allow -Profile Domain, Private | Out-Null
+}
+if (Get-NetConnectionProfile | Where-Object NetworkCategory -eq 'Public') {
+    Write-Host 'This network is set to Public, so other PCs are blocked. Set it to Private in Settings > Network.' -ForegroundColor Yellow
+}
+
+Step 'Desktop shortcut'
+Set-Content "$env:PUBLIC\Desktop\ICT Job Requests.url" "[InternetShortcut]`r`nURL=http://localhost/" -Encoding ascii
+
+Step 'Checking that it answers'
+$ok = $false
+foreach ($i in 1..15) {
+    try { Invoke-WebRequest 'http://localhost/api/auth/csrf/' -UseBasicParsing -TimeoutSec 3 | Out-Null; $ok = $true; break } catch { Start-Sleep 2 }
+}
+$ips = Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.IPAddress -ne '127.0.0.1' -and $_.IPAddress -notlike '169.254.*' }
+if ($ok) {
+    Write-Host "`nDone. The app starts by itself whenever this PC turns on." -ForegroundColor Green
+    Write-Host 'On this PC:      http://localhost/  (shortcut on the desktop)'
+    foreach ($ip in $ips) { Write-Host "Other PCs:       http://$($ip.IPAddress)/" }
+} else {
+    Write-Host "`nThe app did not answer. Check $root\logs\app.log and $nginxDir\logs\error.log." -ForegroundColor Red
+    exit 1
+}

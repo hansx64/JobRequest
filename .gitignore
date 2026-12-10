@@ -25,6 +25,11 @@ frontend/dist/
 
 # logs
 *.log
+logs/
+
+# windows deploy: downloaded nginx
+deploy/windows/nginx/
+deploy/windows/nginx-*.zip
 
 # editors and OS
 .vscode/

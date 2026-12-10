@@ -89,7 +89,39 @@ The code uses only the ORM. To switch:
 2. Run `migrate` on the new database, then move the data across with `dumpdata` / `loaddata`.
 3. Use the database's own backup tool instead of `backup_db`.
 
-## Windows server
-- **App server:** gunicorn doesn't run on Windows. Use waitress instead: `pip install waitress`, then `waitress-serve --listen=127.0.0.1:8000 config.wsgi:application`. Run it as a service with NSSM or Task Scheduler (at startup).
-- **Web server:** Use nginx for Windows with the same `deploy/nginx.conf`. Change `root` to the Windows path of `frontend\dist`.
-- **Backups and sync:** Schedule `venv\Scripts\python manage.py backup_db` daily in Task Scheduler, and later `sync_mother_dashboard` the same way.
+## Windows server (automatic)
+One script installs everything and makes the app start by itself whenever the PC turns on, even before anyone signs in.
+
+**Before you start:**
+- Install Python 3.13 (tick "Add to PATH") and Node 20 or newer.
+- Copy the project folder to the server, e.g. `C:\ict-jobs`. Use a path without spaces.
+- The first run needs internet for Python and Node packages and the nginx download. After that, the app runs fully offline.
+  - If the server has no internet, download `nginx-1.30.9.zip` from nginx.org on another PC and put it in `deploy\windows\`.
+
+**Install:** open PowerShell **as administrator** in the project folder and run:
+```
+powershell -ExecutionPolicy Bypass -File deploy\windows\install.ps1
+```
+It does the following:
+1. Sets up the venv and the packages.
+2. Creates `.env` with a new secret key.
+3. Backs up the database, runs `migrate`, and asks for the admin account if there is none.
+4. Builds the frontend.
+5. Sets up nginx in `deploy\windows\nginx` with `deploy/nginx.conf`.
+6. Registers three Task Scheduler tasks, opens port 80 in the firewall, and puts an "ICT Job Requests" shortcut on the desktop.
+
+At the end it prints the address for the other PCs, e.g. `http://192.168.1.10/`.
+
+| Task | When | What |
+|---|---|---|
+| ICT Jobs - App | at boot | `deploy\windows\start-app.ps1`: waitress on 127.0.0.1:8000. It forces `DEBUG=False` and sets `ALLOWED_HOSTS` to the PC's current IPs on each boot. |
+| ICT Jobs - Web | at boot | nginx on port 80 |
+| ICT Jobs - Backup | daily 01:30 | `manage.py backup_db` |
+
+**Updating:** copy in the new code (or `git pull`), then run the same command again. It stops the app, backs up the database, migrates, rebuilds and starts the app again.
+
+**Tips:**
+- Give the server a fixed IP (a DHCP reservation on the router), so the staff's bookmarks keep working.
+- The network must be set to **Private** in Windows settings, or the firewall blocks the other PCs. The script warns you if it isn't.
+- Logs: `logs\app.log` (the app) and `deploy\windows\nginx\logs\error.log` (nginx).
+- Stop or start by hand: Task Scheduler, or `Stop-ScheduledTask "ICT Jobs - App"`.
