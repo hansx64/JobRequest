@@ -1,8 +1,9 @@
-import { BarChart3, Building2, FileText, History, LayoutDashboard, LogOut, Moon, Settings, Sun, Tags, UserCog, Users } from 'lucide-react'
+import { BarChart3, Building2, FileText, History, LayoutDashboard, Settings, Tags, Users } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
-import api, { ROLE_LABELS } from '../api'
+import { NavLink, Outlet, useLocation } from 'react-router'
+import api from '../api'
 import { useAuth } from '../auth'
+import AccountMenu from './AccountMenu'
 import UnreadBadge from './UnreadBadge'
 
 const NAV = [
@@ -23,9 +24,7 @@ const linkClass = ({ isActive }) =>
   }`
 
 export default function Layout() {
-  const { user, logout } = useAuth()
-  const navigate = useNavigate()
-  const [dark, setDark] = useState(() => document.documentElement.dataset.theme === 'dark')
+  const { user } = useAuth()
   const { pathname } = useLocation()
 
   // Unread badges: the count of new work, hidden once the item is opened until the count changes again.
@@ -54,18 +53,6 @@ export default function Layout() {
       {show && <span className="sr-only">, {n} new</span>}
       <UnreadBadge count={n} show={show} />
     </>
-  }
-
-  const toggleTheme = () => {
-    const theme = dark ? 'light' : 'dark'
-    document.documentElement.dataset.theme = theme
-    localStorage.setItem('theme', theme)
-    setDark(!dark)
-  }
-
-  const signOut = async () => {
-    await logout()
-    navigate('/login', { replace: true })
   }
 
   return (
@@ -100,24 +87,8 @@ export default function Layout() {
           ))}
         </nav>
 
-        <div className="space-y-1 border-t border-ink/[0.08] px-3 py-3">
-          <div className="px-3 pb-2">
-            <p className="truncate text-sm font-semibold">{user.full_name || user.username}</p>
-            <p className="text-xs text-nav-muted">{ROLE_LABELS[user.role]}</p>
-          </div>
-          <NavLink to="/account" className={linkClass}>
-            <UserCog size={22} aria-hidden="true" />
-            My account
-          </NavLink>
-          <button type="button" onClick={toggleTheme} aria-pressed={dark} className={`${linkClass({ isActive: false })} w-full cursor-pointer`}>
-            {dark ? <Moon size={22} aria-hidden="true" /> : <Sun size={22} aria-hidden="true" />}
-            Dark mode
-            <span className="ml-auto text-xs text-nav-muted" aria-hidden="true">{dark ? 'On' : 'Off'}</span>
-          </button>
-          <button type="button" onClick={signOut} className={`${linkClass({ isActive: false })} w-full cursor-pointer`}>
-            <LogOut size={22} aria-hidden="true" />
-            Sign out
-          </button>
+        <div className="border-t border-ink/[0.08] p-2.5">
+          <AccountMenu />
         </div>
       </aside>
 

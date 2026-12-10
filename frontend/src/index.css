@@ -185,11 +185,32 @@
   .svc-in .svc-value { animation: svc-fade 250ms ease-out calc(var(--d) + 600ms) both; }
   @keyframes svc-grow { to { transform: scaleX(1); } }
 
+  /* Critically damped spring (587 ms) shared by the job cards and the account menu. */
+  :root {
+    --spring: linear(0, 0.094 5.6%, 0.274 11.1%, 0.455 16.7%, 0.608 22.2%, 0.726 27.8%, 0.812 33.3%, 0.873 38.9%,
+      0.916 44.4%, 0.944 50%, 0.964 55.6%, 0.976 61.1%, 0.985 66.7%, 0.99 72.2%, 0.994 77.8%, 0.996 83.3%, 0.998 88.9%, 1 100%);
+  }
+
+  /* Account menu (AccountMenu.jsx): pops up above its trigger from the bottom-left corner; rows follow 45 ms apart.
+     Closing is a quick 200 ms fade, then visibility hides it from the tab order and screen readers. */
+  .acct-menu {
+    transform-origin: 0 100%; visibility: hidden; opacity: 0; transform: translateY(.7em) scale(.94);
+    transition: opacity 200ms ease-in, transform 200ms ease-in, visibility 0s 200ms;
+  }
+  .acct-menu[data-open] {
+    visibility: visible; opacity: 1; transform: none;
+    transition: opacity 587ms var(--spring), transform 587ms var(--spring), visibility 0s;
+  }
+  .acct-row { opacity: 0; transform: translateY(.5em); transition: opacity 150ms, transform 150ms; }
+  .acct-menu[data-open] .acct-row {
+    opacity: 1; transform: none;
+    transition: opacity 587ms var(--spring), transform 587ms var(--spring); transition-delay: calc(var(--i) * 45ms + 60ms);
+  }
+  .acct-thumb { transition: transform 587ms var(--spring); }
+
   /* Job request card (RequestCard.jsx). Only transform, clip-path and opacity animate: never width or height.
      Open = :hover or :focus-within. Closing mirrors the delays: details leave at once, the tile waits for them. */
   .jcard {
-    --spring: linear(0, 0.094 5.6%, 0.274 11.1%, 0.455 16.7%, 0.608 22.2%, 0.726 27.8%, 0.812 33.3%, 0.873 38.9%,
-      0.916 44.4%, 0.944 50%, 0.964 55.6%, 0.976 61.1%, 0.985 66.7%, 0.99 72.2%, 0.994 77.8%, 0.996 83.3%, 0.998 88.9%, 1 100%);
     position: relative; height: 222px; overflow: hidden; container-type: inline-size;
     transition: box-shadow 200ms;
   }
