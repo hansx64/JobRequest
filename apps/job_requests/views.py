@@ -1,7 +1,7 @@
 import mimetypes
 
 from django.core.exceptions import ValidationError as DjangoValidationError
-from django.db.models import Q
+from django.db.models import Count, Q
 from django.http import FileResponse
 from django.shortcuts import get_object_or_404
 from rest_framework import mixins, viewsets
@@ -17,7 +17,7 @@ from apps.accounts.permissions import roles_required
 from apps.audit.services import field_changes, log_activity
 
 from . import services
-from .models import OPEN_STATUSES, Department, RequestAttachment, RequestCategory, SystemSetting
+from .models import OPEN_STATUSES, Department, RequestAttachment, RequestCategory, Status, SystemSetting
 from . import serializers as sz
 from .serializers import CategorySerializer, DepartmentSerializer, JobRequestListSerializer, JobRequestSerializer
 
@@ -60,6 +60,17 @@ class RequestPagination(PageNumberPagination):
     page_size = 24  # fills 2, 3 or 4 card columns evenly
 
 
+FIRST_COME = ['created_at', 'id']
+# Section buttons on the job request list: (statuses, order). None = every status.
+SECTIONS = {
+    'all': (None, ['-created_at', '-id']),
+    'pending': ({Status.PENDING_APPROVAL}, FIRST_COME),
+    'approved': ({Status.APPROVED}, FIRST_COME),  # waiting to be assigned
+    'queue': ({Status.ASSIGNED, Status.IN_PROGRESS, Status.FOR_RECOMMENDATION}, FIRST_COME),  # being worked on
+    'finished': (set(Status) - OPEN_STATUSES, ['-closed_at', '-id']),  # most recently closed first
+}
+
+
 class JobRequestViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, mixins.RetrieveModelMixin,
                         mixins.UpdateModelMixin, viewsets.GenericViewSet):
     pagination_class = RequestPagination
@@ -86,19 +97,19 @@ class JobRequestViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, mixins.R
             qs = self._filter(qs, self.request.query_params)
         except (ValueError, DjangoValidationError):
             raise ValidationError({'detail': 'One of the filters has an invalid value.'})
-        section = self.request.query_params.get('section')
-        if section == 'queue':  # open requests, first come first served
-            return qs.filter(status__in=OPEN_STATUSES).order_by('created_at', 'id')
-        if section == 'finished':  # final statuses, most recently closed first
-            return qs.exclude(status__in=OPEN_STATUSES).order_by('-closed_at', '-id')
+        if self.request.query_params.get('section') in SECTIONS:
+            statuses, order = SECTIONS[self.request.query_params['section']]
+            qs = qs.order_by(*order)
+            return qs.filter(status__in=statuses) if statuses else qs
         return qs
 
     def list(self, request, *args, **kwargs):
         response = super().list(request, *args, **kwargs)
         # How many requests each section holds under the same filters, for the section buttons.
         qs = self._filter(services.visible_requests(request.user), request.query_params)
-        response.data['sections'] = {'queue': qs.filter(status__in=OPEN_STATUSES).count(),
-                                     'finished': qs.exclude(status__in=OPEN_STATUSES).count()}
+        response.data['sections'] = qs.aggregate(**{
+            name: Count('id', filter=Q(status__in=statuses) if statuses else None, distinct=True)
+            for name, (statuses, _) in SECTIONS.items()})
         return response
 
     def _filter(self, qs, p):

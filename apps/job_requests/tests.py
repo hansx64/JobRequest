@@ -130,17 +130,20 @@ class EditRequestTests(Base):
 
 
 class QueueSectionTests(Base):
-    def test_queue_is_oldest_first_and_finished_requests_move_out(self):
-        first, second, third = (self.create(client_name=n)['id'] for n in ('First', 'Second', 'Third'))
+    def test_sections_are_first_come_first_served_and_finished_requests_move_out(self):
+        first, second, third, fourth = (self.create(client_name=n)['id'] for n in ('First', 'Second', 'Third', 'Fourth'))
         JobRequest.objects.filter(pk=second).update(status=Status.CANCELLED, closed_at=timezone.now())
+        JobRequest.objects.filter(pk__in=[third, fourth]).update(status=Status.ASSIGNED)
         self.client.force_login(self.admin)
+        ids = lambda section: [x['id'] for x in self.client.get(f'/api/requests/?section={section}').data['results']]  # noqa: E731
+        self.assertEqual(ids('pending'), [first])
+        self.assertEqual(ids('queue'), [third, fourth])
+        self.assertEqual(ids('finished'), [second])
+        self.assertEqual(ids('all'), [fourth, third, second, first])
         r = self.client.get('/api/requests/?section=queue').data
-        self.assertEqual([x['id'] for x in r['results']], [first, third])
-        self.assertEqual(r['sections'], {'queue': 2, 'finished': 1})
-        r = self.client.get('/api/requests/?section=finished').data
-        self.assertEqual([x['id'] for x in r['results']], [second])
+        self.assertEqual(r['sections'], {'all': 4, 'pending': 1, 'approved': 0, 'queue': 2, 'finished': 1})
         self.assertEqual(self.client.get('/api/requests/?section=queue&search=Third').data['sections'],
-                         {'queue': 1, 'finished': 0})
+                         {'all': 1, 'pending': 0, 'approved': 0, 'queue': 1, 'finished': 0})
 
 
 class ListRequestTests(Base):
