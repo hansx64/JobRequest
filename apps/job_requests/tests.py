@@ -143,6 +143,13 @@ class EditRequestTests(Base):
 
 
 class QueueSectionTests(Base):
+    def test_disapproved_requests_are_not_finished(self):
+        job = self.create()['id']
+        JobRequest.objects.filter(pk=job).update(status=Status.DISAPPROVED, closed_at=timezone.now())
+        self.client.force_login(self.admin)
+        r = self.client.get('/api/requests/?section=finished').data
+        self.assertEqual((r['results'], r['sections']['finished'], r['sections']['all']), ([], 0, 1))
+
     def test_sections_are_first_come_first_served_and_finished_requests_move_out(self):
         first, second, third, fourth = (self.create(client_name=n)['id'] for n in ('First', 'Second', 'Third', 'Fourth'))
         JobRequest.objects.filter(pk=second).update(status=Status.CANCELLED, closed_at=timezone.now())

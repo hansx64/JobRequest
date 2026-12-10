@@ -28,9 +28,9 @@ const SECTIONS = {
   queue: { label: 'Queue', icon: ListOrdered, unit: 'in the queue', hint: 'Assigned, in progress or paused', ranked: true,
     empty: 'The queue is empty.',
     caption: 'With IT personnel or paused for a part, in the order they came in. Number 1 is next.' },
-  finished: { label: 'Finished', icon: CheckCircle2, unit: 'finished', hint: 'Completed, disapproved, cancelled or closed',
+  finished: { label: 'Finished', icon: CheckCircle2, unit: 'finished', hint: 'Completed or closed unresolved',
     empty: 'No finished job requests yet.',
-    caption: 'Completed, disapproved, cancelled or closed job requests, latest first.' },
+    caption: 'Completed or closed unresolved job requests, latest first. Disapproved requests are under All.' },
 }
 const TECH_SECTIONS = ['all', 'queue', 'finished'] // IT personnel only see jobs already assigned to them
 

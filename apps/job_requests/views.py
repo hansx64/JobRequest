@@ -63,7 +63,7 @@ SECTIONS = {
     'pending': ({Status.PENDING_APPROVAL}, FIRST_COME),
     'approved': ({Status.APPROVED}, FIRST_COME),  # waiting to be assigned
     'queue': ({Status.ASSIGNED, Status.IN_PROGRESS, Status.FOR_RECOMMENDATION}, FIRST_COME),  # being worked on
-    'finished': (set(Status) - OPEN_STATUSES, ['-closed_at', '-id']),  # most recently closed first
+    'finished': (set(Status) - OPEN_STATUSES - {Status.DISAPPROVED}, ['-closed_at', '-id']),  # most recently closed first; disapproved only under All
 }
 
 
