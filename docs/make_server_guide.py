@@ -281,15 +281,36 @@ story += table(['Location', 'What it is'], [
     ['C:\\ict-jobs\\logs\\app.log', 'Error messages from the app.'],
     ['C:\\ict-jobs\\deploy\\windows\\nginx\\logs\\error.log', 'Error messages from the web server.'],
 ], [0.5, 0.5])
-story += h2('Stopping and starting by hand')
-story += [P('Open <b>PowerShell as administrator</b> (Start → type PowerShell → right-click → Run as administrator):')]
-story += code('''# Stop the system
-Stop-ScheduledTask 'ICT Jobs - App'; Stop-ScheduledTask 'ICT Jobs - Web'
+story += h2('Where to see it')
+story += bullets(
+    'The system does <b>not</b> appear under <b>Startup apps</b> in Task Manager. That list only shows programs that start '
+    'when someone signs in; this system starts when the PC boots, before anyone signs in, so nobody can switch it off there '
+    'by accident.',
+    '<b>Task Scheduler</b> → Task Scheduler Library shows the three <b>ICT Jobs - …</b> tasks, with their status and last run.',
+    'While it runs, Task Manager → <b>Details</b> shows <b>python.exe</b> (the app) and <b>nginx.exe</b> (the web server), '
+    'running as <b>SYSTEM</b>.')
+story += h2('Stopping it, and turning off automatic start')
+story += [P('Uninstalling is only for removing the system for good. To stop it, choose the level you need:')]
+story += table(['You want to…', 'Do this', 'Starts again by itself?'], [
+    ['Stop it for now (e.g. maintenance)', '<b>Stop</b> commands below', 'Yes, at the next restart'],
+    ['Stop it and keep it from starting at boot, but keep it installed', '<b>Stop</b>, then <b>Disable</b>',
+     'No, not until you <b>Enable</b> it'],
+    ['Remove it completely', 'Uninstall (section 8)', 'No. The data stays in C:\\ict-jobs'],
+], [0.42, 0.3, 0.28])
+story += [KeepTogether([P('Open <b>PowerShell as administrator</b> (Start → type PowerShell → right-click → Run as administrator):')] + code('''# Stop: ends the tasks and the programs they started
+Get-ScheduledTask -TaskName 'ICT Jobs*' | Stop-ScheduledTask
+Get-CimInstance Win32_Process | ? { $_.CommandLine -like '*uvicorn*' -or $_.Name -eq 'nginx.exe' } |
+    % { Stop-Process -Id $_.ProcessId -Force }
 
-# Start it again
+# Disable: no automatic start at boot (also pauses the nightly backup)
+Get-ScheduledTask -TaskName 'ICT Jobs*' | Disable-ScheduledTask
+
+# Turn it back on: enable, then start (or restart the PC)
+Get-ScheduledTask -TaskName 'ICT Jobs*' | Enable-ScheduledTask
 Start-ScheduledTask 'ICT Jobs - App'; Start-ScheduledTask 'ICT Jobs - Web'
-''')
-story += [P('Restarting the server PC does the same thing.')]
+'''))]
+story += [P('You can also right-click each task in Task Scheduler and choose <b>Disable</b> or <b>Enable</b>. To stop it '
+            'right away, use the commands above: <b>End</b> in Task Scheduler can leave the programs running.')]
 
 # 5
 story += h1('5. Backups')
@@ -399,7 +420,7 @@ story += table(['Task', 'How'], [
     ['Where backups are', '<b>C:\\ict-jobs\\backups</b>, kept for 30 days'],
     ['Restore', 'Section 6'],
     ['Update', 'Run the new Setup.exe (section 7)'],
-    ['Stop / start', 'Restart the server, or the PowerShell commands in section 4'],
+    ['Stop / start / turn off automatic start', 'PowerShell commands in section 4'],
     ['Uninstall', 'Settings → Apps → ICT Job Request System → Uninstall'],
 ], [0.33, 0.67])
 
