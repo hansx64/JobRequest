@@ -2,6 +2,7 @@ import { BarChart3, Building2, FileText, History, LayoutDashboard, Settings, Tag
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router'
 import api from '../api'
+import { connectLive, useLiveTick } from '../live'
 import { useAuth } from '../auth'
 import AccountMenu from './AccountMenu'
 import UnreadBadge from './UnreadBadge'
@@ -31,12 +32,11 @@ export default function Layout() {
   const seenKey = `navSeen:${user.id}`
   const [counts, setCounts] = useState({})
   const [seen, setSeen] = useState(() => JSON.parse(localStorage.getItem(seenKey) || '{}'))
+  useEffect(connectLive, []) // one instant-update connection for the whole signed-in app
+  const tick = useLiveTick()
   useEffect(() => {
-    const load = () => api.get('/nav-counts/').then((r) => setCounts(r.data)).catch(() => {})
-    load()
-    const timer = setInterval(load, 30000)
-    return () => clearInterval(timer)
-  }, [pathname])
+    api.get('/nav-counts/').then((r) => setCounts(r.data)).catch(() => {})
+  }, [pathname, tick])
   useEffect(() => {
     const open = NAV.find((item) => item.badge && pathname.startsWith(item.to))?.badge
     if (open && counts[open] !== undefined && seen[open] !== counts[open]) {

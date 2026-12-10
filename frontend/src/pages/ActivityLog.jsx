@@ -2,6 +2,7 @@ import { Search } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import api, { formatDateTime } from '../api'
+import { useLiveTick } from '../live'
 import PageHeader from '../components/PageHeader'
 import Pagination from '../components/Pagination'
 
@@ -17,12 +18,13 @@ export default function ActivityLog() {
   const page = Number(params.get('page') || 1)
 
   useEffect(() => { api.get('/activity/actions/').then((r) => setActions(r.data)).catch(() => {}) }, [])
+  const tick = useLiveTick() // reload when anything changes
   useEffect(() => {
     let current = true
     api.get(`/activity/?${query}`).then((r) => current && (setData(r.data), setError('')))
       .catch((err) => current && setError(err.response?.data?.detail || 'Couldn’t load the log.'))
     return () => { current = false }
-  }, [query])
+  }, [query, tick])
 
   const setFilter = (k, v) => {
     const next = new URLSearchParams(params)

@@ -2,6 +2,7 @@ import { BadgeCheck, CheckCircle2, Hourglass, LayoutGrid, LayoutList, List, List
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import api, { STATUS_LABELS } from '../api'
+import { useLiveTick } from '../live'
 import { useAuth } from '../auth'
 import PageHeader from '../components/PageHeader'
 import RequestCard from '../components/RequestCard'
@@ -46,13 +47,14 @@ export default function Requests() {
   const status = section === 'all' ? params.get('status') || '' : '' // status filter lives on the All section only
   const query = new URLSearchParams({ section, page, search: params.get('search') || '', status }).toString()
 
+  const tick = useLiveTick() // reload when anything changes
   useEffect(() => {
     let current = true
     api.get(`/requests/?${query}`)
       .then((r) => current && (setData(r.data), setError('')))
       .catch((err) => current && setError(err.response?.data?.detail || 'Couldn’t load requests.'))
     return () => { current = false }
-  }, [query])
+  }, [query, tick])
 
   const setFilter = (key, value) => {
     const next = new URLSearchParams(params)

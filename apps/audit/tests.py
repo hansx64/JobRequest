@@ -7,7 +7,11 @@ from io import StringIO
 from pathlib import Path
 
 from django.core.management import call_command
-from django.test import TransactionTestCase, override_settings
+from django.test import TestCase, TransactionTestCase, override_settings
+
+from apps.accounts.models import Role, User
+
+from .models import ActivityLog
 
 
 class BackupTests(TransactionTestCase):
@@ -40,3 +44,20 @@ class BackupTests(TransactionTestCase):
             self.assertEqual((out / 'media' / 'attachments' / 'scan.pdf').read_bytes(), b'pdf')
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
+
+
+class LiveUpdateTests(TestCase):
+    async def test_stream_sends_the_latest_change_and_needs_login(self):
+        self.assertEqual((await self.async_client.get('/api/live/')).status_code, 403)
+        user = await User.objects.acreate_user(username='desk', password='x', role=Role.FRONT_DESK)
+        log = await ActivityLog.objects.acreate(action='TEST')
+        await self.async_client.aforce_login(user)
+        r = await self.async_client.get('/api/live/')
+        self.assertEqual(r['Content-Type'], 'text/event-stream')
+        stream = aiter(r.streaming_content)
+        self.assertEqual(await anext(stream), f'data: {log.id}\n\n'.encode())
+        await stream.aclose()
+
+    def test_wsgi_servers_get_no_endless_stream(self):
+        self.client.force_login(User.objects.create_user(username='desk', password='x', role=Role.FRONT_DESK))
+        self.assertEqual(self.client.get('/api/live/').status_code, 204)

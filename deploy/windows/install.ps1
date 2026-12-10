@@ -46,9 +46,9 @@ Step 'Stopping the running app (if any)'
 foreach ($t in 'ICT Jobs - App', 'ICT Jobs - Web') {
     if (Get-ScheduledTask -TaskName $t -ErrorAction SilentlyContinue) { Stop-ScheduledTask -TaskName $t }
 }
-# Task Scheduler may leave child processes behind: stop our waitress and nginx explicitly.
+# Task Scheduler may leave child processes behind: stop our app server (uvicorn, or waitress from older installs) and nginx explicitly.
 Get-CimInstance Win32_Process | Where-Object {
-    ($_.CommandLine -like '*waitress*config.wsgi*') -or ($_.Name -eq 'nginx.exe' -and $_.ExecutablePath -like "$nginxDir\*")
+    ($_.CommandLine -like '*uvicorn*config.asgi*') -or ($_.CommandLine -like '*waitress*config.wsgi*') -or ($_.Name -eq 'nginx.exe' -and $_.ExecutablePath -like "$nginxDir\*")
 } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 
 Step 'Python packages'

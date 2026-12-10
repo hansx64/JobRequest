@@ -2,6 +2,7 @@ import { FileSpreadsheet, FileText } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import api, { formatHours } from '../api'
+import { useLiveTick } from '../live'
 import { TotalsChart } from '../components/Charts'
 import ExcelPreview from '../components/ExcelPreview'
 import PageHeader from '../components/PageHeader'
@@ -26,13 +27,14 @@ export default function Reports() {
   const [error, setError] = useState('')
   const [excel, setExcel] = useState(false)
 
+  const tick = useLiveTick() // reload when anything changes
   useEffect(() => {
     let current = true
     api.get(`/reports/?${query}`)
       .then((r) => current && (setData(r.data), setError('')))
       .catch((err) => current && setError(err.response?.data?.detail || 'Couldn’t load the report.'))
     return () => { current = false }
-  }, [query])
+  }, [query, tick])
 
   const set = (k) => (e) => e.target.value && setParams({ ...filters, [k]: e.target.value })
   const presets = [

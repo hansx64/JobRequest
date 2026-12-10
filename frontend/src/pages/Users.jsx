@@ -1,6 +1,7 @@
 import { Pencil, Plus, Search } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import api, { ROLE_LABELS, fieldErrors, formatDateTime } from '../api'
+import { useLiveTick } from '../live'
 import { useAuth } from '../auth'
 import Dialog from '../components/Dialog'
 import Field from '../components/Field'
@@ -21,7 +22,8 @@ export default function Users() {
     // shortcut: loads every user and filters in the browser; add server paging if the office passes ~500 accounts.
     api.get('/users/').then((r) => setUsers(r.data)).catch(() => setLoadError(true))
   }
-  useEffect(load, [])
+  const tick = useLiveTick()
+  useEffect(load, [tick])
 
   const q = query.trim().toLowerCase()
   const shown = (users || []).filter((u) =>

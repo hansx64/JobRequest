@@ -1,5 +1,9 @@
+import asyncio
+
 from django.core.exceptions import ValidationError as DjangoValidationError
-from django.db.models import Q
+from django.core.handlers.asgi import ASGIRequest
+from django.db.models import Max, Q
+from django.http import HttpResponse, StreamingHttpResponse
 from rest_framework import generics, serializers
 from rest_framework.exceptions import ValidationError
 from rest_framework.pagination import PageNumberPagination
@@ -54,3 +58,32 @@ class ActionListView(APIView):
 
     def get(self, request):
         return Response(list(ActivityLog.objects.order_by('action').values_list('action', flat=True).distinct()))
+
+
+async def live(request):
+    """Instant updates (server-sent events): sends the newest activity log id whenever it changes. Every write in the
+    system logs an activity, so a new id means "something changed"; each page then reloads its own data through the
+    normal API, which keeps all permission checks there. Nothing about the change itself is sent."""
+    if not (await request.auser()).is_authenticated:
+        return HttpResponse(status=403)
+    if not isinstance(request, ASGIRequest):  # runserver or waitress: an endless stream would hold a thread forever
+        return HttpResponse(status=204)
+
+    async def events():
+        last, quiet = None, 0
+        while True:
+            # shortcut: one tiny query per open page per second; fine for an office LAN, use a message bus for hundreds
+            latest = (await ActivityLog.objects.aaggregate(m=Max('id')))['m'] or 0
+            if latest != last:
+                yield f'data: {latest}\n\n'
+                last, quiet = latest, 0
+            elif quiet >= 15:
+                yield ': keep-alive\n\n'  # stops proxies and browsers from dropping an idle connection
+                quiet = 0
+            await asyncio.sleep(1)
+            quiet += 1
+
+    response = StreamingHttpResponse(events(), content_type='text/event-stream')
+    response['Cache-Control'] = 'no-cache'
+    response['X-Accel-Buffering'] = 'no'  # nginx: pass each event on at once
+    return response

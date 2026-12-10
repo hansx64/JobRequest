@@ -28,7 +28,7 @@ To generate a secret key:
 ## Run in development
 Use two terminals:
 ```bash
-python manage.py runserver          # API at http://127.0.0.1:8000
+uvicorn config.asgi:application --reload --port 8000   # API at http://127.0.0.1:8000 (ASGI, for instant updates)
 cd frontend && npm run dev          # app at the URL Vite prints; /api is proxied to Django
 ```
 Sign in with the superuser account, then add front desk and IT personnel accounts on the Users page.

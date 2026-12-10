@@ -1,4 +1,5 @@
-# Started at boot by the "ICT Jobs - App" scheduled task (see install.ps1). Runs the Django app under waitress.
+# Started at boot by the "ICT Jobs - App" scheduled task (see install.ps1). Runs the Django app under uvicorn (ASGI),
+# which keeps the instant-update connections (/api/live/) open without tying up a thread each.
 $root = (Resolve-Path "$PSScriptRoot\..\..").Path
 Set-Location $root
 New-Item -ItemType Directory -Force "$root\logs" | Out-Null
@@ -11,4 +12,4 @@ $ips = Get-NetIPAddress -AddressFamily IPv4 |
 $env:DEBUG = 'False'
 $env:ALLOWED_HOSTS = (@('localhost', '127.0.0.1', $env:COMPUTERNAME) + $ips) -join ','
 
-& "$root\venv\Scripts\python.exe" -m waitress --listen=127.0.0.1:8000 --threads=8 config.wsgi:application *>> "$root\logs\app.log"
+& "$root\venv\Scripts\python.exe" -m uvicorn config.asgi:application --host 127.0.0.1 --port 8000 --timeout-graceful-shutdown 5 *>> "$root\logs\app.log"

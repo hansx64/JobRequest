@@ -2,6 +2,7 @@ import { ArrowLeft, Paperclip, Pencil, Printer } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import api, { GENDER_LABELS, STATUS_LABELS, fieldErrors, formatDate, formatDateTime } from '../api'
+import { useLiveTick } from '../live'
 import ActionDialog, { ACTIONS } from '../components/RequestActions'
 import StatusBadge from '../components/StatusBadge'
 
@@ -16,7 +17,8 @@ export default function RequestDetail() {
     api.get(`/requests/${id}/`).then((r) => setJob(r.data))
       .catch((err) => setError(err.response?.status === 404 ? 'This request doesn’t exist or isn’t assigned to you.' : 'Couldn’t load the request.'))
   }, [id])
-  useEffect(load, [load])
+  const tick = useLiveTick()
+  useEffect(load, [load, tick])
 
   if (error) return <p className="p-8 text-sm text-danger" role="alert">{error}</p>
   if (!job) return <p className="p-8 text-sm text-muted" role="status">Loading…</p>

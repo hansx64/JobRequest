@@ -1,7 +1,7 @@
 # Deploying on the office LAN
 
 The app runs on one office server. Nginx serves the React build and passes `/api` to Django, which runs under
-gunicorn. Never use `manage.py runserver` in production. Nothing needs internet access, except the optional
+uvicorn (ASGI, so pages update instantly through `/api/live/`). Never use `manage.py runserver` in production. Nothing needs internet access, except the optional
 Mother Dashboard push, which only sends data out.
 
 These steps are for Ubuntu or Debian. The Windows notes are at the end.
@@ -130,7 +130,7 @@ At the end it prints the address for the other PCs, e.g. `http://192.168.1.10/`.
 
 | Task | When | What |
 |---|---|---|
-| ICT Jobs - App | at boot | `deploy\windows\start-app.ps1`: waitress on 127.0.0.1:8000. It forces `DEBUG=False` and sets `ALLOWED_HOSTS` to the PC's current IPs on each boot. |
+| ICT Jobs - App | at boot | `deploy\windows\start-app.ps1`: uvicorn on 127.0.0.1:8000. It forces `DEBUG=False` and sets `ALLOWED_HOSTS` to the PC's current IPs on each boot. |
 | ICT Jobs - Web | at boot | nginx on port 80 |
 | ICT Jobs - Backup | daily 01:30 | `manage.py backup_db` |
 

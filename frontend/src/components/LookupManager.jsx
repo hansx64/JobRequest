@@ -1,6 +1,7 @@
 import { Pencil, Plus } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import api, { fieldErrors } from '../api'
+import { useLiveTick } from '../live'
 import Dialog from './Dialog'
 import Field from './Field'
 import PageHeader from './PageHeader'
@@ -16,7 +17,8 @@ export default function LookupManager({ title, description, endpoint, noun, fiel
   const [editing, setEditing] = useState(null)
 
   const load = useCallback(() => api.get(endpoint).then((r) => setRows(r.data)).catch(() => setLoadError(true)), [endpoint])
-  useEffect(() => { load() }, [load])
+  const tick = useLiveTick()
+  useEffect(() => { load() }, [load, tick])
 
   const onSaved = (saved) => {
     setRows((list) => (list.some((r) => r.id === saved.id) ? list.map((r) => (r.id === saved.id ? saved : r)) : [...list, saved]))

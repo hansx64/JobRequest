@@ -7,7 +7,8 @@ After=network.target
 User=ictjobs
 Group=ictjobs
 WorkingDirectory=/opt/ict-jobs
-ExecStart=/opt/ict-jobs/venv/bin/gunicorn config.wsgi:application --bind 127.0.0.1:8000 --workers 3 --timeout 60
+# uvicorn (ASGI) keeps the instant-update connections (/api/live/) open without tying up a worker each.
+ExecStart=/opt/ict-jobs/venv/bin/uvicorn config.asgi:application --host 127.0.0.1 --port 8000 --workers 2 --timeout-graceful-shutdown 5
 Restart=on-failure
 
 [Install]

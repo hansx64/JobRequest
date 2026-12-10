@@ -2,6 +2,7 @@ import { BarChart3, Inbox, Users } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import api, { STATUS_LABELS, since } from '../api'
+import { useLiveTick } from '../live'
 import { useAuth } from '../auth'
 import { ChartTable, TotalsChart, TrendChart } from '../components/Charts'
 import Funnel from '../components/Funnel'
@@ -45,11 +46,10 @@ export default function Dashboard() {
     setData(r.data)
   }), [])
 
+  const tick = useLiveTick() // reload on every change anywhere: queues and counts stay current
   useEffect(() => {
     load().catch(() => setError(true))
-    const timer = setInterval(() => load().catch(() => {}), 30000) // keep queues and counts current
-    return () => clearInterval(timer)
-  }, [load])
+  }, [load, tick])
 
   return (
     <>
