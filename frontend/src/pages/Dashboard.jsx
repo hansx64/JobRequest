@@ -10,6 +10,8 @@ import SectionTabs from '../components/SectionTabs'
 import Performance from '../components/Performance'
 
 const TILES = ['PENDING_APPROVAL', 'APPROVED', 'ASSIGNED', 'IN_PROGRESS', 'FOR_RECOMMENDATION']
+// Which job request section holds each open status.
+const SECTION_OF = { PENDING_APPROVAL: 'pending', APPROVED: 'approved', ASSIGNED: 'queue', IN_PROGRESS: 'queue', FOR_RECOMMENDATION: 'queue' }
 
 // The admin's and front desk's dashboard is split into three sections; IT personnel only have their queues.
 const SECTIONS = [
@@ -64,7 +66,7 @@ export default function Dashboard() {
               {tab === 'work' && <>
               <section aria-label="Open requests by status" className="grid grid-cols-6 gap-4">
                 {TILES.map((s) => (
-                  <Link key={s} to={`/requests?status=${s}`} className="panel px-4 py-3 hover:border-line-strong">
+                  <Link key={s} to={`/requests?section=${SECTION_OF[s]}`} className="panel px-4 py-3 hover:border-line-strong">
                     <p className="text-sm text-muted">{STATUS_LABELS[s]}</p>
                     <p className="mt-1 text-2xl font-semibold tabular-nums">{data.counts[s] || 0}</p>
                   </Link>
@@ -109,7 +111,7 @@ function Queue({ queue }) {
     <section className="panel" aria-labelledby={headingId}>
       <div className="flex items-baseline justify-between border-b border-line px-5 py-3">
         <h2 id={headingId} className="font-semibold">{queue.heading}</h2>
-        <Link to={`/requests?status=${queue.status}`} className="text-sm font-medium text-brand hover:underline">
+        <Link to={`/requests?section=${SECTION_OF[queue.status]}`} className="text-sm font-medium text-brand hover:underline">
           {queue.count > queue.items.length ? `View all ${queue.count}` : 'Open list'}
         </Link>
       </div>
