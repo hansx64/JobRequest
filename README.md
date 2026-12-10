@@ -52,7 +52,7 @@ cd frontend && npm run build
 - `deploy/` and `DEPLOY.md`: Nginx, services, backups and the LAN install. On Windows, `deploy\windows\make-package.ps1` builds an offline installer zip for the server.
 
 ## Workflow
-`PENDING_APPROVAL → APPROVED | DISAPPROVED`, then `APPROVED → ASSIGNED → IN_PROGRESS → COMPLETED | FOR_RECOMMENDATION`. After assigning, the front desk prints the form and confirms it was handed to the IT personnel ("Start job"), which moves it to IN_PROGRESS; then "Update form".
+`PENDING_APPROVAL → APPROVED | DISAPPROVED`, then `APPROVED → ASSIGNED → IN_PROGRESS → COMPLETED | FOR_RECOMMENDATION`. After assigning, the front desk presses "Start job" (printing the form doesn't change the status), which moves it to IN_PROGRESS; then "Update form".
 From there, `FOR_RECOMMENDATION → ASSIGNED` (a new cycle) or `CLOSED_UNRESOLVED`.
 The allowed moves and roles are the `RULES` table in `apps/job_requests/services.py`.
 
@@ -77,7 +77,7 @@ Every endpoint needs a signed-in session, except `csrf` and `login`. Roles are c
 | GET, PATCH | `/api/requests/<id>/` | everyone / admin and front desk while open |
 | POST | `/api/requests/<id>/approve/`, `disapprove/`, `close-unresolved/` | admin |
 | POST | `/api/requests/<id>/assign/`, `encode-result/`, `resume/`, `set-personnel/` | front desk |
-| POST | `/api/requests/<id>/print/`, `start/` (form printed and handed over) | front desk |
+| POST | `/api/requests/<id>/print/`, `start/` | front desk |
 | GET / PATCH | `/api/settings/` | everyone / admin |
 | GET | `/api/dashboard/` | everyone (per role) |
 | GET | `/api/nav-counts/` | everyone: new work in their inbox (sidebar badge) |

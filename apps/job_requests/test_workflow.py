@@ -39,8 +39,6 @@ class WorkflowBase(Base):
         for target, user, action, data in path:
             if JobRequest.objects.get(pk=self.job).status == status:
                 return
-            if action == 'start':
-                self.ok(user, 'print')  # the form is printed, then handed over
             self.ok(user, action, data)
             if target == status:
                 return
@@ -84,6 +82,10 @@ class HappyPathTests(WorkflowBase):
         self.assertIn('reason', self.post(self.admin, 'close-unresolved', {'reason': ''}).data)
         data = self.ok(self.admin, 'close-unresolved', {'reason': 'Part denied'})
         self.assertEqual((data['status'], data['history'][-1]['remarks']), (S.CLOSED_UNRESOLVED, 'Part denied'))
+
+    def test_start_job_without_printing(self):
+        self.to(S.ASSIGNED)
+        self.assertEqual(self.ok(self.desk, 'start')['status'], S.IN_PROGRESS)
 
     def test_cancel_was_removed(self):  # the office uses Disapprove instead
         self.assertEqual(self.post(self.admin, 'cancel', {'reason': 'x'}).status_code, 404)

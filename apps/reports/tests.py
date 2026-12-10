@@ -59,7 +59,7 @@ class DashboardTests(WorkflowBase):
         self.client.force_login(self.tech2)
         self.assertEqual(self.client.get('/api/dashboard/').data['counts'], {})
 
-    def test_front_desk_sees_printed_forms_not_handed_over(self):
+    def test_front_desk_sees_printed_jobs_not_started(self):
         self.to(S.ASSIGNED)
         self.client.force_login(self.desk)
         item = lambda: next(q for q in self.client.get('/api/dashboard/').data['queues'] if q['status'] == S.ASSIGNED)['items']  # noqa: E731

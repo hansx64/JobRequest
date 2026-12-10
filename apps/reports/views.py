@@ -20,7 +20,7 @@ from .metrics import GROUPS, build_report, hours, local_date, timings
 S = Status
 QUEUES = {  # role: [(status, heading)] shown on the dashboard, oldest first
     Role.ADMIN: [(S.PENDING_APPROVAL, 'Waiting for your approval'), (S.FOR_RECOMMENDATION, 'Paused, waiting for a part')],
-    Role.FRONT_DESK: [(S.APPROVED, 'Approved, ready to assign'), (S.ASSIGNED, 'Assigned, form not yet handed over'),
+    Role.FRONT_DESK: [(S.APPROVED, 'Approved, ready to assign'), (S.ASSIGNED, 'Assigned, not started yet'),
                       (S.IN_PROGRESS, 'With IT personnel'), (S.FOR_RECOMMENDATION, 'Paused, waiting for a part')],
     Role.IT_PERSONNEL: [(S.ASSIGNED, 'Assigned to you'), (S.IN_PROGRESS, 'In progress')],
 }
@@ -42,7 +42,7 @@ class DashboardView(APIView):
         counts = dict(qs.values('status').annotate(n=Count('id', distinct=True)).values_list('status', 'n'))
         # When each request entered its current status: how long it has been waiting.
         waiting = qs.annotate(since=Max('history__changed_at', filter=Q(history__to_status=F('status'))),
-                              # an unreleased cycle with a print: the form is out of the printer but not handed over
+                              # an unreleased cycle with a print: the form is printed but the job isn't started
                               printed=Exists(PrintLog.objects.filter(job_request=OuterRef('pk'), assignment__released_at__isnull=True)))
         queues = []
         for status, heading in QUEUES[user.role]:

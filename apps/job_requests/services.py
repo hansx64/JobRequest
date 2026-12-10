@@ -24,7 +24,7 @@ RULES = {
     'approve': ({S.PENDING_APPROVAL}, ADMIN),                          # T2
     'disapprove': ({S.PENDING_APPROVAL}, ADMIN),                       # T3
     'assign': ({S.APPROVED}, DESK),                                    # T4
-    'start': ({S.ASSIGNED}, DESK),                                     # T5, once the form is printed
+    'start': ({S.ASSIGNED}, DESK),                                     # T5
     'encode_result': ({S.IN_PROGRESS}, DESK),                          # T6, T7
     'resume': ({S.FOR_RECOMMENDATION}, DESK),                          # T8
     'close_unresolved': ({S.FOR_RECOMMENDATION}, ADMIN),               # T9
@@ -259,11 +259,9 @@ def log_print(request, job):
 
 @transaction.atomic
 def start_job(request, job):
-    """T5: the front desk confirms the printed form was handed to the personnel (date released)."""
+    """T5: the front desk starts the job, printed or not (date released)."""
     job = _lock(job, request.user, 'start')
     cycle = _current_cycle(job)
-    if not was_printed(job, cycle):
-        raise ValidationError({'detail': 'Print the form first, then hand it to the IT personnel.'})
     cycle.released_at, cycle.released_by = timezone.now(), request.user
     cycle.save(update_fields=['released_at', 'released_by', 'updated_at'])
     _move(request, job, S.IN_PROGRESS, details={'cycle': cycle.cycle_no})

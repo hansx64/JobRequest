@@ -23,9 +23,7 @@ export default function RequestDetail() {
   if (error) return <p className="p-8 text-sm text-danger" role="alert">{error}</p>
   if (!job) return <p className="p-8 text-sm text-muted" role="status">Loading…</p>
 
-  // Start job appears once the current cycle's form is printed; the server checks this too.
-  const printed = job.print_logs.some((p) => p.cycle_no && p.cycle_no === job.assignments.at(-1)?.cycle_no)
-  const can = (a) => job.actions.includes(a) && (a !== 'start' || printed)
+  const can = (a) => job.actions.includes(a)
   const done = (data) => {
     setAction(null)
     setJob(data)
