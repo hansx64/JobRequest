@@ -1,6 +1,6 @@
 from datetime import date, timedelta
 
-from django.db.models import Count, F, Max, Q
+from django.db.models import Count, Exists, F, Max, OuterRef, Q
 from django.http import HttpResponse
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
@@ -10,7 +10,7 @@ from rest_framework.views import APIView
 from apps.accounts.models import Role
 from apps.accounts.permissions import roles_required
 from apps.accounts.models import User
-from apps.job_requests.models import (AssignmentPersonnel, JobRequest, OPEN_STATUSES, RequestCategory,
+from apps.job_requests.models import (AssignmentPersonnel, JobRequest, OPEN_STATUSES, PrintLog, RequestCategory,
                                       RequestStatusHistory, Status)
 from apps.job_requests.services import visible_requests
 
@@ -20,7 +20,7 @@ from .metrics import GROUPS, build_report, hours, local_date, timings
 S = Status
 QUEUES = {  # role: [(status, heading)] shown on the dashboard, oldest first
     Role.ADMIN: [(S.PENDING_APPROVAL, 'Waiting for your approval'), (S.FOR_RECOMMENDATION, 'Paused, waiting for a part')],
-    Role.FRONT_DESK: [(S.APPROVED, 'Approved, ready to assign'), (S.ASSIGNED, 'Assigned, form not yet printed'),
+    Role.FRONT_DESK: [(S.APPROVED, 'Approved, ready to assign'), (S.ASSIGNED, 'Assigned, form not yet handed over'),
                       (S.IN_PROGRESS, 'With IT personnel'), (S.FOR_RECOMMENDATION, 'Paused, waiting for a part')],
     Role.IT_PERSONNEL: [(S.ASSIGNED, 'Assigned to you'), (S.IN_PROGRESS, 'In progress')],
 }
@@ -41,13 +41,16 @@ class DashboardView(APIView):
         qs = visible_requests(user).order_by()
         counts = dict(qs.values('status').annotate(n=Count('id', distinct=True)).values_list('status', 'n'))
         # When each request entered its current status: how long it has been waiting.
-        waiting = qs.annotate(since=Max('history__changed_at', filter=Q(history__to_status=F('status'))))
+        waiting = qs.annotate(since=Max('history__changed_at', filter=Q(history__to_status=F('status'))),
+                              # an unreleased cycle with a print: the form is out of the printer but not handed over
+                              printed=Exists(PrintLog.objects.filter(job_request=OuterRef('pk'), assignment__released_at__isnull=True)))
         queues = []
         for status, heading in QUEUES[user.role]:
             items = waiting.filter(status=status).order_by('since')[:8]
             queues.append({'status': status, 'heading': heading, 'count': counts.get(status, 0), 'items': [
                 {'id': j.id, 'tracking_no': j.tracking_no, 'client_name': j.client_name,
-                 'department_name': j.department.name, 'since': j.since} for j in items]})
+                 'department_name': j.department.name, 'since': j.since,
+                 'printed': j.printed and j.status == S.ASSIGNED} for j in items]})
         body = {'counts': counts, 'queues': queues}
         if user.role != Role.IT_PERSONNEL:
             body['trend'] = self.trend()

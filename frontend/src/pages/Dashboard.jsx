@@ -129,6 +129,7 @@ function Queue({ queue }) {
                 <td>
                   <p>{j.client_name}</p>
                   <p className="text-xs text-muted">{j.department_name}</p>
+                  {j.printed && <p className="badge mt-1 bg-st-pending-bg text-st-pending">Printed, not handed over</p>}
                 </td>
                 <td className="text-right whitespace-nowrap text-muted tabular-nums" title={new Date(j.since).toLocaleString('en-PH')}>
                   {since(j.since)}

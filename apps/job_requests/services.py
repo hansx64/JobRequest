@@ -24,6 +24,7 @@ RULES = {
     'approve': ({S.PENDING_APPROVAL}, ADMIN),                          # T2
     'disapprove': ({S.PENDING_APPROVAL}, ADMIN),                       # T3
     'assign': ({S.APPROVED}, DESK),                                    # T4
+    'start': ({S.ASSIGNED}, DESK),                                     # T5, once the form is printed
     'encode_result': ({S.IN_PROGRESS}, DESK),                          # T6, T7
     'resume': ({S.FOR_RECOMMENDATION}, DESK),                          # T8
     'close_unresolved': ({S.FOR_RECOMMENDATION}, ADMIN),               # T9
@@ -247,8 +248,7 @@ def was_printed(job, cycle):
 
 @transaction.atomic
 def log_print(request, job):
-    """Record a form print for the current cycle.
-    T5: printing an ASSIGNED job releases the form to the personnel and moves it to IN_PROGRESS."""
+    """Record a form print for the current cycle. Printing never changes the status: see start_job."""
     job = _lock(job, request.user, 'print_job_order')
     cycle = _current_cycle(job)
     reprint = was_printed(job, cycle)
@@ -256,10 +256,18 @@ def log_print(request, job):
                             printed_by=request.user, printed_at=timezone.now())
     log_activity(request, 'JOB_ORDER_REPRINTED' if reprint else 'JOB_ORDER_PRINTED', target=job,
                  details={'tracking_no': job.tracking_no, 'cycle': cycle.cycle_no if cycle else None})
-    if job.status == S.ASSIGNED:
-        cycle.released_at, cycle.released_by = timezone.now(), request.user
-        cycle.save(update_fields=['released_at', 'released_by', 'updated_at'])
-        _move(request, job, S.IN_PROGRESS, details={'cycle': cycle.cycle_no})
+
+
+@transaction.atomic
+def start_job(request, job):
+    """T5: the front desk confirms the printed form was handed to the personnel (date released)."""
+    job = _lock(job, request.user, 'start')
+    cycle = _current_cycle(job)
+    if not was_printed(job, cycle):
+        raise ValidationError({'detail': 'Print the form first, then hand it to the IT personnel.'})
+    cycle.released_at, cycle.released_by = timezone.now(), request.user
+    cycle.save(update_fields=['released_at', 'released_by', 'updated_at'])
+    _move(request, job, S.IN_PROGRESS, details={'cycle': cycle.cycle_no})
 
 
 @transaction.atomic

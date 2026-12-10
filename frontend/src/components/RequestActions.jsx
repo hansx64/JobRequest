@@ -10,6 +10,7 @@ const today = () => new Date().toLocaleDateString('en-CA') // YYYY-MM-DD in loca
 export const ACTIONS = {
   approve: { label: 'Approve', style: 'btn-primary', kind: 'remarks', url: 'approve' },
   assign: { label: 'Assign personnel', style: 'btn-primary', kind: 'personnel', url: 'assign' },
+  start: { label: 'Start job', style: 'btn-primary', kind: 'confirm', url: 'start' },
   encode_result: { label: 'Update form', style: 'btn-primary', kind: 'result', url: 'encode-result' },
   resume: { label: 'Resume job', style: 'btn-primary', kind: 'personnel', url: 'resume' },
   set_personnel: { label: 'Change personnel', style: 'btn-secondary', kind: 'personnel', url: 'set-personnel' },
@@ -21,6 +22,7 @@ const COPY = {
   approve: { title: 'Approve request', submit: 'Approve', note: 'The front desk can then assign IT personnel.' },
   disapprove: { title: 'Disapprove request', submit: 'Disapprove', note: 'This is final. A disapproved request can’t be resubmitted.' },
   assign: { title: 'Assign IT personnel', submit: 'Assign' },
+  start: { title: 'Hand over the form', submit: 'Yes, start the job', close: 'Not yet' },
   encode_result: { title: 'Update form', submit: 'Save result', note: 'Record what the IT personnel wrote on the returned form.' },
   resume: { title: 'Resume job', submit: 'Resume job', note: 'The part is available. This starts a new assignment cycle without a new approval.' },
   set_personnel: { title: 'Change personnel', submit: 'Save personnel', note: 'The status stays the same. The change is logged.' },
@@ -48,6 +50,7 @@ export default function ActionDialog({ action, job, onClose, onDone }) {
       remarks: { remarks: form.remarks },
       reason: { reason: form.reason },
       personnel: action === 'resume' ? { personnel: form.personnel, part_available_at: form.part_available_at } : { personnel: form.personnel },
+      confirm: {},
       result: Object.fromEntries(['outcome', 'work_performed', 'technical_findings', 'recommendation', 'date_performed', 'date_returned', 'remarks'].map((k) => [k, form[k]])),
     }[kind]
     try {
@@ -61,11 +64,15 @@ export default function ActionDialog({ action, job, onClose, onDone }) {
   }
 
   return (
-    <Dialog title={`${copy.title}: ${job.tracking_no}`} onClose={onClose} onSubmit={submit} wide={kind === 'result'}
+    <Dialog title={`${copy.title}: ${job.tracking_no}`} onClose={onClose} onSubmit={submit} wide={kind === 'result'} closeLabel={copy.close}
       footer={<SubmitButton busy={busy} className={destructive ? 'bg-danger text-paper hover:bg-danger/90' : 'btn-primary'}>{copy.submit}</SubmitButton>}>
       <div className="space-y-4">
         {copy.note && <p className="text-sm text-muted">{copy.note}</p>}
         {errors.detail && <p role="alert" className="field-error">{errors.detail}</p>}
+        {kind === 'confirm' && (
+          <p>Did you hand the printed form to <strong>{current.personnel.filter((p) => !p.removed_at).map((p) => p.full_name).join(', ')}</strong>?
+            <span className="mt-2 block text-sm text-muted">The job moves to In progress and now is recorded as the date released. Choose Not yet if the form is still at the desk; you can start it later from the request page.</span></p>
+        )}
         {kind === 'remarks' && <Field as="textarea" id="a-remarks" label="Remarks (optional)" rows={3} value={form.remarks} onChange={set('remarks')} error={errors.remarks} autoFocus />}
         {kind === 'reason' && <Field as="textarea" id="a-reason" label="Reason" required rows={3} value={form.reason} onChange={set('reason')} error={errors.reason} autoFocus />}
         {kind === 'personnel' && (

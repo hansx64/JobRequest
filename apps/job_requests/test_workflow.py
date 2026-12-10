@@ -32,13 +32,15 @@ class WorkflowBase(Base):
         path = [
             (S.APPROVED, self.admin, 'approve', {}),
             (S.ASSIGNED, self.desk, 'assign', {'personnel': [self.tech.pk]}),
-            (S.IN_PROGRESS, self.desk, 'print', {}),
+            (S.IN_PROGRESS, self.desk, 'start', {}),
             (S.FOR_RECOMMENDATION, self.desk, 'encode-result',
              {**RESULT, 'outcome': 'FOR_RECOMMENDATION', 'recommendation': 'Request new fuser'}),
         ]
         for target, user, action, data in path:
             if JobRequest.objects.get(pk=self.job).status == status:
                 return
+            if action == 'start':
+                self.ok(user, 'print')  # the form is printed, then handed over
             self.ok(user, action, data)
             if target == status:
                 return
@@ -52,12 +54,14 @@ class HappyPathTests(WorkflowBase):
         self.ok(self.admin, 'approve', {'remarks': 'Go'})
         self.ok(self.desk, 'assign', {'personnel': [self.tech.pk, self.tech2.pk, self.tech.pk]})
         self.ok(self.desk, 'print')
+        self.ok(self.desk, 'start')
         self.ok(self.desk, 'encode-result', {**RESULT, 'outcome': 'FOR_RECOMMENDATION', 'recommendation': 'New fuser'})
         data = self.ok(self.desk, 'resume', {'personnel': [self.tech2.pk], 'part_available_at': TODAY})
         self.assertEqual([a['cycle_no'] for a in data['assignments']], [1, 2])
         self.assertEqual(len(data['assignments'][0]['personnel']), 2)  # duplicate dropped
         self.assertEqual(data['assignments'][1]['part_available_at'], TODAY)
         self.ok(self.desk, 'print')
+        self.ok(self.desk, 'start')
         data = self.ok(self.desk, 'encode-result', {**RESULT, 'outcome': 'COMPLETED'})
         self.assertEqual(data['status'], S.COMPLETED)
         self.assertIsNotNone(data['closed_at'])
@@ -91,6 +95,7 @@ class RuleTests(WorkflowBase):
         'approve': ('approve', 'admin', {}),
         'disapprove': ('disapprove', 'admin', {'reason': 'x'}),
         'assign': ('assign', 'desk', {'personnel': ['tech']}),
+        'start': ('start', 'desk', {}),
         'encode_result': ('encode-result', 'desk', {**RESULT, 'outcome': 'COMPLETED'}),
         'resume': ('resume', 'desk', {'personnel': ['tech'], 'part_available_at': TODAY}),
         'close_unresolved': ('close-unresolved', 'admin', {'reason': 'x'}),

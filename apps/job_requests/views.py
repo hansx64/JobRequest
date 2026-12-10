@@ -185,6 +185,11 @@ class JobRequestViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, mixins.R
 
     # --- Printing and attachments --------------------------------------------------------------------------------
 
+    @action(detail=True, methods=['post'])
+    def start(self, request, pk=None):
+        services.start_job(request, self.get_object())
+        return self._respond()
+
     @action(detail=True, methods=['post'], url_path='print')
     def print_job_order(self, request, pk=None):
         services.log_print(request, self.get_object())

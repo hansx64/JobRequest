@@ -91,7 +91,7 @@ FOR RECOMMENDATION means the job can't be finished yet, e.g. a replacement part 
 | T2 | PENDING_APPROVAL → APPROVED | Approve | Admin | Remarks optional |
 | T3 | PENDING_APPROVAL → DISAPPROVED | Disapprove | Admin | **Reason required.** Final, no resubmission. |
 | T4 | APPROVED → ASSIGNED | Assign | Front desk | Cycle 1, one or more personnel |
-| T5 | ASSIGNED → IN_PROGRESS | Print the form | Front desk | The first print after assigning releases the form (date released). Reprints don't change the status. Only the front desk prints. |
+| T5 | ASSIGNED → IN_PROGRESS | Start job (hand over the form) | Front desk | Only after the form is printed for the current cycle. Printing asks "handed over?"; Yes starts the job and records the date released, Not yet leaves it ASSIGNED (flagged on the dashboard as printed, not handed over). Only the front desk prints. |
 | T6 | IN_PROGRESS → COMPLETED | Update form (returned form) | Front desk | Work performed, findings, date performed, date returned |
 | T7 | IN_PROGRESS → FOR_RECOMMENDATION | Update form (returned form) | Front desk | Same as T6, plus the recommendation (required) |
 | T8 | FOR_RECOMMENDATION → ASSIGNED | Resume job | Front desk | Part available date, new cycle (2, 3, …). No new approval. |

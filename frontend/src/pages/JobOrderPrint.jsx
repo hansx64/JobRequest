@@ -1,7 +1,8 @@
 import { ArrowLeft, Printer } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, useNavigate, useParams } from 'react-router'
 import api, { GENDER_LABELS, STATUS_LABELS, formatHours } from '../api'
+import ActionDialog from '../components/RequestActions'
 
 // The office's IT Solutions Form (MPSU-IT-Solutions-Form.docx), pre-filled. Sizes copy the file: long bond
 // (8.5 x 13 in) landscape, the form on the left half, Bookman Old Style 9.5 pt.
@@ -22,6 +23,8 @@ export default function JobOrderPrint() {
   const [job, setJob] = useState(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [askStart, setAskStart] = useState(false)
+  const navigate = useNavigate()
 
   useEffect(() => {
     api.get(`/requests/${id}/`).then((r) => setJob(r.data)).catch(() => setError('Couldn’t load the form.'))
@@ -31,8 +34,10 @@ export default function JobOrderPrint() {
     setBusy(true)
     setError('')
     try {
-      await api.post(`/requests/${id}/print/`) // every print is logged
-      window.print()
+      const r = await api.post(`/requests/${id}/print/`) // every print is logged
+      window.print() // blocks until the print window closes
+      setJob(r.data)
+      if (r.data.actions.includes('start')) setAskStart(true) // printing alone doesn't start the job
     } catch (err) {
       setError(err.response?.data?.detail || 'Couldn’t record the print. Try again.')
     } finally {
@@ -109,6 +114,8 @@ export default function JobOrderPrint() {
 
         </article>
       </div>
+      {askStart && <ActionDialog action="start" job={job} onClose={() => setAskStart(false)}
+        onDone={() => navigate(`/requests/${id}`)} />}
     </div>
   )
 }

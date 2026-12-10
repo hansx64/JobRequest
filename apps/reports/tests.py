@@ -59,6 +59,18 @@ class DashboardTests(WorkflowBase):
         self.client.force_login(self.tech2)
         self.assertEqual(self.client.get('/api/dashboard/').data['counts'], {})
 
+    def test_front_desk_sees_printed_forms_not_handed_over(self):
+        self.to(S.ASSIGNED)
+        self.client.force_login(self.desk)
+        item = lambda: next(q for q in self.client.get('/api/dashboard/').data['queues'] if q['status'] == S.ASSIGNED)['items']  # noqa: E731
+        self.assertFalse(item()[0]['printed'])
+        self.ok(self.desk, 'print')
+        self.client.force_login(self.desk)
+        self.assertTrue(item()[0]['printed'])
+        self.ok(self.desk, 'start')
+        self.client.force_login(self.desk)
+        self.assertEqual(item(), [])
+
     def test_funnel_counts_each_step_reached(self):
         self.client.force_login(self.admin)
         steps = lambda: self.client.get('/api/dashboard/').data['funnel']  # noqa: E731

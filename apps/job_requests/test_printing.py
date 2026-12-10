@@ -20,17 +20,24 @@ class PrintingTests(WorkflowBase):
         shutil.rmtree(MEDIA, ignore_errors=True)
         super().tearDownClass()
 
-    def test_print_is_logged_and_first_print_after_assigning_starts_the_job(self):
+    def test_print_is_logged_and_handing_over_the_form_starts_the_job(self):
         self.assertEqual(self.post(self.desk, 'print').status_code, 409)  # pending approval: nothing to print yet
         self.to(S.APPROVED)
         self.assertEqual(self.post(self.desk, 'print').status_code, 409)  # approved, but no IT personnel yet
         self.ok(self.desk, 'assign', {'personnel': [self.tech.pk]})
+        self.assertEqual(self.post(self.desk, 'start').status_code, 400)  # not printed yet
         data = self.ok(self.desk, 'print')
+        self.assertEqual(data['status'], S.ASSIGNED)  # printing alone doesn't start it
+        self.assertIsNone(data['assignments'][0]['released_at'])
+        self.assertIn('start', data['actions'])
+        data = self.ok(self.desk, 'print')  # reprint: logged, still waiting for the hand-off
+        self.assertEqual(data['status'], S.ASSIGNED)
+        self.assertEqual(self.post(self.tech, 'start').status_code, 403)
+        self.assertEqual(self.post(self.admin, 'start').status_code, 403)
+        data = self.ok(self.desk, 'start')
         self.assertEqual(data['status'], S.IN_PROGRESS)
         self.assertIsNotNone(data['assignments'][0]['released_at'])
-        data = self.ok(self.desk, 'print')  # reprint: logged, no second status change
-        self.assertEqual(data['status'], S.IN_PROGRESS)
-        self.assertEqual([h['to_status'] for h in data['history']].count(S.IN_PROGRESS), 1)
+        self.assertEqual(self.post(self.desk, 'start').status_code, 409)  # already started
         self.assertEqual([p['cycle_no'] for p in data['print_logs']], [1, 1])
         self.assertEqual(list(ActivityLog.objects.filter(action__startswith='JOB_ORDER').order_by('id')
                               .values_list('action', flat=True)),
