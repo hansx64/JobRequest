@@ -95,6 +95,9 @@
 
 @layer base {
   body { @apply bg-paper text-ink antialiased; }
+  /* Windows display scaling of 125% or more on a laptop-size screen: every rem-based size (text, buttons, spacing,
+     sidebar) shrinks to 87.5% so screens fit the smaller viewport. Printed forms use in/mm/pt and are unaffected. */
+  @media screen and (min-resolution: 1.2dppx) and (max-width: 1600px) { html { font-size: 87.5%; } }
   :focus-visible { outline: 3px solid color-mix(in oklab, var(--color-brand) 55%, transparent); outline-offset: 1px; }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }

@@ -4,7 +4,7 @@ The tokens live in `frontend/src/index.css` (Tailwind v4 `@theme`). Use the toke
 `border-line`, …). Don't put raw hex values in components.
 
 ## Direction
-A calm, dense desktop tool for office staff who use it all day (1366×768 and up), styled like a macOS app: a floating,
+A calm, dense desktop tool for office staff who use it all day (1366×768 and up, also at 125% Windows scaling: rem sizes drop to 87.5% when the screen is scaled 1.2× or more and the window is at most 1600 px wide), styled like a macOS app: a floating,
 translucent sidebar (source list) with an accent pill for the selected item, large bold page titles, white rounded cards
 with hairline borders and soft shadows on a grey window background, zebra-striped lists, compact 7px-radius buttons and
 fields with a soft accent halo on focus, and sheet-like dialogs. The system font is used where it exists (SF on Macs),
