@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import api, { GENDER_LABELS, fieldErrors } from '../api'
+import Combobox from '../components/Combobox'
 import Field from '../components/Field'
 import PageHeader from '../components/PageHeader'
 import SubmitButton from '../components/SubmitButton'
@@ -69,11 +70,9 @@ export default function RequestForm() {
             <fieldset className="panel grid grid-cols-2 gap-4 p-6">
               <legend className="float-left col-span-2 mb-1 font-semibold">IT Solutions Form</legend>
               {field('client_name', 'Name', { required: true, autoFocus: !id })}
-              <Field as="select" id="department" label="Office/Unit" required value={form.department}
-                onChange={set('department')} error={errors.department}>
-                <option value="">Select office or unit</option>
-                {options(lookups.departments, form.department).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-              </Field>
+              <Combobox id="department" label="Office/Unit" required placeholder="Type or pick an office or unit"
+                options={options(lookups.departments, form.department)} value={form.department}
+                onChange={(v) => setForm((f) => ({ ...f, department: v }))} error={errors.department} />
               <fieldset aria-describedby={errors.client_gender ? 'client_gender-error' : undefined}>
                 <legend className="label">Gender<span className="text-danger" aria-hidden="true"> *</span></legend>
                 <div className="flex h-11 items-center gap-6">
