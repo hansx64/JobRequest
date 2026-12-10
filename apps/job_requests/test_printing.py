@@ -24,18 +24,18 @@ class PrintingTests(WorkflowBase):
         data = self.ok(self.desk, 'print')  # right after encoding, before approval
         self.assertEqual(data['status'], S.PENDING_APPROVAL)
         self.to(S.ASSIGNED)
-        self.assertEqual(self.ok(self.admin, 'print')['status'], S.ASSIGNED)  # only the front desk starts the job
         data = self.ok(self.desk, 'print')
         self.assertEqual(data['status'], S.IN_PROGRESS)
         self.assertIsNotNone(data['assignments'][0]['released_at'])
         data = self.ok(self.desk, 'print')  # reprint: logged, no second status change
         self.assertEqual(data['status'], S.IN_PROGRESS)
         self.assertEqual([h['to_status'] for h in data['history']].count(S.IN_PROGRESS), 1)
-        self.assertEqual([p['cycle_no'] for p in data['print_logs']], [None, 1, 1, 1])
+        self.assertEqual([p['cycle_no'] for p in data['print_logs']], [None, 1, 1])
         self.assertEqual(list(ActivityLog.objects.filter(action__startswith='JOB_ORDER').order_by('id')
                               .values_list('action', flat=True)),
-                         ['JOB_ORDER_PRINTED', 'JOB_ORDER_PRINTED', 'JOB_ORDER_REPRINTED', 'JOB_ORDER_REPRINTED'])
+                         ['JOB_ORDER_PRINTED', 'JOB_ORDER_PRINTED', 'JOB_ORDER_REPRINTED'])
         self.assertEqual(self.post(self.tech, 'print').status_code, 403)
+        self.assertEqual(self.post(self.admin, 'print').status_code, 403)
 
     def test_form_services_are_the_active_categories(self):
         from .models import RequestCategory

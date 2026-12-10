@@ -30,7 +30,7 @@ export default function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/login" element={<Login />} />
-          <Route path="/requests/:id/print" element={<RequireAuth roles={['ADMIN', 'FRONT_DESK']}><JobOrderPrint /></RequireAuth>} />
+          <Route path="/requests/:id/print" element={<RequireAuth roles={['FRONT_DESK']}><JobOrderPrint /></RequireAuth>} />
           <Route element={<RequireAuth><Layout /></RequireAuth>}>
             <Route index element={<Dashboard />} />
             <Route path="requests" element={<Requests />} />

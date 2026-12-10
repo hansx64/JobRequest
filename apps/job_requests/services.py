@@ -30,7 +30,7 @@ RULES = {
     'cancel': (OPEN_STATUSES, ADMIN),                                  # T10
     'set_personnel': ({S.ASSIGNED, S.IN_PROGRESS}, DESK),              # no status change
     'edit': (OPEN_STATUSES, EDITORS),                                  # no status change
-    'print_job_order': (set(S), EDITORS),                              # IT Solutions Form, any time; logged
+    'print_job_order': (set(S), DESK),                                 # IT Solutions Form, any time; logged
     'upload_attachment': (ASSIGNED_ONCE, EDITORS),                     # e.g. scan of the returned form
 }
 
@@ -258,7 +258,7 @@ def was_printed(job, cycle):
 @transaction.atomic
 def log_print(request, job):
     """Record a form print for the current cycle (none yet = printed at encoding).
-    T5: the front desk printing an ASSIGNED job releases the form and moves it to IN_PROGRESS; an admin print doesn't."""
+    T5: printing an ASSIGNED job releases the form to the personnel and moves it to IN_PROGRESS."""
     job = _lock(job, request.user, 'print_job_order')
     cycle = _current_cycle(job)
     reprint = was_printed(job, cycle)
@@ -266,7 +266,7 @@ def log_print(request, job):
                             printed_by=request.user, printed_at=timezone.now())
     log_activity(request, 'JOB_ORDER_REPRINTED' if reprint else 'JOB_ORDER_PRINTED', target=job,
                  details={'tracking_no': job.tracking_no, 'cycle': cycle.cycle_no if cycle else None})
-    if job.status == S.ASSIGNED and request.user.role in DESK:
+    if job.status == S.ASSIGNED:
         cycle.released_at, cycle.released_by = timezone.now(), request.user
         cycle.save(update_fields=['released_at', 'released_by', 'updated_at'])
         _move(request, job, S.IN_PROGRESS, details={'cycle': cycle.cycle_no})

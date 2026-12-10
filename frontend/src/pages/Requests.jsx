@@ -119,7 +119,7 @@ export default function Requests() {
         ) : (
           <ul className="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-4" aria-label="Requests">
             {data.results.map((r, i) => (
-              <li key={r.id}><RequestCard job={r} canPrint={!isTech} place={section === 'queue' ? (page - 1) * PAGE + i + 1 : null} /></li>
+              <li key={r.id}><RequestCard job={r} canPrint={user.role === 'FRONT_DESK'} place={section === 'queue' ? (page - 1) * PAGE + i + 1 : null} /></li>
             ))}
           </ul>
         )}
