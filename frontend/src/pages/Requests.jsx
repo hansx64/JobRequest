@@ -1,7 +1,7 @@
 import { BadgeCheck, CheckCircle2, Hourglass, LayoutList, ListOrdered, Plus, Search } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import api from '../api'
+import api, { STATUS_LABELS } from '../api'
 import { useAuth } from '../auth'
 import PageHeader from '../components/PageHeader'
 import RequestCard from '../components/RequestCard'
@@ -38,7 +38,8 @@ export default function Requests() {
   const page = Number(params.get('page') || 1)
   const shown = Object.keys(SECTIONS).filter((id) => !isTech || TECH_SECTIONS.includes(id))
   const section = shown.includes(params.get('section')) ? params.get('section') : 'all'
-  const query = new URLSearchParams({ section, page, search: params.get('search') || '' }).toString()
+  const status = section === 'all' ? params.get('status') || '' : '' // status filter lives on the All section only
+  const query = new URLSearchParams({ section, page, search: params.get('search') || '', status }).toString()
 
   useEffect(() => {
     let current = true
@@ -55,10 +56,11 @@ export default function Requests() {
     if (key !== 'page') next.delete('page')
     setParams(next)
   }
-  const hasSearch = Boolean(params.get('search'))
+  const hasSearch = Boolean(params.get('search') || status)
   const chooseSection = (id) => {
     const next = new URLSearchParams(params)
     next.set('section', id)
+    next.delete('status')
     next.delete('page')
     setParams(next)
   }
@@ -83,8 +85,14 @@ export default function Requests() {
               aria-label="Search requests" value={search} onChange={(e) => setSearch(e.target.value)}
               onBlur={() => search.trim() !== (params.get('search') || '') && setFilter('search', search.trim())} />
           </form>
+          {section === 'all' && (
+            <select className="input w-auto min-w-44" aria-label="Status" value={status} onChange={(e) => setFilter('status', e.target.value)}>
+              <option value="">Status: all</option>
+              {Object.entries(STATUS_LABELS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+            </select>
+          )}
           {hasSearch && (
-            <button type="button" className="btn btn-ghost" onClick={() => { setSearch(''); setParams(section === 'all' ? {} : { section }) }}>Clear search</button>
+            <button type="button" className="btn btn-ghost" onClick={() => { setSearch(''); setParams(section === 'all' ? {} : { section }) }}>Clear</button>
           )}
         </div>
 
@@ -95,7 +103,7 @@ export default function Requests() {
           <p className="panel py-10 text-center text-muted" role="status">Loading requests…</p>
         ) : data.results.length === 0 ? (
           <p className="panel py-10 text-center text-muted">
-            {hasSearch ? 'No requests match this search.' : SECTIONS[section].empty}
+            {hasSearch ? 'No requests match this search or status.' : SECTIONS[section].empty}
           </p>
         ) : (
           <ul className="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-4" aria-label="Requests">

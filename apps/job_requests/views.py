@@ -106,7 +106,10 @@ class JobRequestViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, mixins.R
     def list(self, request, *args, **kwargs):
         response = super().list(request, *args, **kwargs)
         # How many requests each section holds under the same filters, for the section buttons.
-        qs = self._filter(services.visible_requests(request.user), request.query_params)
+        # The status filter (All section only) narrows the list, not the section counts.
+        params = request.query_params.copy()
+        params.pop('status', None)
+        qs = self._filter(services.visible_requests(request.user), params)
         response.data['sections'] = qs.aggregate(**{
             name: Count('id', filter=Q(status__in=statuses) if statuses else None, distinct=True)
             for name, (statuses, _) in SECTIONS.items()})
