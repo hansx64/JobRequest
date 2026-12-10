@@ -110,7 +110,7 @@ export default function JobOrderPrint() {
             <Signature name={job.client_name} role="Client’s Signature" />
           </div>
           <p className="mt-[2pt] text-center">CONFIRMED:</p>
-          <div className="mt-[22pt] flex justify-center"><Signature role="ICT Director" /></div>
+          <div className="mt-[22pt] flex justify-center"><Signature name={job.approval?.decided_by_name} role="ICT Director" /></div>
 
         </article>
       </div>
