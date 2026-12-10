@@ -238,6 +238,9 @@
 @media print {
   @page { size: A4; margin: 12mm; }
   @page it-form { size: 13in 8.5in; margin: 0.2in 0.3in; }
+  @page report { size: A4 landscape; margin: 10mm; }
+  body:has(.report-sheet) { background: white; }
+  .report-sheet { page: report; box-shadow: none; }
   .it-form-sheet { page: it-form; box-shadow: none; }
   .it-form { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }

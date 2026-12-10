@@ -1,8 +1,9 @@
-import { FileSpreadsheet, Printer } from 'lucide-react'
+import { FileSpreadsheet, FileText } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router'
-import api, { formatDate, formatHours } from '../api'
+import { Link, useSearchParams } from 'react-router'
+import api, { formatHours } from '../api'
 import { TotalsChart } from '../components/Charts'
+import ExcelPreview from '../components/ExcelPreview'
 import PageHeader from '../components/PageHeader'
 
 const GROUPS = {
@@ -23,6 +24,7 @@ export default function Reports() {
   const query = new URLSearchParams(filters).toString()
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
+  const [excel, setExcel] = useState(false)
 
   useEffect(() => {
     let current = true
@@ -43,8 +45,8 @@ export default function Reports() {
     <>
       <PageHeader title="Reports" description="Job requests received in the chosen period, grouped your way.">
         <div className="flex gap-2">
-          <a href={`/api/reports/export/?${query}`} className="btn btn-secondary"><FileSpreadsheet size={16} aria-hidden="true" /> Export Excel</a>
-          <button type="button" className="btn btn-secondary" onClick={() => window.print()}><Printer size={16} aria-hidden="true" /> Print or save PDF</button>
+          <button type="button" className="btn btn-secondary" onClick={() => setExcel(true)}><FileSpreadsheet size={16} aria-hidden="true" /> Preview Excel</button>
+          <Link to={`/reports/print?${query}`} className="btn btn-secondary"><FileText size={16} aria-hidden="true" /> Preview PDF</Link>
         </div>
       </PageHeader>
 
@@ -68,10 +70,6 @@ export default function Reports() {
             </select>
           </label>
         </div>
-
-        <p className="hidden text-sm print:block">
-          Job requests received {formatDate(filters.date_from)} to {formatDate(filters.date_to)}, by {GROUPS[filters.group_by].toLowerCase()}.
-        </p>
 
         {error && <p className="text-sm text-danger" role="alert">{error}</p>}
         {!data && !error && <p className="text-sm text-muted" role="status">Loading…</p>}
@@ -133,6 +131,7 @@ export default function Reports() {
           </>
         )}
       </div>
+      {excel && <ExcelPreview query={query} onClose={() => setExcel(false)} />}
     </>
   )
 }

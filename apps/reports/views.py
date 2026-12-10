@@ -1,11 +1,8 @@
-import io
 from datetime import date, timedelta
 
 from django.db.models import Count, F, Max, Q
 from django.http import HttpResponse
 from django.utils import timezone
-from openpyxl import Workbook
-from openpyxl.styles import Font
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -17,6 +14,7 @@ from apps.job_requests.models import (AssignmentPersonnel, JobRequest, OPEN_STAT
                                       RequestStatusHistory, Status)
 from apps.job_requests.services import visible_requests
 
+from .export import report_document, workbook_bytes
 from .metrics import GROUPS, build_report, hours, local_date, timings
 
 S = Status
@@ -198,47 +196,22 @@ class ReportView(APIView):
                          **build_report(jobs, group_by)})
 
 
+class ReportDocumentView(APIView):
+    """The report as shown in the Excel and PDF previews (and printed as the PDF)."""
+    permission_classes = [roles_required(Role.ADMIN)]
+
+    def get(self, request):
+        return Response(report_document(request.user, *report_params(request)))
+
+
 class ReportExportView(APIView):
-    """Excel workbook: the grouped summary plus one row per request."""
+    """Excel workbook: a Summary sheet and one row per request, from the same document as the previews."""
     permission_classes = [roles_required(Role.ADMIN)]
 
     def get(self, request):
         date_from, date_to, group_by, jobs = report_params(request)
-        report = build_report(jobs, group_by)
-        wb = Workbook()
-        ws = wb.active
-        ws.title = 'Summary'
-        ws.append([f'ICT job requests received {date_from:%b %d, %Y} to {date_to:%b %d, %Y}'])
-        ws.append([])
-        ws.append([report['group_label'], 'Total', 'Open', 'Completed', 'Disapproved / cancelled / unresolved',
-                   'Avg approval wait (h)', 'Avg completion time (h)'])
-        for r in report['rows'] + [{'label': 'All requests', **report['totals']}]:
-            ws.append([r['label'], r['total'], r['open'], r['completed'], r['closed_other'],
-                       r['avg_approval_wait_hours'], r['avg_active_hours']])
-        for cell in ws[3] + ws[ws.max_row]:
-            cell.font = Font(bold=True)
-
-        detail = wb.create_sheet('Requests')
-        detail.append(['Control no.', 'Date requested', 'Client', 'Office', 'Category', 'Status',
-                       'Approval wait (h)', 'Completion time (h)'])
-        for cell in detail[1]:
-            cell.font = Font(bold=True)
-        for j in jobs:
-            t = timings(list(j.history.all()))
-            detail.append([j.tracking_no, timezone.localtime(j.created_at).replace(tzinfo=None), j.client_name,
-                           j.department.name, ', '.join(c.name for c in j.categories.all()), j.get_status_display(),
-                           hours(t['approval_wait']), hours(t['active'])])
-        for sheet in (ws, detail):
-            for row in sheet.iter_rows():
-                for cell in row:  # typed text like "=HYPERLINK(...)" must stay text, never become a formula
-                    if isinstance(cell.value, str) and cell.value.startswith('='):
-                        cell.data_type = 's'
-            for col in sheet.columns:
-                sheet.column_dimensions[col[0].column_letter].width = max(12, min(40, max(len(str(c.value or '')) for c in col) + 2))
-
-        buf = io.BytesIO()
-        wb.save(buf)
-        response = HttpResponse(buf.getvalue(),
+        doc = report_document(request.user, date_from, date_to, group_by, jobs)
+        response = HttpResponse(workbook_bytes(doc),
                                 content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
-        response['Content-Disposition'] = f'attachment; filename="ict-requests-{date_from}-to-{date_to}-by-{group_by}.xlsx"'
+        response['Content-Disposition'] = f'attachment; filename="ict-job-requests-{date_from}-to-{date_to}-by-{group_by}.xlsx"'
         return response

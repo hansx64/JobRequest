@@ -155,10 +155,19 @@ class ReportTests(WorkflowBase):
         self.assertIn('spreadsheetml', r['Content-Type'])
         wb = load_workbook(io.BytesIO(r.content))
         self.assertEqual(wb.sheetnames, ['Summary', 'Requests'])
-        self.assertEqual(wb['Summary']['A4'].value, 'Registrar')
-        self.assertEqual(wb['Requests']['F2'].value, 'Completed')
-        self.assertEqual(wb['Requests']['H2'].value, 3.0)
-        self.assertEqual((wb['Requests']['C2'].data_type, wb['Requests']['C2'].value), ('s', '=HYPERLINK("http://evil","x")'))
+        self.assertEqual(wb['Summary']['A1'].value, 'Job Request Report')
+        self.assertEqual((wb['Summary']['A7'].value, wb['Summary']['A8'].value), ('Registrar', 'All requests'))
+        req = wb['Requests']
+        self.assertEqual((req['A6'].value, req['J7'].value, req['M7'].value), ('Control no.', 'Completed', 3.0))
+        self.assertEqual(req['I7'].value, 'Tech')  # IT personnel
+        self.assertEqual((req['C7'].data_type, req['C7'].value), ('s', '=HYPERLINK("http://evil","x")'))
+        # The preview document holds the same rows as the workbook.
+        doc = self.client.get('/api/reports/document/?group_by=department').data
+        self.assertEqual([s['name'] for s in doc['sheets']], ['Summary', 'Requests'])
+        self.assertEqual(doc['sheets'][1]['rows'][0][9], 'Completed')
+        self.assertEqual(doc['sheets'][0]['total'][1], 1)
+        self.client.force_login(self.desk)
+        self.assertEqual(self.client.get('/api/reports/document/').status_code, 403)
 
 
 class ActivityLogTests(WorkflowBase):

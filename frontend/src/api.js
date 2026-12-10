@@ -48,6 +48,10 @@ export function fieldErrors(error) {
 export default api
 
 /** Hours as "5.5 h", or days past two days ("3.2 d"). */
+/** A report cell by its column kind (see apps/reports/export.py). */
+export const formatCell = (kind, v) =>
+  v == null || v === '' ? (kind === 'text' || kind === 'long' ? '' : '—')
+    : kind === 'hours' ? v.toFixed(1) : kind === 'datetime' ? formatDateTime(v) : v
 export const formatHours = (h) => (h == null ? '—' : h >= 48 ? `${(h / 24).toFixed(1)} d` : `${h.toFixed(1)} h`)
 
 /** "2 days ago"-style age of a timestamp. */
