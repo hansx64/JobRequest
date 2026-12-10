@@ -25,7 +25,6 @@ SECRET_KEY=<generate: venv/bin/python -c "from django.core.management.utils impo
 DEBUG=False
 ALLOWED_HOSTS=192.168.1.10,ict-jobs.local          # the server's LAN IP and/or name
 SQLITE_PATH=/var/lib/ict-jobs/db.sqlite3
-MEDIA_ROOT=/var/lib/ict-jobs/media                   # uploaded scans
 BACKUP_DIR=/var/backups/ict-jobs
 BACKUP_KEEP_DAYS=30
 SECURE_COOKIES=False                                 # True only if you serve HTTPS
@@ -64,14 +63,13 @@ Run a backup first (`venv/bin/python manage.py backup_db`).
 ## Backups
 - `ict-jobs-backup.timer` runs `manage.py backup_db` every night at 01:30.
 - It makes a consistent copy of the database with SQLite's backup API, so it's safe while the app is running. Never copy the live `db.sqlite3` file directly.
-- It checks the copy's integrity, mirrors the uploaded files into `BACKUP_DIR/media`, and deletes database copies older than `BACKUP_KEEP_DAYS`.
+- It checks the copy's integrity and deletes database copies older than `BACKUP_KEEP_DAYS`.
 - Copy `BACKUP_DIR` to another machine or a USB drive regularly. A backup on the same disk doesn't survive a disk failure.
 
-To restore: stop the app, copy a `db-*.sqlite3` backup to `SQLITE_PATH`, copy `media/` back, then start the app.
+To restore: stop the app, copy a `db-*.sqlite3` backup to `SQLITE_PATH`, then start the app.
 ```bash
 sudo systemctl stop ict-jobs
 cp /var/backups/ict-jobs/db-20261231-013000.sqlite3 /var/lib/ict-jobs/db.sqlite3
-rsync -a /var/backups/ict-jobs/media/ /var/lib/ict-jobs/media/
 sudo systemctl start ict-jobs
 ```
 
@@ -103,9 +101,9 @@ One script installs everything and makes the app start by itself whenever the PC
 2. Copy the zip to the server (a USB stick is fine) and extract it to `C:\`. You get `C:\ict-jobs`.
 3. Open `C:\ict-jobs` and double-click **`Install ICT Job Requests.cmd`**. It installs Python itself if it's missing.
 
-The package never contains `.env`, the database, uploads or backups. To move existing data to a new server:
+The package never contains `.env`, the database or backups. To move existing data to a new server:
 1. Run `python manage.py backup_db` on the old PC.
-2. Copy the newest `backups\db-*.sqlite3` to `C:\ict-jobs\db.sqlite3`, and the `media` folder to `C:\ict-jobs\media`, **before** the first install.
+2. Copy the newest `backups\db-*.sqlite3` to `C:\ict-jobs\db.sqlite3` **before** the first install.
 
 To update later, make a new package, extract it over `C:\ict-jobs` (your data, `.env` and backups stay), and run the installer again.
 

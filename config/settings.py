@@ -158,7 +158,7 @@ REST_FRAMEWORK = {
 if 'test' in sys.argv:
     PASSWORD_HASHERS = ['django.contrib.auth.hashers.MD5PasswordHasher']  # tests only: real hashing is slow on purpose
 
-MEDIA_ROOT = Path(env('MEDIA_ROOT'))  # uploaded scans; never served directly, only via /api/attachments/<id>/download/
+MEDIA_ROOT = Path(env('MEDIA_ROOT'))  # unused since attachments were removed; the request_attachments table stays
 
 # Shared office PCs: sessions end when the browser closes, and after 12 hours at most.
 SESSION_EXPIRE_AT_BROWSER_CLOSE = True

@@ -85,5 +85,5 @@ Every endpoint needs a signed-in session, except `csrf` and `login`. Roles are c
 | GET | `/api/activity/`, `/api/activity/actions/`, `/api/sync-logs/` | admin |
 
 ## Management commands
-- `python manage.py backup_db`: consistent SQLite backup, plus uploaded files. See DEPLOY.md.
+- `python manage.py backup_db`: consistent SQLite backup. See DEPLOY.md.
 - `python manage.py sync_mother_dashboard`: one push to the Mother Dashboard. Every run is logged.

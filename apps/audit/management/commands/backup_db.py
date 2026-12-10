@@ -1,4 +1,3 @@
-import shutil
 import sqlite3
 from datetime import timedelta
 
@@ -8,8 +7,8 @@ from django.utils import timezone
 
 
 class Command(BaseCommand):
-    help = ('Back up the SQLite database with SQLite\'s online backup API (safe while the app runs), mirror the '
-            'uploaded files, and delete database backups older than BACKUP_KEEP_DAYS.')
+    help = ('Back up the SQLite database with SQLite\'s online backup API (safe while the app runs) and delete '
+            'backups older than BACKUP_KEEP_DAYS.')
 
     def handle(self, *args, **options):
         db = settings.DATABASES['default']
@@ -27,10 +26,6 @@ class Command(BaseCommand):
         finally:
             dst.close()
             src.close()
-
-        # Uploaded files are never edited or deleted by the app, so a mirror copy is enough.
-        if settings.MEDIA_ROOT.exists():
-            shutil.copytree(settings.MEDIA_ROOT, out / 'media', dirs_exist_ok=True)
 
         cutoff = timezone.now() - timedelta(days=settings.BACKUP_KEEP_DAYS)
         removed = 0

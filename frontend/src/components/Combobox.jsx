@@ -59,7 +59,7 @@ export default function Combobox({ id, label, options, value, onChange, error, r
         onChange={(e) => { setText(e.target.value); setActive(0); setOpen(true) }} />
       <button type="button" tabIndex={-1} aria-label={`Show all ${label} options`}
         onMouseDown={(e) => e.preventDefault()} // keep focus in the input
-        onClick={() => (open ? setOpen(false) : show())}
+        onClick={() => { document.getElementById(id).focus(); open ? setOpen(false) : show() }}
         className="absolute inset-y-0 right-1 my-auto grid size-9 place-items-center rounded-md text-muted hover:text-ink">
         <ChevronDown aria-hidden="true" className={`size-4 transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
