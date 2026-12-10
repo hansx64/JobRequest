@@ -53,7 +53,7 @@ cd frontend && npm run build
 
 ## Workflow
 `PENDING_APPROVAL → APPROVED | DISAPPROVED`, then `APPROVED → ASSIGNED → IN_PROGRESS → COMPLETED | FOR_RECOMMENDATION`. Printing the form after assigning moves it to IN_PROGRESS; then "Update form".
-From there, `FOR_RECOMMENDATION → ASSIGNED` (a new cycle) or `CLOSED_UNRESOLVED`. The admin can cancel from any open status.
+From there, `FOR_RECOMMENDATION → ASSIGNED` (a new cycle) or `CLOSED_UNRESOLVED`.
 The allowed moves and roles are the `RULES` table in `apps/job_requests/services.py`.
 
 After encoding a request, the front desk lands on its pre-filled **IT Solutions Form** (the office's form,
@@ -75,7 +75,7 @@ Every endpoint needs a signed-in session, except `csrf` and `login`. Roles are c
 | GET | `/api/requests/` | everyone (IT personnel: their jobs). Filters: `search`, `status` (comma list), `department`, `category`, `date_from`, `date_to`, `page`; `section=all` (newest first), `pending`, `approved`, `queue` (assigned, in progress, paused; these three oldest first) or `finished` (latest closed first); returns `sections` counts |
 | POST | `/api/requests/` | front desk (T1) |
 | GET, PATCH | `/api/requests/<id>/` | everyone / admin and front desk while open |
-| POST | `/api/requests/<id>/approve/`, `disapprove/`, `close-unresolved/`, `cancel/` | admin |
+| POST | `/api/requests/<id>/approve/`, `disapprove/`, `close-unresolved/` | admin |
 | POST | `/api/requests/<id>/assign/`, `encode-result/`, `resume/`, `set-personnel/` | front desk |
 | POST | `/api/requests/<id>/print/` | front desk |
 | POST | `/api/requests/<id>/attachments/`, then GET `/api/attachments/<id>/download/` | admin and front desk / anyone who can see the request |

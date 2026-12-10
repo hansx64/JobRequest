@@ -2,7 +2,7 @@ from datetime import date, timedelta
 
 from apps.audit.models import ActivityLog
 
-from .models import OPEN_STATUSES, AssignmentPersonnel, JobRequest, Status
+from .models import AssignmentPersonnel, JobRequest, Status
 from .services import RULES
 from .tests import Base, make_user, Role
 
@@ -81,12 +81,9 @@ class HappyPathTests(WorkflowBase):
         data = self.ok(self.admin, 'close-unresolved', {'reason': 'Part denied'})
         self.assertEqual((data['status'], data['history'][-1]['remarks']), (S.CLOSED_UNRESOLVED, 'Part denied'))
 
-    def test_cancel_from_every_open_status(self):
-        for status in [S.PENDING_APPROVAL, S.APPROVED, S.ASSIGNED, S.IN_PROGRESS, S.FOR_RECOMMENDATION]:
-            self.job = self.create()['id']
-            self.to(status)
-            self.assertIn('reason', self.post(self.admin, 'cancel', {}).data)
-            self.assertEqual(self.ok(self.admin, 'cancel', {'reason': 'Client withdrew'})['status'], S.CANCELLED)
+    def test_cancel_was_removed(self):  # the office uses Disapprove instead
+        self.assertEqual(self.post(self.admin, 'cancel', {'reason': 'x'}).status_code, 404)
+        self.assertEqual(self.status(), S.PENDING_APPROVAL)
 
 
 class RuleTests(WorkflowBase):
@@ -97,7 +94,6 @@ class RuleTests(WorkflowBase):
         'encode_result': ('encode-result', 'desk', {**RESULT, 'outcome': 'COMPLETED'}),
         'resume': ('resume', 'desk', {'personnel': ['tech'], 'part_available_at': TODAY}),
         'close_unresolved': ('close-unresolved', 'admin', {'reason': 'x'}),
-        'cancel': ('cancel', 'admin', {'reason': 'x'}),
         'set_personnel': ('set-personnel', 'desk', {'personnel': ['tech']}),
     }
 
@@ -106,11 +102,11 @@ class RuleTests(WorkflowBase):
 
     def test_every_action_is_refused_from_every_other_status(self):
         reachable = [S.PENDING_APPROVAL, S.APPROVED, S.ASSIGNED, S.IN_PROGRESS, S.FOR_RECOMMENDATION]
-        for status in reachable + [S.CANCELLED]:
+        for status in reachable + [S.DISAPPROVED]:
             self.job = self.create()['id']
-            self.to(status if status != S.CANCELLED else S.PENDING_APPROVAL)
-            if status == S.CANCELLED:
-                self.ok(self.admin, 'cancel', {'reason': 'x'})
+            self.to(status if status != S.DISAPPROVED else S.PENDING_APPROVAL)
+            if status == S.DISAPPROVED:
+                self.ok(self.admin, 'disapprove', {'reason': 'x'})
             for name, (url, who, data) in self.ACTIONS.items():
                 if status in RULES[name][0]:
                     continue
@@ -127,9 +123,8 @@ class RuleTests(WorkflowBase):
         self.assertEqual(self.status(), S.PENDING_APPROVAL)
 
     def test_rules_match_design_table(self):
-        self.assertEqual(RULES['cancel'][0], OPEN_STATUSES)
         self.assertEqual({a for a, (_, roles) in RULES.items() if roles == {Role.ADMIN}},
-                         {'approve', 'disapprove', 'close_unresolved', 'cancel'})
+                         {'approve', 'disapprove', 'close_unresolved'})
 
 
 class ValidationTests(WorkflowBase):

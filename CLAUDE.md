@@ -64,7 +64,7 @@ This project uses three skills. Load each one at the moments below. Don't skip a
 
 | Role code | Who | What they do |
 |---|---|---|
-| `ADMIN` | the only admin | Approves or disapproves requests, cancels, closes unresolved, manages users, sees reports and logs |
+| `ADMIN` | the only admin | Approves or disapproves requests, closes unresolved, manages users, sees reports and logs |
 | `FRONT_DESK` | front desk staff | Encodes requests, assigns personnel, prints forms, encodes returned forms, restarts paused jobs, sees and exports reports |
 | `IT_PERSONNEL` | technicians | **View only**: their assigned jobs and the details. They never update statuses; they hand in the paper form. |
 
@@ -81,7 +81,6 @@ APPROVED → ASSIGNED → IN PROGRESS → COMPLETED (final)
                                   → FOR RECOMMENDATION
 FOR RECOMMENDATION → ASSIGNED (part arrived: new assignment cycle)
                    → CLOSED_UNRESOLVED (final)
-Any open status → CANCELLED (final, admin only)
 ```
 
 FOR RECOMMENDATION means the job can't be finished yet, e.g. a replacement part has to be requested and approved first. The request is paused, not closed.
@@ -97,7 +96,6 @@ FOR RECOMMENDATION means the job can't be finished yet, e.g. a replacement part 
 | T7 | IN_PROGRESS → FOR_RECOMMENDATION | Update form (returned form) | Front desk | Same as T6, plus the recommendation (required) |
 | T8 | FOR_RECOMMENDATION → ASSIGNED | Resume job | Front desk | Part available date, new cycle (2, 3, …). No new approval. |
 | T9 | FOR_RECOMMENDATION → CLOSED_UNRESOLVED | Close unresolved | Admin | **Reason required** |
-| T10 | any open → CANCELLED | Cancel | Admin | **Reason required** |
 
 Rules:
 - Put all status changes in **one service module** in the backend (e.g. `apps/job_requests/services.py`).

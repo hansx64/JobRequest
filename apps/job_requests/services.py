@@ -27,7 +27,6 @@ RULES = {
     'encode_result': ({S.IN_PROGRESS}, DESK),                          # T6, T7
     'resume': ({S.FOR_RECOMMENDATION}, DESK),                          # T8
     'close_unresolved': ({S.FOR_RECOMMENDATION}, ADMIN),               # T9
-    'cancel': (OPEN_STATUSES, ADMIN),                                  # T10
     'set_personnel': ({S.ASSIGNED, S.IN_PROGRESS}, DESK),              # no status change
     'edit': (OPEN_STATUSES, EDITORS),                                  # no status change
     'print_job_order': (ASSIGNED_ONCE, DESK),                          # IT Solutions Form, once personnel are assigned; logged
@@ -204,15 +203,6 @@ def close_unresolved(request, job, reason):
     reason = _required(reason, 'reason', 'Give the reason for closing this request.')
     job = _lock(job, request.user, 'close_unresolved')
     _move(request, job, S.CLOSED_UNRESOLVED, reason)
-    return job
-
-
-@transaction.atomic
-def cancel(request, job, reason):
-    """T10: from any open status."""
-    reason = _required(reason, 'reason', 'Give the reason for cancelling.')
-    job = _lock(job, request.user, 'cancel')
-    _move(request, job, S.CANCELLED, reason)
     return job
 
 

@@ -15,7 +15,6 @@ export const ACTIONS = {
   set_personnel: { label: 'Change personnel', style: 'btn-secondary', kind: 'personnel', url: 'set-personnel' },
   disapprove: { label: 'Disapprove', style: 'btn-secondary text-danger', kind: 'reason', url: 'disapprove' },
   close_unresolved: { label: 'Close unresolved', style: 'btn-secondary text-danger', kind: 'reason', url: 'close-unresolved' },
-  cancel: { label: 'Cancel request', style: 'btn-secondary text-danger', kind: 'reason', url: 'cancel' },
 }
 
 const COPY = {
@@ -26,7 +25,6 @@ const COPY = {
   resume: { title: 'Resume job', submit: 'Resume job', note: 'The part is available. This starts a new assignment cycle without a new approval.' },
   set_personnel: { title: 'Change personnel', submit: 'Save personnel', note: 'The status stays the same. The change is logged.' },
   close_unresolved: { title: 'Close as unresolved', submit: 'Close request', note: 'Use this when the job can’t go ahead, e.g. the part was denied. This is final.' },
-  cancel: { title: 'Cancel request', submit: 'Cancel request', note: 'This is final.' },
 }
 
 export default function ActionDialog({ action, job, onClose, onDone }) {
