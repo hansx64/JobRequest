@@ -72,7 +72,7 @@ Every endpoint needs a signed-in session, except `csrf` and `login`. Roles are c
 | GET, POST, PATCH | `/api/users/`, `/api/users/<id>/` | admin (no delete) |
 | GET | `/api/personnel/` | admin, front desk (active IT personnel) |
 | GET / POST, PATCH | `/api/departments/`, `/api/categories/` | everyone / admin (`?active=1` for dropdowns) |
-| GET | `/api/requests/` | everyone (IT personnel: their jobs). Filters: `search`, `status` (comma list), `department`, `category`, `date_from`, `date_to`, `page` |
+| GET | `/api/requests/` | everyone (IT personnel: their jobs). Filters: `search`, `status` (comma list), `department`, `category`, `date_from`, `date_to`, `page`; `section=queue` (open, oldest first) or `finished` (latest closed first); returns `sections` counts |
 | POST | `/api/requests/` | front desk (T1) |
 | GET, PATCH | `/api/requests/<id>/` | everyone / admin and front desk while open |
 | POST | `/api/requests/<id>/approve/`, `disapprove/`, `close-unresolved/`, `cancel/` | admin |

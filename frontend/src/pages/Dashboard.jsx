@@ -6,6 +6,7 @@ import { useAuth } from '../auth'
 import { ChartTable, TotalsChart, TrendChart } from '../components/Charts'
 import Funnel from '../components/Funnel'
 import PageHeader from '../components/PageHeader'
+import SectionTabs from '../components/SectionTabs'
 import Performance from '../components/Performance'
 
 const TILES = ['PENDING_APPROVAL', 'APPROVED', 'ASSIGNED', 'IN_PROGRESS', 'FOR_RECOMMENDATION']
@@ -57,7 +58,8 @@ export default function Dashboard() {
         {data && isTech && <Queues queues={data.queues} />}
         {data && !isTech && (
           <>
-            <SectionTabs data={data} tab={tab} onChange={(id) => setParams({ tab: id }, { replace: true })} />
+            <SectionTabs label="Dashboard sections" sections={SECTIONS.map((s) => ({ ...s, count: s.count(data) }))} value={tab}
+              onChange={(id) => setParams({ tab: id }, { replace: true })} />
             <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="space-y-5">
               {tab === 'work' && <>
               <section aria-label="Open requests by status" className="grid grid-cols-6 gap-4">
@@ -94,40 +96,6 @@ export default function Dashboard() {
         )}
       </div>
     </>
-  )
-}
-
-function SectionTabs({ data, tab, onChange }) {
-  // Arrow keys move between tabs (ARIA tabs pattern); only the selected tab is in the Tab order.
-  const onKeyDown = (e) => {
-    const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key]
-    if (!step) return
-    const i = SECTIONS.findIndex((s) => s.id === tab)
-    const next = SECTIONS[(i + step + SECTIONS.length) % SECTIONS.length].id
-    onChange(next)
-    document.getElementById(`tab-${next}`)?.focus()
-  }
-  return (
-    <div role="tablist" aria-label="Dashboard sections" className="grid grid-cols-3 gap-4" onKeyDown={onKeyDown}>
-      {SECTIONS.map((s) => {
-        const on = s.id === tab
-        return (
-          <button key={s.id} type="button" role="tab" id={`tab-${s.id}`} aria-selected={on} aria-controls={`panel-${s.id}`}
-            tabIndex={on ? 0 : -1} onClick={() => onChange(s.id)}
-            title={`${s.hint}: ${s.count(data)} ${s.unit}`}
-            className={`flex h-14 cursor-pointer items-center justify-center gap-2.5 rounded-xl border text-base font-semibold
-              transition-[background-color,transform,box-shadow] duration-150 active:translate-y-px ${on
-                ? 'border-brand bg-brand text-paper shadow-[inset_0_1px_0_rgb(255_255_255/0.2),0_4px_12px_-4px_rgb(0_0_0/0.35)]'
-                : 'border-ink/12 bg-surface text-ink shadow-[0_1px_1px_rgb(0_0_0/0.06),0_2px_6px_-2px_rgb(0_0_0/0.10)] hover:-translate-y-px hover:bg-zebra active:shadow-none [&_svg]:text-brand'}`}>
-            <s.icon size={20} aria-hidden="true" />
-            {s.label}
-            <span className={`rounded-full px-2.5 py-0.5 text-sm tabular-nums ${on ? 'bg-paper/20' : 'bg-brand-soft text-brand'}`}>
-              {s.count(data)}<span className="sr-only"> {s.unit}</span>
-            </span>
-          </button>
-        )
-      })}
-    </div>
   )
 }
 

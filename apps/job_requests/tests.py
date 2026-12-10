@@ -1,6 +1,7 @@
 from datetime import date
 from unittest import mock
 
+from django.utils import timezone
 from rest_framework.test import APITestCase
 
 from apps.accounts.models import Role, User
@@ -126,6 +127,20 @@ class EditRequestTests(Base):
         data = self.create()
         self.client.force_login(self.tech)
         self.assertEqual(self.client.patch(f"/api/requests/{data['id']}/", {'client_name': 'X'}).status_code, 403)
+
+
+class QueueSectionTests(Base):
+    def test_queue_is_oldest_first_and_finished_requests_move_out(self):
+        first, second, third = (self.create(client_name=n)['id'] for n in ('First', 'Second', 'Third'))
+        JobRequest.objects.filter(pk=second).update(status=Status.CANCELLED, closed_at=timezone.now())
+        self.client.force_login(self.admin)
+        r = self.client.get('/api/requests/?section=queue').data
+        self.assertEqual([x['id'] for x in r['results']], [first, third])
+        self.assertEqual(r['sections'], {'queue': 2, 'finished': 1})
+        r = self.client.get('/api/requests/?section=finished').data
+        self.assertEqual([x['id'] for x in r['results']], [second])
+        self.assertEqual(self.client.get('/api/requests/?section=queue&search=Third').data['sections'],
+                         {'queue': 1, 'finished': 0})
 
 
 class ListRequestTests(Base):

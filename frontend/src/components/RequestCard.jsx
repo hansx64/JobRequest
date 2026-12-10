@@ -8,12 +8,13 @@ import StatusBadge, { STATUS_STYLES } from './StatusBadge'
  * On hover or keyboard focus the tile shrinks to a corner avatar and the details slide in (CSS: .jcard in index.css).
  * The whole card is one link to the request; the print button sits above it.
  */
-export default function RequestCard({ job, canPrint }) {
+export default function RequestCard({ job, canPrint, place }) {
   const cut = job.tracking_no.lastIndexOf('-') // ICT26-0001: prefix with year, then the number
   return (
     <article className="jcard panel">
       <Link to={`/requests/${job.id}`} className="jcard-link"
-        aria-label={`${job.tracking_no}, ${job.client_name}, ${STATUS_LABELS[job.status]}`} />
+        aria-label={`${place ? `Number ${place} in the queue, ` : ''}${job.tracking_no}, ${job.client_name}, ${STATUS_LABELS[job.status]}`} />
+      {place && <span className="jcard-place" aria-hidden="true">#{place}</span>}
 
       <div className={`jcard-tile ${STATUS_STYLES[job.status]}`} aria-hidden="true">
         <span className="text-[11px] font-medium opacity-80">{job.tracking_no.slice(0, cut)}</span>

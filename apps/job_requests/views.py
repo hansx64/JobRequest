@@ -17,7 +17,7 @@ from apps.accounts.permissions import roles_required
 from apps.audit.services import field_changes, log_activity
 
 from . import services
-from .models import Department, RequestAttachment, RequestCategory, SystemSetting
+from .models import OPEN_STATUSES, Department, RequestAttachment, RequestCategory, SystemSetting
 from . import serializers as sz
 from .serializers import CategorySerializer, DepartmentSerializer, JobRequestListSerializer, JobRequestSerializer
 
@@ -83,9 +83,23 @@ class JobRequestViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, mixins.R
                 'print_logs__printed_by', 'print_logs__assignment', 'attachments__uploaded_by',
                 'attachments__assignment')
         try:
-            return self._filter(qs, self.request.query_params)
+            qs = self._filter(qs, self.request.query_params)
         except (ValueError, DjangoValidationError):
             raise ValidationError({'detail': 'One of the filters has an invalid value.'})
+        section = self.request.query_params.get('section')
+        if section == 'queue':  # open requests, first come first served
+            return qs.filter(status__in=OPEN_STATUSES).order_by('created_at', 'id')
+        if section == 'finished':  # final statuses, most recently closed first
+            return qs.exclude(status__in=OPEN_STATUSES).order_by('-closed_at', '-id')
+        return qs
+
+    def list(self, request, *args, **kwargs):
+        response = super().list(request, *args, **kwargs)
+        # How many requests each section holds under the same filters, for the section buttons.
+        qs = self._filter(services.visible_requests(request.user), request.query_params)
+        response.data['sections'] = {'queue': qs.filter(status__in=OPEN_STATUSES).count(),
+                                     'finished': qs.exclude(status__in=OPEN_STATUSES).count()}
+        return response
 
     def _filter(self, qs, p):
         if q := p.get('search', '').strip():

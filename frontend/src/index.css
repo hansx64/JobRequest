@@ -199,7 +199,10 @@
   /* 88px tile centred at rest; a 40px circle in the corner when open (40 / 88 = 0.4545). */
   .jcard-tile { display: grid; place-content: center; text-align: center; width: 88px; height: 88px;
     transform: translate(calc(50cqw - 60px), 4px); clip-path: inset(0 round 22px); }
-  .jcard-name { max-width: calc(100cqw - 84px); transform: translate(calc(50cqw - 16px - 50%), 112px); }
+  /* queue position, top right; the name stops short of it */
+  .jcard-place { position: absolute; top: 14px; right: 14px; border-radius: 9999px; padding: 1px 8px;
+    font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; background: var(--color-paper); color: var(--color-muted); }
+  .jcard-name { max-width: calc(100cqw - 32px); transform: translate(calc(50cqw - 16px - 50%), 112px); }
   .jcard-rest { position: absolute; inset-inline: 16px; top: 148px; text-align: center; transition: opacity 250ms 480ms; }
   .jcard-details { position: absolute; inset-inline: 16px; top: 66px; display: grid; gap: 8px; }
   .jcard-foot { position: absolute; inset-inline: 16px; bottom: 14px; display: flex; align-items: center; justify-content: space-between; }
@@ -208,7 +211,7 @@
 
   .jcard:is(:hover, :focus-within) { box-shadow: 0 2px 4px rgb(0 0 0 / 0.05), 0 14px 30px -12px rgb(0 0 0 / 0.22); }
   .jcard:is(:hover, :focus-within) .jcard-tile { transform: scale(0.4545); clip-path: inset(0 round 50%); transition-delay: 0s; }
-  .jcard:is(:hover, :focus-within) .jcard-name { transform: translate(52px, 2px); transition-delay: 0s; }
+  .jcard:is(:hover, :focus-within) .jcard-name { max-width: calc(100cqw - 124px); transform: translate(52px, 2px); transition-delay: 0s; }
   .jcard:is(:hover, :focus-within) .jcard-rest { opacity: 0; transition: opacity 120ms; }
   .jcard:is(:hover, :focus-within) .jcard-d { opacity: 1; transform: none; visibility: visible;
     transition: opacity 700ms var(--spring) var(--d), transform 700ms var(--spring) var(--d), visibility 0s var(--d); }
