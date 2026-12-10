@@ -188,7 +188,7 @@ def report_params(request):
 
 
 class ReportView(APIView):
-    permission_classes = [roles_required(Role.ADMIN)]
+    permission_classes = [roles_required(Role.ADMIN, Role.FRONT_DESK)]
 
     def get(self, request):
         date_from, date_to, group_by, jobs = report_params(request)
@@ -198,7 +198,7 @@ class ReportView(APIView):
 
 class ReportDocumentView(APIView):
     """The report as shown in the Excel and PDF previews (and printed as the PDF)."""
-    permission_classes = [roles_required(Role.ADMIN)]
+    permission_classes = [roles_required(Role.ADMIN, Role.FRONT_DESK)]
 
     def get(self, request):
         return Response(report_document(request.user, *report_params(request)))
@@ -206,7 +206,7 @@ class ReportDocumentView(APIView):
 
 class ReportExportView(APIView):
     """Excel workbook: a Summary sheet and one row per request, from the same document as the previews."""
-    permission_classes = [roles_required(Role.ADMIN)]
+    permission_classes = [roles_required(Role.ADMIN, Role.FRONT_DESK)]
 
     def get(self, request):
         date_from, date_to, group_by, jobs = report_params(request)

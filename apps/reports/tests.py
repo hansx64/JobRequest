@@ -144,8 +144,12 @@ class ReportTests(WorkflowBase):
         self.assertEqual(self.client.get('/api/reports/?date_from=2026-13-01').status_code, 400)
         self.assertEqual(self.client.get('/api/reports/?date_from=2026-12-02&date_to=2026-12-01').status_code, 400)
         self.assertEqual(self.client.get('/api/reports/?date_from=2000-01-01&date_to=2000-01-31').data['totals']['total'], 0)
-        self.client.force_login(self.desk)
-        self.assertEqual(self.client.get('/api/reports/').status_code, 403)
+        self.client.force_login(self.desk)  # the front desk sees and exports reports too
+        self.assertEqual(self.client.get('/api/reports/').status_code, 200)
+        self.assertEqual(self.client.get('/api/reports/export/').status_code, 200)
+        self.client.force_login(self.tech)
+        for url in ('/api/reports/', '/api/reports/document/', '/api/reports/export/'):
+            self.assertEqual(self.client.get(url).status_code, 403, url)
 
     def test_excel_export(self):
         JobRequest.objects.filter(pk=self.job).update(client_name='=HYPERLINK("http://evil","x")')
@@ -166,8 +170,6 @@ class ReportTests(WorkflowBase):
         self.assertEqual([s['name'] for s in doc['sheets']], ['Summary', 'Requests'])
         self.assertEqual(doc['sheets'][1]['rows'][0][9], 'Completed')
         self.assertEqual(doc['sheets'][0]['total'][1], 1)
-        self.client.force_login(self.desk)
-        self.assertEqual(self.client.get('/api/reports/document/').status_code, 403)
 
 
 class ActivityLogTests(WorkflowBase):

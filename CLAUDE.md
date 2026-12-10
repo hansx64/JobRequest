@@ -65,7 +65,7 @@ This project uses three skills. Load each one at the moments below. Don't skip a
 | Role code | Who | What they do |
 |---|---|---|
 | `ADMIN` | the only admin | Approves or disapproves requests, cancels, closes unresolved, manages users, sees reports and logs |
-| `FRONT_DESK` | front desk staff | Encodes requests, assigns personnel, prints forms, encodes returned forms, restarts paused jobs |
+| `FRONT_DESK` | front desk staff | Encodes requests, assigns personnel, prints forms, encodes returned forms, restarts paused jobs, sees and exports reports |
 | `IT_PERSONNEL` | technicians | **View only**: their assigned jobs and the details. They never update statuses; they hand in the paper form. |
 
 - Every permission is enforced in the backend, using one small reusable helper that builds DRF permission classes from a list of roles.

@@ -32,14 +32,14 @@ export default function App() {
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/requests/:id/print" element={<RequireAuth roles={['FRONT_DESK']}><JobOrderPrint /></RequireAuth>} />
-          <Route path="/reports/print" element={<RequireAuth roles={['ADMIN']}><ReportPrint /></RequireAuth>} />
+          <Route path="/reports/print" element={<RequireAuth roles={['ADMIN', 'FRONT_DESK']}><ReportPrint /></RequireAuth>} />
           <Route element={<RequireAuth><Layout /></RequireAuth>}>
             <Route index element={<Dashboard />} />
             <Route path="requests" element={<Requests />} />
             <Route path="requests/new" element={<RequireAuth roles={['FRONT_DESK']}><RequestForm /></RequireAuth>} />
             <Route path="requests/:id" element={<RequestDetail />} />
             <Route path="requests/:id/edit" element={<RequireAuth roles={['ADMIN', 'FRONT_DESK']}><RequestForm /></RequireAuth>} />
-            <Route path="reports" element={<RequireAuth roles={['ADMIN']}><Reports /></RequireAuth>} />
+            <Route path="reports" element={<RequireAuth roles={['ADMIN', 'FRONT_DESK']}><Reports /></RequireAuth>} />
             <Route path="activity" element={<RequireAuth roles={['ADMIN']}><ActivityLog /></RequireAuth>} />
             <Route path="users" element={<RequireAuth roles={['ADMIN']}><Users /></RequireAuth>} />
             <Route path="offices" element={<RequireAuth roles={['ADMIN']}><Departments /></RequireAuth>} />
