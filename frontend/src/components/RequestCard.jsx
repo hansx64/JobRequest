@@ -4,7 +4,7 @@ import { STATUS_LABELS, since } from '../api'
 import StatusBadge, { STATUS_STYLES } from './StatusBadge'
 
 /**
- * Job request card. At rest: a status-tinted tile with the tracking number, the client and the status.
+ * Job request card. At rest: a status-tinted tile with the control number, the client and the status.
  * On hover or keyboard focus the tile shrinks to a corner avatar and the details slide in (CSS: .jcard in index.css).
  * The whole card is one link to the request; the print button sits above it.
  */

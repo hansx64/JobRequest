@@ -219,7 +219,7 @@ class ReportExportView(APIView):
             cell.font = Font(bold=True)
 
         detail = wb.create_sheet('Requests')
-        detail.append(['Tracking no.', 'Date requested', 'Client', 'Office', 'Category', 'Status',
+        detail.append(['Control no.', 'Date requested', 'Client', 'Office', 'Category', 'Status',
                        'Approval wait (h)', 'Completion time (h)'])
         for cell in detail[1]:
             cell.font = Font(bold=True)

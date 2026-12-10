@@ -64,7 +64,7 @@ export default function Requests() {
         <div className="mb-4 flex flex-wrap items-center gap-3">
           <form role="search" className="relative w-80" onSubmit={(e) => { e.preventDefault(); setFilter('search', search.trim()) }}>
             <Search size={16} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" aria-hidden="true" />
-            <input type="search" className="input pl-9" placeholder="Tracking no., client, serial or property no."
+            <input type="search" className="input pl-9" placeholder="Control no., client, serial or property no."
               aria-label="Search requests" value={search} onChange={(e) => setSearch(e.target.value)}
               onBlur={() => search.trim() !== (params.get('search') || '') && setFilter('search', search.trim())} />
           </form>

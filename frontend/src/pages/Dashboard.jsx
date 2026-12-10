@@ -149,7 +149,7 @@ function Queue({ queue }) {
         <p className="px-5 py-8 text-center text-sm text-muted">Nothing here right now.</p>
       ) : (
         <table className="table">
-          <thead className="sr-only"><tr><th>Tracking no.</th><th>Client</th><th>Waiting</th></tr></thead>
+          <thead className="sr-only"><tr><th>Control no.</th><th>Client</th><th>Waiting</th></tr></thead>
           <tbody>
             {queue.items.map((j) => (
               <tr key={j.id}>

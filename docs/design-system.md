@@ -55,7 +55,7 @@ Each badge always shows its text label, so colour is never the only signal. Use 
 ## Type
 Public Sans (self-hosted in `frontend/public/fonts`, so it works offline). It's one family, sized with Tailwind's
 scale: page title `text-xl` semibold, section `font-semibold`, body and tables `text-sm`, badges `text-xs` semibold.
-Use `tabular-nums` for tracking numbers, dates and counts. Don't use a monospace font, and don't use all-caps labels.
+Use `tabular-nums` for control numbers, dates and counts. Don't use a monospace font, and don't use all-caps labels.
 
 ## Spacing and shape
 - Page padding is `px-6 py-5`, with `gap-5` between panels. Pages use the full width: side-by-side panels (`grid-cols-2`, or a form column next to a table as on Settings) rather than narrow `max-w-*` columns. Only long forms (new request) keep a reading width.

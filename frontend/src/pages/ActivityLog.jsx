@@ -39,7 +39,7 @@ export default function ActivityLog() {
         <div className="mb-4 flex flex-wrap items-center gap-3">
           <form role="search" className="relative w-72" onSubmit={(e) => { e.preventDefault(); setFilter('search', search.trim()) }}>
             <Search size={16} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" aria-hidden="true" />
-            <input type="search" className="input pl-9" placeholder="Tracking no., username, any detail" aria-label="Search the log"
+            <input type="search" className="input pl-9" placeholder="Control no., username, any detail" aria-label="Search the log"
               value={search} onChange={(e) => setSearch(e.target.value)} />
           </form>
           <select className="input w-auto" aria-label="Action" value={params.get('action') || ''} onChange={(e) => setFilter('action', e.target.value)}>
