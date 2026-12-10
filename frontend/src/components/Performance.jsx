@@ -44,12 +44,12 @@ export default function Performance({ data, toast }) {
         <p className="text-xs font-semibold tracking-wide text-muted uppercase">Requests received</p>
         <h2 className="mt-1 text-[30px] leading-tight font-semibold">{title}</h2>
         <PeriodSwitch value={period} onChange={setPeriod} />
-        <CompletionGauge completed={p.completed} received={p.received} />
         <dl className="mt-6 grid grid-cols-2 border-t border-line">
-          <Fact label="Completed" value={p.completed} className="border-r border-b" />
-          <Fact label="Still open" value={p.open} className="border-b" />
-          <Fact label="Avg completion time" value={formatHours(p.avg_hours)} className="border-r" />
-          <Fact label="Days left" value={p.days_left} />
+          <Fact label="Received" value={p.received} className="border-r border-b" />
+          <Fact label="Completed" value={p.completed} className="border-b" />
+          <Fact label="Still open" value={p.open} className="border-r border-b" />
+          <Fact label="Days left" value={p.days_left} className="border-b" />
+          <Fact label="Avg completion time" value={formatHours(p.avg_hours)} className="col-span-2" />
         </dl>
       </div>
       <PersonnelBoard rows={p.personnel} toast={toast} period={period} periodTitle={title} />
@@ -71,25 +71,6 @@ export function PeriodSwitch({ value, onChange, options = PERIODS }) {
           {label}
         </button>
       ))}
-    </div>
-  )
-}
-
-function CompletionGauge({ completed, received }) {
-  const pct = received ? Math.round((completed / received) * 100) : 0
-  const shown = useCountUp(pct)
-  const arc = 'M 10 60 A 50 50 0 0 1 110 60'
-  return (
-    <div className="mx-auto mt-6 w-full max-w-[300px]">
-      <div className="relative">
-        <svg viewBox="0 0 120 64" className="w-full" aria-hidden="true">
-          <path d={arc} pathLength="100" fill="none" stroke="var(--color-line)" strokeWidth="10" strokeLinecap="round" />
-          <path d={arc} pathLength="100" fill="none" stroke="var(--color-brand)" strokeWidth="10" strokeLinecap="round"
-            strokeDasharray="100" strokeDashoffset={100 - pct} style={{ transition: 'stroke-dashoffset 1s ease-out' }} />
-        </svg>
-        <p className="absolute inset-x-0 bottom-0 text-center text-[46px] leading-none font-semibold tabular-nums">{Math.round(shown)}%</p>
-      </div>
-      <p className="mt-2 text-center text-sm text-muted">completed of {received} {received === 1 ? 'request' : 'requests'} received</p>
     </div>
   )
 }
