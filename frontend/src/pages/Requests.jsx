@@ -13,6 +13,8 @@ import SectionTabs from '../components/SectionTabs'
 const PAGE = 24
 // Same as ASSIGNED_ONCE in apps/job_requests/services.py: the form prints once IT personnel are assigned.
 const PRINTABLE = new Set(['ASSIGNED', 'IN_PROGRESS', 'FOR_RECOMMENDATION', 'COMPLETED', 'CLOSED_UNRESOLVED'])
+// Status filter, in workflow order. Cancelled is gone (no Cancel action); IT personnel only see jobs once assigned.
+const FILTER_STATUSES = ['PENDING_APPROVAL', 'APPROVED', 'ASSIGNED', 'IN_PROGRESS', 'FOR_RECOMMENDATION', 'COMPLETED', 'DISAPPROVED', 'CLOSED_UNRESOLVED']
 // Same sections as SECTIONS in apps/job_requests/views.py. `ranked`: first come, first served, so cards show #N.
 const SECTIONS = {
   all: { label: 'All', icon: LayoutList, unit: 'in total', hint: 'Every job request', empty: 'No job requests yet.',
@@ -95,7 +97,7 @@ export default function Requests() {
           {section === 'all' && (
             <select className="input w-auto min-w-44" aria-label="Status" value={status} onChange={(e) => setFilter('status', e.target.value)}>
               <option value="">Status: all</option>
-              {Object.entries(STATUS_LABELS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+              {FILTER_STATUSES.filter((v) => !isTech || PRINTABLE.has(v)).map((v) => <option key={v} value={v}>{STATUS_LABELS[v]}</option>)}
             </select>
           )}
           {hasSearch && (
