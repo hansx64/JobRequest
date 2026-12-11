@@ -63,7 +63,7 @@ class AuthTests(APITestCase):
         self.assertTrue(self.user.check_password('An0ther-pass-456'))
 
     def test_createsuperuser_is_admin(self):
-        self.assertEqual(User.objects.create_superuser('root', password=PW, full_name='Root').role, Role.ADMIN)
+        self.assertEqual(User.objects.create_superuser('root', password=PW, first_name='Root', last_name='Admin').role, Role.ADMIN)
 
 
 class UserManagementTests(APITestCase):
@@ -82,18 +82,22 @@ class UserManagementTests(APITestCase):
         self.assertEqual(self.client.get('/api/users/').status_code, 403)
 
     def test_create_user(self):
-        r = self.client.post('/api/users/', {'username': 'new', 'full_name': 'New Person', 'role': Role.IT_PERSONNEL,
+        r = self.client.post('/api/users/', {'username': 'new', 'first_name': 'Ana', 'middle_name': 'B.', 'last_name': 'Cruz', 'role': Role.IT_PERSONNEL,
                                              'password': PW, 'position': 'Technician'})
         self.assertEqual(r.status_code, 201, r.data)
-        self.assertTrue(User.objects.get(username='new').check_password(PW))
+        user = User.objects.get(username='new')
+        self.assertTrue(user.check_password(PW))
+        self.assertEqual((r.data['full_name'], user.full_name), ('Ana B. Cruz', 'Ana B. Cruz'))  # built from the parts
+        r = self.client.patch(f'/api/users/{user.pk}/', {'middle_name': ''})
+        self.assertEqual(r.data['full_name'], 'Ana Cruz')
         self.assertTrue(ActivityLog.objects.filter(action='USER_CREATED', actor=self.admin).exists())
 
     def test_create_validation(self):
-        base = {'username': 'new', 'full_name': 'New', 'role': Role.FRONT_DESK}
+        base = {'username': 'new', 'first_name': 'New', 'last_name': 'Person', 'role': Role.FRONT_DESK}
         self.assertIn('password', self.client.post('/api/users/', base).data)
         self.assertIn('password', self.client.post('/api/users/', {**base, 'password': '123'}).data)
         self.assertIn('role', self.client.post('/api/users/', {**base, 'password': PW, 'role': 'BOSS'}).data)
-        self.assertIn('full_name', self.client.post('/api/users/', {'username': 'x', 'role': Role.FRONT_DESK, 'password': PW}).data)
+        self.assertEqual({'first_name', 'last_name'} - set(self.client.post('/api/users/', {'username': 'x', 'role': Role.FRONT_DESK, 'password': PW}).data), set())
         self.assertIn('username', self.client.post('/api/users/', {**base, 'username': 'desk', 'password': PW}).data)
 
     def test_edit_deactivate_and_reset_password(self):

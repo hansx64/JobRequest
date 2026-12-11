@@ -213,8 +213,8 @@ class AccomplishmentReportTests(WorkflowBase):
         self.client.force_login(self.tech)
         r = self.client.get(url).data
         line = 'Printer jams (requested by Juan Dela Cruz)'
-        self.assertEqual((r['name'], r['position'], r['days']),
-                         (self.tech.full_name, 'Computer Technician', [{'day': today.day, 'lines': [line]}]))
+        self.assertEqual((r['first_name'], r['position'], r['days']),
+                         (self.tech.first_name, 'Computer Technician', [{'day': today.day, 'lines': [line]}]))
         self.assertEqual(self.client.get('/api/reports/accomplishment/?month=2026-13').status_code, 400)
         self.client.force_login(self.tech2)  # not on the job: nothing to report
         self.assertEqual(self.client.get(url).data['days'], [])

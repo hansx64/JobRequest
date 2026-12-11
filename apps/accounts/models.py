@@ -15,6 +15,8 @@ class UserManager(BaseUserManager):
 
 
 class User(AbstractUser):
+    # first_name and last_name come from AbstractUser; full_name is built from the parts on save, for display.
+    middle_name = models.CharField(max_length=150, blank=True)
     full_name = models.CharField(max_length=150)
     position = models.CharField(max_length=150, blank=True)
     contact_no = models.CharField(max_length=50, blank=True)
@@ -22,11 +24,16 @@ class User(AbstractUser):
     updated_at = models.DateTimeField(auto_now=True)  # date_joined serves as created_at
 
     objects = UserManager()
-    REQUIRED_FIELDS = ['full_name']
+    REQUIRED_FIELDS = ['first_name', 'last_name']
 
     class Meta:
         db_table = 'users'
         ordering = ['full_name']
+
+    def save(self, *args, **kwargs):
+        if self.first_name or self.last_name:
+            self.full_name = ' '.join(p for p in (self.first_name, self.middle_name, self.last_name) if p)
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return self.full_name or self.username

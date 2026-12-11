@@ -12,7 +12,7 @@ const BULLET = '➢ '
 function fromServer(data) {
   const lines = Object.fromEntries(data.days.map((d) => [d.day, d.lines]))
   return {
-    name: data.name, position: data.position, place: '', rate: '', period: '', rendered: '', absent: '',
+    lastName: data.last_name, firstName: data.first_name, middleName: data.middle_name, position: data.position, place: '', rate: '', period: '', rendered: '', absent: '',
     signer: '', approver: '', approverPosition: '',
     rows: DAYS.map((d) => ({ amIn: '', amOut: '', pmIn: '', pmOut: '',
       text: lines[d] ? lines[d].map((l) => BULLET + l).join('\n') : BULLET })),
@@ -27,7 +27,7 @@ export default function AccomplishmentReport() {
   const [month, setMonth] = useState(thisMonth)
   const [form, setForm] = useState(null)
   const [error, setError] = useState('')
-  const key = `accomplishment:${user.id}:${month}`
+  const key = `accomplishment-report:${user.id}:${month}`
 
   const load = (ignoreDraft) => {
     const draft = !ignoreDraft && localStorage.getItem(key)
@@ -90,12 +90,19 @@ function Sheet({ form, set, setRow }) {
 
       <div className="mt-[10pt] flex items-end gap-[6pt]">
         <span>Name:</span>
-        <input className="hr-blank w-[3.3in]" aria-label="Name" value={form.name} onChange={set('name')} />
+        <span className="relative grid w-[3.3in] grid-cols-[1.2fr_1.1fr_1fr] border-b border-black">
+          <input className="hr-blank bare" aria-label="Family name" value={form.lastName} onChange={set('lastName')} />
+          <input className="hr-blank bare" aria-label="First name" value={form.firstName} onChange={set('firstName')} />
+          <input className="hr-blank bare" aria-label="Middle name" value={form.middleName} onChange={set('middleName')} />
+          {/* each label sits under its own box */}
+          <span className="absolute top-full left-0 grid w-full grid-cols-[1.2fr_1.1fr_1fr] text-[9.5pt] italic" aria-hidden="true">
+            <span>(Family Name</span><span>First Name</span><span>Middle Name)</span>
+          </span>
+        </span>
         <span className="ml-[0.3in]">Position:</span>
         <input className="hr-blank flex-1 font-bold" aria-label="Position" value={form.position} onChange={set('position')} />
       </div>
-      <p className="ml-[0.65in] flex gap-[0.3in] text-[9.5pt] italic"><span>(Family Name</span><span>First Name</span><span>Middle Name)</span></p>
-      <div className="mt-[6pt] flex items-end gap-[6pt]">
+      <div className="mt-[20pt] flex items-end gap-[6pt]">
         <span>Place of Assignment:</span>
         <input className="hr-blank w-[3.5in]" aria-label="Place of assignment" value={form.place} onChange={set('place')} />
         <span className="ml-[0.2in]">Rate per Month:</span>

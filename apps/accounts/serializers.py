@@ -10,10 +10,11 @@ class UserSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = User
-        fields = ['id', 'username', 'full_name', 'position', 'contact_no', 'role', 'is_active',
+        fields = ['id', 'username', 'first_name', 'middle_name', 'last_name', 'full_name', 'position', 'contact_no', 'role', 'is_active',
                   'password', 'last_login', 'date_joined']
-        read_only_fields = ['last_login', 'date_joined']
-        extra_kwargs = {'role': {'required': True}}
+        read_only_fields = ['full_name', 'last_login', 'date_joined']
+        extra_kwargs = {'role': {'required': True}, 'first_name': {'required': True, 'allow_blank': False},
+                        'last_name': {'required': True, 'allow_blank': False}}
 
     def validate(self, attrs):
         request = self.context['request']

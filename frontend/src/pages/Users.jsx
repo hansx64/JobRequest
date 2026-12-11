@@ -8,7 +8,7 @@ import Field from '../components/Field'
 import PageHeader from '../components/PageHeader'
 import SubmitButton from '../components/SubmitButton'
 
-const BLANK = { username: '', full_name: '', position: '', contact_no: '', role: 'FRONT_DESK', is_active: true, password: '' }
+const BLANK = { username: '', first_name: '', middle_name: '', last_name: '', position: '', contact_no: '', role: 'FRONT_DESK', is_active: true, password: '' }
 
 export default function Users() {
   const { user: me, setUser } = useAuth()
@@ -149,7 +149,9 @@ function UserDialog({ user, onClose, onSaved }) {
       footer={<SubmitButton busy={busy}>{isNew ? 'Add user' : 'Save changes'}</SubmitButton>}>
       <div className="grid grid-cols-2 gap-4">
         {errors.detail && <p role="alert" className="field-error col-span-2">{errors.detail}</p>}
-        {field('full_name', 'Full name', { required: true, autoFocus: true })}
+        {field('first_name', 'First name', { required: true, autoFocus: true })}
+        {field('middle_name', 'Middle name', {}, 'Optional. e.g. Santos or S.')}
+        {field('last_name', 'Last name', { required: true })}
         {field('username', 'Username', { required: true, autoComplete: 'off' })}
         {field('position', 'Position')}
         {field('contact_no', 'Contact no.', { inputMode: 'tel' })}

@@ -233,5 +233,6 @@ class AccomplishmentView(APIView):
         except ValueError:
             raise ValidationError({'month': 'Pick a month (YYYY-MM).'})
         user, days = request.user, daily_accomplishments(request.user, year, month)
-        return Response({'name': user.full_name, 'position': user.position,
+        return Response({'last_name': user.last_name, 'first_name': user.first_name, 'middle_name': user.middle_name,
+                         'position': user.position,
                          'days': [{'day': d, 'lines': lines} for d, lines in sorted(days.items())]})
