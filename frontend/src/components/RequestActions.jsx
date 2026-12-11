@@ -13,6 +13,7 @@ export const ACTIONS = {
   encode_result: { label: 'Update form', style: 'btn-primary', kind: 'result', url: 'encode-result' },
   resume: { label: 'Resume job', style: 'btn-primary', kind: 'personnel', url: 'resume' },
   set_personnel: { label: 'Change personnel', style: 'btn-secondary', kind: 'personnel', url: 'set-personnel' },
+  finish: { label: 'Finished', style: 'btn-primary', kind: 'reason', url: 'finish' },
   disapprove: { label: 'Disapprove', style: 'btn-secondary text-danger', kind: 'reason', url: 'disapprove' },
   close_unresolved: { label: 'Close unresolved', style: 'btn-secondary text-danger', kind: 'reason', url: 'close-unresolved' },
 }
@@ -24,6 +25,7 @@ const COPY = {
   encode_result: { title: 'Update form', submit: 'Save result', note: 'Record what the IT personnel wrote on the returned form.' },
   resume: { title: 'Resume job', submit: 'Resume job', note: 'The part is available. This starts a new assignment cycle.' },
   set_personnel: { title: 'Change personnel', submit: 'Save personnel', note: 'The status stays the same. The change is logged.' },
+  finish: { title: 'Mark as finished', submit: 'Mark completed', field: 'Remarks', note: 'Use this when the recommendation was carried out without sending IT personnel again. The job becomes Completed.' },
   close_unresolved: { title: 'Close as unresolved', submit: 'Close request', note: 'Use this when the job can’t go ahead, e.g. the part was denied. This is final.' },
 }
 
@@ -70,7 +72,7 @@ export default function ActionDialog({ action, job, onClose, onDone }) {
           <p>Start the job for <strong>{current.personnel.filter((p) => !p.removed_at).map((p) => p.full_name).join(', ')}</strong>?
             <span className="mt-2 block text-sm text-muted">It moves to In progress and now is recorded as the date released.</span></p>
         )}
-        {kind === 'reason' && <Field as="textarea" id="a-reason" label="Reason" required rows={3} value={form.reason} onChange={set('reason')} error={errors.reason} autoFocus />}
+        {kind === 'reason' && <Field as="textarea" id="a-reason" label={copy.field || 'Reason'} required rows={3} value={form.reason} onChange={set('reason')} error={errors.reason} autoFocus />}
         {kind === 'personnel' && (
           <>
             {action === 'resume' && (

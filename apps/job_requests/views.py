@@ -170,6 +170,11 @@ class JobRequestViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, mixins.R
         services.close_unresolved(request, self.get_object(), **self._input(sz.ReasonInput))
         return self._respond()
 
+    @action(detail=True, methods=['post'])
+    def finish(self, request, pk=None):
+        services.finish(request, self.get_object(), **self._input(sz.ReasonInput))
+        return self._respond()
+
     @action(detail=True, methods=['post'], url_path='set-personnel')
     def set_personnel(self, request, pk=None):
         reprint = services.set_personnel(request, self.get_object(), **self._input(sz.PersonnelInput))

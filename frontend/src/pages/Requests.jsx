@@ -30,7 +30,7 @@ const SECTIONS = {
     caption: 'Started jobs waiting for their returned form, in the order they came in.' },
   recommendation: { label: 'For recommendation', icon: PauseCircle, unit: 'paused', hint: 'Paused, waiting for a part', ranked: true,
     empty: 'No jobs are paused for a recommendation.',
-    caption: 'Paused until a part or approval arrives, in the order they came in. Resume a job to start a new assignment.' },
+    caption: 'Paused until a part or approval arrives, in the order they came in. Resume a job for a new assignment, or mark it finished.' },
   finished: { label: 'Finished', icon: CheckCircle2, unit: 'finished', hint: 'Completed or closed unresolved',
     empty: 'No finished job requests yet.',
     caption: 'Completed or closed unresolved job requests, latest first. Disapproved requests are under All.' },

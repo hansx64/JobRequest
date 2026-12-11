@@ -80,6 +80,7 @@ FOR ASSIGNMENT → ASSIGNED | DISAPPROVED (final)
 ASSIGNED → IN PROGRESS → COMPLETED (final)
                                   → FOR RECOMMENDATION
 FOR RECOMMENDATION → ASSIGNED (part arrived: new assignment cycle)
+                   → COMPLETED (final; finished without a new cycle)
                    → CLOSED_UNRESOLVED (final)
 ```
 
@@ -96,6 +97,7 @@ FOR RECOMMENDATION means the job can't be finished yet, e.g. a replacement part 
 | T7 | IN_PROGRESS → FOR_RECOMMENDATION | Update form (returned form) | Front desk | Same as T6, plus the recommendation (required) |
 | T8 | FOR_RECOMMENDATION → ASSIGNED | Resume job | Front desk | Part available date, new cycle (2, 3, …). |
 | T9 | FOR_RECOMMENDATION → CLOSED_UNRESOLVED | Close unresolved | Admin | **Reason required** |
+| T10 | FOR_RECOMMENDATION → COMPLETED | Finished | Front desk | **Remarks required** (how it was finished). Added 2026-12-11. |
 
 Rules:
 - Put all status changes in **one service module** in the backend (e.g. `apps/job_requests/services.py`).

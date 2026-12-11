@@ -82,6 +82,13 @@ class HappyPathTests(WorkflowBase):
         data = self.ok(self.admin, 'close-unresolved', {'reason': 'Part denied'})
         self.assertEqual((data['status'], data['history'][-1]['remarks']), (S.CLOSED_UNRESOLVED, 'Part denied'))
 
+    def test_finish_from_for_recommendation(self):
+        self.to(S.FOR_RECOMMENDATION)
+        self.assertIn('reason', self.post(self.desk, 'finish', {'reason': ' '}).data)
+        data = self.ok(self.desk, 'finish', {'reason': 'Supplier installed the new fuser'})
+        self.assertEqual((data['status'], data['history'][-1]['remarks']), (S.COMPLETED, 'Supplier installed the new fuser'))
+        self.assertIsNotNone(data['closed_at'])
+
     def test_start_job_without_printing(self):
         self.to(S.ASSIGNED)
         self.assertEqual(self.ok(self.desk, 'start')['status'], S.IN_PROGRESS)
@@ -99,6 +106,7 @@ class RuleTests(WorkflowBase):
         'encode_result': ('encode-result', 'desk', {**RESULT, 'outcome': 'COMPLETED'}),
         'resume': ('resume', 'desk', {'personnel': ['tech'], 'part_available_at': TODAY}),
         'close_unresolved': ('close-unresolved', 'admin', {'reason': 'x'}),
+        'finish': ('finish', 'desk', {'reason': 'x'}),
         'set_personnel': ('set-personnel', 'desk', {'personnel': ['tech']}),
     }
 
