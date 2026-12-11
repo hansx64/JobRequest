@@ -82,6 +82,7 @@ Every endpoint needs a signed-in session, except `csrf` and `login`. Roles are c
 | GET | `/api/dashboard/` | everyone (per role) |
 | GET | `/api/nav-counts/` | everyone: new work in their inbox (sidebar badge) |
 | GET | `/api/reports/`, `/api/reports/document/` (the Excel and PDF previews), `/api/reports/export/` (Excel) | admin and front desk (`date_from`, `date_to`, `group_by`) |
+| page | `/board` (Job board: assigned and in-progress jobs, live, for the office's big screen; Full screen button or F11) | admin and front desk |
 | GET | `/api/reports/accomplishment/?month=YYYY-MM` (name, position and daily accomplishments for the HR accomplishment form page) | IT personnel (their own jobs, by date performed) |
 | GET | `/api/activity/`, `/api/activity/actions/`, `/api/sync-logs/` | admin |
 

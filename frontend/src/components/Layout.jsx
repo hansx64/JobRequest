@@ -1,4 +1,4 @@
-import { BarChart3, Building2, FileText, History, LayoutDashboard, Settings, Tags, Users } from 'lucide-react'
+import { BarChart3, Building2, FileText, History, LayoutDashboard, Monitor, Settings, Tags, Users } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router'
 import api from '../api'
@@ -12,6 +12,7 @@ const NAV = [
   { to: '/requests', label: 'Job requests', techLabel: 'My jobs', icon: FileText, badge: 'requests' },
   { to: '/reports', label: 'Reports', icon: BarChart3, roles: ['ADMIN', 'FRONT_DESK'] },
   { to: '/my-report', label: 'Reports', icon: BarChart3, roles: ['IT_PERSONNEL'] }, // accomplishment report
+  { to: '/board', label: 'Job board', icon: Monitor, roles: ['ADMIN', 'FRONT_DESK'] }, // wall display, no sidebar
   { to: '/activity', label: 'Activity log', icon: History, roles: ['ADMIN'] },
   { to: '/users', label: 'Users', icon: Users, roles: ['ADMIN'], group: 'Setup' },
   { to: '/offices', label: 'Offices', icon: Building2, roles: ['ADMIN'], group: 'Setup' },

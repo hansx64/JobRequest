@@ -4,6 +4,7 @@ import Layout from './components/Layout'
 import Account from './pages/Account'
 import AccomplishmentReport from './pages/AccomplishmentReport'
 import ActivityLog from './pages/ActivityLog'
+import Board from './pages/Board'
 import Categories from './pages/Categories'
 import Dashboard from './pages/Dashboard'
 import Departments from './pages/Departments'
@@ -33,6 +34,7 @@ export default function App() {
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/requests/:id/print" element={<RequireAuth roles={['FRONT_DESK']}><JobOrderPrint /></RequireAuth>} />
+          <Route path="/board" element={<RequireAuth roles={['ADMIN', 'FRONT_DESK']}><Board /></RequireAuth>} />
           <Route path="/reports/print" element={<RequireAuth roles={['ADMIN', 'FRONT_DESK']}><ReportPrint /></RequireAuth>} />
           <Route element={<RequireAuth><Layout /></RequireAuth>}>
             <Route index element={<Dashboard />} />
