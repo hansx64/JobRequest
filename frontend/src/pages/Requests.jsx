@@ -1,4 +1,4 @@
-import { CheckCircle2, Hourglass, LayoutGrid, LayoutList, List, ListOrdered, Plus, Search } from 'lucide-react'
+import { CheckCircle2, Hourglass, LayoutGrid, LayoutList, List, Plus, Search, UserCheck, Wrench } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import api, { STATUS_LABELS } from '../api'
@@ -22,14 +22,17 @@ const SECTIONS = {
   assignment: { label: 'For assignment', icon: Hourglass, unit: 'waiting', hint: 'Waiting for IT personnel', ranked: true,
     empty: 'No requests are waiting for IT personnel.',
     caption: 'New requests waiting to be assigned IT personnel, in the order they came in.' },
-  queue: { label: 'Queue', icon: ListOrdered, unit: 'in the queue', hint: 'Assigned, in progress or paused', ranked: true,
-    empty: 'The queue is empty.',
-    caption: 'With IT personnel or paused for a part, in the order they came in. Number 1 is next.' },
+  assigned: { label: 'Assigned', icon: UserCheck, unit: 'assigned', hint: 'With IT personnel, not started', ranked: true,
+    empty: 'No assigned jobs are waiting to start.',
+    caption: 'Assigned to IT personnel but not started yet, in the order they came in. Number 1 is next.' },
+  in_progress: { label: 'In progress', icon: Wrench, unit: 'in progress', hint: 'Started, form not returned yet', ranked: true,
+    empty: 'No jobs are in progress.',
+    caption: 'Started jobs waiting for their returned form, in the order they came in. Paused jobs are under All.' },
   finished: { label: 'Finished', icon: CheckCircle2, unit: 'finished', hint: 'Completed or closed unresolved',
     empty: 'No finished job requests yet.',
     caption: 'Completed or closed unresolved job requests, latest first. Disapproved requests are under All.' },
 }
-const TECH_SECTIONS = ['all', 'queue', 'finished'] // IT personnel only see jobs already assigned to them
+const TECH_SECTIONS = ['all', 'assigned', 'in_progress', 'finished'] // IT personnel only see jobs already assigned to them
 
 export default function Requests() {
   const { user } = useAuth()

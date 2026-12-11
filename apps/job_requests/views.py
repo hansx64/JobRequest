@@ -61,7 +61,8 @@ FIRST_COME = ['created_at', 'id']
 SECTIONS = {
     'all': (None, ['-created_at', '-id']),
     'assignment': ({Status.FOR_ASSIGNMENT}, FIRST_COME),  # waiting for IT personnel
-    'queue': ({Status.ASSIGNED, Status.IN_PROGRESS, Status.FOR_RECOMMENDATION}, FIRST_COME),  # being worked on
+    'assigned': ({Status.ASSIGNED}, FIRST_COME),  # with IT personnel, not started yet
+    'in_progress': ({Status.IN_PROGRESS}, FIRST_COME),  # paused jobs (FOR_RECOMMENDATION) only under All
     'finished': (set(Status) - OPEN_STATUSES - {Status.DISAPPROVED}, ['-closed_at', '-id']),  # most recently closed first; disapproved only under All
 }
 

@@ -153,18 +153,20 @@ class QueueSectionTests(Base):
     def test_sections_are_first_come_first_served_and_finished_requests_move_out(self):
         first, second, third, fourth = (self.create(client_name=n)['id'] for n in ('First', 'Second', 'Third', 'Fourth'))
         JobRequest.objects.filter(pk=second).update(status=Status.CANCELLED, closed_at=timezone.now())
-        JobRequest.objects.filter(pk__in=[third, fourth]).update(status=Status.ASSIGNED)
+        JobRequest.objects.filter(pk=third).update(status=Status.ASSIGNED)
+        JobRequest.objects.filter(pk=fourth).update(status=Status.IN_PROGRESS)
         self.client.force_login(self.admin)
         ids = lambda section: [x['id'] for x in self.client.get(f'/api/requests/?section={section}').data['results']]  # noqa: E731
         self.assertEqual(ids('assignment'), [first])
-        self.assertEqual(ids('queue'), [third, fourth])
+        self.assertEqual(ids('assigned'), [third])
+        self.assertEqual(ids('in_progress'), [fourth])
         self.assertEqual(ids('finished'), [second])
         self.assertEqual(ids('all'), [fourth, third, second, first])
-        r = self.client.get('/api/requests/?section=queue').data
-        self.assertEqual(r['sections'], {'all': 4, 'assignment': 1, 'queue': 2, 'finished': 1})
-        self.assertEqual(self.client.get('/api/requests/?section=queue&search=Third').data['sections'],
-                         {'all': 1, 'assignment': 0, 'queue': 1, 'finished': 0})
-        r = self.client.get('/api/requests/?section=all&status=ASSIGNED').data
+        r = self.client.get('/api/requests/?section=assigned').data
+        self.assertEqual(r['sections'], {'all': 4, 'assignment': 1, 'assigned': 1, 'in_progress': 1, 'finished': 1})
+        self.assertEqual(self.client.get('/api/requests/?section=assigned&search=Third').data['sections'],
+                         {'all': 1, 'assignment': 0, 'assigned': 1, 'in_progress': 0, 'finished': 0})
+        r = self.client.get('/api/requests/?section=all&status=ASSIGNED,IN_PROGRESS').data
         self.assertEqual([x['id'] for x in r['results']], [fourth, third])
         self.assertEqual(r['sections']['all'], 4)  # status narrows the list, not the counts
 
