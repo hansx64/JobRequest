@@ -19,7 +19,7 @@ export const ACTIONS = {
 }
 
 const COPY = {
-  disapprove: { title: 'Disapprove request', submit: 'Disapprove', note: 'Reject this request instead of assigning it. This is final; a disapproved request can’t be resubmitted.' },
+  disapprove: { title: 'Disapprove request', submit: 'Disapprove', note: 'Reject this request. This is final; a disapproved request can’t be resubmitted.' },
   assign: { title: 'Assign IT personnel', submit: 'Assign' },
   start: { title: 'Start job', submit: 'Start job' },
   encode_result: { title: 'Update form', submit: 'Save result', note: 'Record what the IT personnel wrote on the returned form.' },

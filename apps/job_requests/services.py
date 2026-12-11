@@ -21,7 +21,7 @@ ASSIGNED_ONCE = {S.ASSIGNED, S.IN_PROGRESS, S.FOR_RECOMMENDATION, S.COMPLETED, S
 
 # action: (statuses it can start from, roles allowed). The design doc's T1-T10 table, plus non-status actions.
 RULES = {
-    'disapprove': ({S.FOR_ASSIGNMENT}, ADMIN),                         # T3
+    'disapprove': ({S.FOR_ASSIGNMENT, S.IN_PROGRESS}, ADMIN),          # T3, T3b
     'assign': ({S.FOR_ASSIGNMENT}, DESK),                              # T4
     'start': ({S.ASSIGNED}, DESK),                                     # T5
     'encode_result': ({S.IN_PROGRESS}, DESK),                          # T6, T7
@@ -146,12 +146,14 @@ def update_request(request, job, data):
 
 @transaction.atomic
 def disapprove(request, job, reason):
-    """T3: the admin rejects a request waiting for assignment; final, it can't be resubmitted."""
+    """T3: the admin rejects a request waiting for assignment or in progress; final, it can't be resubmitted."""
     reason = _required(reason, 'reason', 'Give the reason for disapproving.')
     job = _lock(job, request.user, 'disapprove')
     now = _move(request, job, S.DISAPPROVED, reason)
-    RequestApproval.objects.create(job_request=job, decision=Decision.DISAPPROVED, remarks=reason,
-                                   decided_by=request.user, decided_at=now)
+    # Requests approved before the approval step was removed already have a row (one per request): it becomes
+    # the disapproval; the earlier approval stays in the status history.
+    RequestApproval.objects.update_or_create(job_request=job, defaults={
+        'decision': Decision.DISAPPROVED, 'remarks': reason, 'decided_by': request.user, 'decided_at': now})
     return job
 
 

@@ -2,7 +2,7 @@ from datetime import date, timedelta
 
 from apps.audit.models import ActivityLog
 
-from .models import AssignmentPersonnel, JobRequest, Status
+from .models import AssignmentPersonnel, Decision, JobRequest, RequestApproval, Status
 from .services import RULES
 from .tests import Base, make_user, Role
 
@@ -75,6 +75,17 @@ class HappyPathTests(WorkflowBase):
         self.assertEqual((data['status'], data['approval']['remarks']), (S.DISAPPROVED, 'Not ICT work'))
         self.assertEqual(self.post(self.desk, 'assign', {'personnel': [self.tech.pk]}).status_code, 409)
         self.assertEqual(self.post(self.admin, 'approve').status_code, 404)  # the approval step is gone
+
+    def test_disapprove_in_progress(self):
+        self.to(S.IN_PROGRESS)
+        # approved before the approval step was removed: the one approval row becomes the disapproval
+        RequestApproval.objects.create(job_request_id=self.job, decision=Decision.APPROVED, decided_by=self.admin,
+                                       decided_at=date(2026, 1, 5))
+        self.assertEqual(self.post(self.desk, 'disapprove', {'reason': 'x'}).status_code, 403)
+        data = self.ok(self.admin, 'disapprove', {'reason': 'Unit is not university property'})
+        self.assertEqual((data['status'], data['approval']['decision'], data['approval']['remarks']),
+                         (S.DISAPPROVED, Decision.DISAPPROVED, 'Unit is not university property'))
+        self.assertEqual(data['actions'], [])  # final
 
     def test_close_unresolved(self):
         self.to(S.FOR_RECOMMENDATION)
