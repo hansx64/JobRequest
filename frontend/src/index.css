@@ -259,6 +259,15 @@
 /* IT Solutions Form: the office's own typeface, printed on long bond landscape. */
 .it-form { font-family: 'Bookman Old Style', 'URW Bookman', 'Bookman', Georgia, serif; }
 
+/* HR accomplishment form: every blank is a field you can type in; on paper it is just the line. */
+.hr-blank { min-width: 0; border: 0; border-bottom: 1px solid black; background: transparent; padding: 0 2pt; font: inherit; color: inherit; outline: none; }
+.hr-blank.bare { border-bottom: 0; }
+textarea.hr-blank { display: block; width: 100%; resize: none; field-sizing: content; min-height: 1lh; }
+@media screen {
+  .hr-blank:hover { background: color-mix(in oklab, var(--color-brand) 7%, transparent); }
+  .hr-blank:focus-visible { background: color-mix(in oklab, var(--color-brand) 10%, transparent); box-shadow: 0 0 0 2px var(--color-brand); }
+}
+
 @media print {
   @page { size: A4; margin: 12mm; }
   @page it-form { size: 13in 8.5in; margin: 0.2in 0.3in; }
@@ -266,5 +275,8 @@
   body:has(.report-sheet) { background: white; }
   .report-sheet { page: report; box-shadow: none; }
   .it-form-sheet { page: it-form; box-shadow: none; }
+  @page hr-form { size: 8.5in 13in; margin: 0.35in 0.5in; }
+  .hr-form-sheet { page: hr-form; box-shadow: none; }
+  body:has(.hr-form-sheet) { background: white; }
   .it-form { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
