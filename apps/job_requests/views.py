@@ -60,8 +60,7 @@ FIRST_COME = ['created_at', 'id']
 # Section buttons on the job request list: (statuses, order). None = every status.
 SECTIONS = {
     'all': (None, ['-created_at', '-id']),
-    'pending': ({Status.PENDING_APPROVAL}, FIRST_COME),
-    'approved': ({Status.APPROVED}, FIRST_COME),  # waiting to be assigned
+    'assignment': ({Status.FOR_ASSIGNMENT}, FIRST_COME),  # waiting for IT personnel
     'queue': ({Status.ASSIGNED, Status.IN_PROGRESS, Status.FOR_RECOMMENDATION}, FIRST_COME),  # being worked on
     'finished': (set(Status) - OPEN_STATUSES - {Status.DISAPPROVED}, ['-closed_at', '-id']),  # most recently closed first; disapproved only under All
 }
@@ -144,11 +143,6 @@ class JobRequestViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, mixins.R
         return Response({**JobRequestSerializer(job, context={'request': self.request}).data, **extra})
 
     @action(detail=True, methods=['post'])
-    def approve(self, request, pk=None):
-        services.approve(request, self.get_object(), **self._input(sz.RemarksInput))
-        return self._respond()
-
-    @action(detail=True, methods=['post'])
     def disapprove(self, request, pk=None):
         services.disapprove(request, self.get_object(), **self._input(sz.ReasonInput))
         return self._respond()
@@ -195,6 +189,7 @@ SETTINGS = {  # key: default. Shown on printed forms.
     'organization_name': '',
     'office_name': 'ICT Office',
     'office_address': '',
+    'ict_director_name': '',  # signs CONFIRMED on the printed form
 }
 
 

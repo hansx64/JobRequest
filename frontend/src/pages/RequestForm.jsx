@@ -62,7 +62,7 @@ export default function RequestForm() {
     <>
       <PageHeader title={id ? `Edit ${tracking}` : 'New job request'}
         description={id ? 'Fix mistakes in the request details. Changes are logged.'
-          : 'Enter the job request as written on the form. It goes to the admin for approval.'} />
+          : 'Enter the job request as written on the form. Then assign IT personnel from its page.'} />
       <div className="px-6 py-5">
         {errors.detail && <p role="alert" className="mb-4 max-w-4xl rounded-md border border-danger/30 bg-danger-soft px-3 py-2 text-sm text-danger">{errors.detail}</p>}
         {!form || !lookups ? (!errors.detail && <p className="text-sm text-muted" role="status">Loading…</p>) : (

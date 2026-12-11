@@ -22,9 +22,11 @@ export default function JobOrderPrint() {
   const [job, setJob] = useState(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [director, setDirector] = useState('')
 
   useEffect(() => {
     api.get(`/requests/${id}/`).then((r) => setJob(r.data)).catch(() => setError('Couldn’t load the form.'))
+    api.get('/settings/').then((r) => setDirector(r.data.ict_director_name)).catch(() => {}) // blank line if unset
   }, [id])
 
   const print = async () => {
@@ -105,7 +107,7 @@ export default function JobOrderPrint() {
             <Signature name={job.client_name} role="Client’s Signature" />
           </div>
           <p className="mt-[2pt] text-center">CONFIRMED:</p>
-          <div className="mt-[22pt] flex justify-center"><Signature name={job.approval?.decided_by_name} role="ICT Director" /></div>
+          <div className="mt-[22pt] flex justify-center"><Signature name={director} role="ICT Director" /></div>
 
         </article>
       </div>

@@ -79,7 +79,7 @@ export default function Reports() {
           <>
             <section className="grid grid-cols-4 gap-4" aria-label="Totals for the period">
               {[['Requests', data.totals.total], ['Completed', data.totals.completed],
-                ['Avg approval wait', formatHours(data.totals.avg_approval_wait_hours)],
+                ['Avg wait for assignment', formatHours(data.totals.avg_assignment_wait_hours)],
                 ['Avg completion time', formatHours(data.totals.avg_active_hours)]].map(([label, value]) => (
                 <div key={label} className="panel px-4 py-3">
                   <p className="text-sm text-muted">{label}</p>
@@ -104,8 +104,8 @@ export default function Reports() {
                         <th scope="col" className="text-right">Total</th>
                         <th scope="col" className="text-right">Open</th>
                         <th scope="col" className="text-right">Completed</th>
-                        <th scope="col" className="text-right">Disapproved, cancelled or unresolved</th>
-                        <th scope="col" className="text-right">Avg approval wait</th>
+                        <th scope="col" className="text-right">Disapproved or unresolved</th>
+                        <th scope="col" className="text-right">Avg wait for assignment</th>
                         <th scope="col" className="text-right">Avg completion time</th>
                       </tr>
                     </thead>
@@ -117,7 +117,7 @@ export default function Reports() {
                           <td className="text-right">{r.open}</td>
                           <td className="text-right">{r.completed}</td>
                           <td className="text-right">{r.closed_other}</td>
-                          <td className="text-right">{formatHours(r.avg_approval_wait_hours)}</td>
+                          <td className="text-right">{formatHours(r.avg_assignment_wait_hours)}</td>
                           <td className="text-right">{formatHours(r.avg_active_hours)}</td>
                         </tr>
                       ))}
@@ -125,8 +125,8 @@ export default function Reports() {
                   </table>
                 </div>
                 <p className="text-xs text-muted">
-                  Completion time runs from approval to completion and leaves out time spent waiting for parts (For recommendation).
-                  Approval wait runs from the job request to its approval. A request with several personnel counts once for each person.
+                  Completion time runs from encoding to completion and leaves out time spent waiting for parts (For recommendation).
+                  Wait for assignment runs from encoding to the first assignment of IT personnel. A request with several personnel counts once for each person.
                 </p>
               </>
             )}

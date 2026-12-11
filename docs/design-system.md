@@ -42,8 +42,7 @@ Each badge always shows its text label, so colour is never the only signal. Use 
 
 | Status | Classes |
 |---|---|
-| PENDING APPROVAL | `bg-st-pending-bg text-st-pending` (amber) |
-| APPROVED | `bg-st-approved-bg text-st-approved` (blue) |
+| FOR ASSIGNMENT | `bg-st-pending-bg text-st-pending` (amber) |
 | DISAPPROVED | `bg-st-disapproved-bg text-st-disapproved` (red) |
 | ASSIGNED | `bg-st-assigned-bg text-st-assigned` (violet) |
 | IN PROGRESS | `bg-st-progress-bg text-st-progress` (cyan) |

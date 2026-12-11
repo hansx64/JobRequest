@@ -55,10 +55,10 @@ class CreateRequestTests(Base):
     def test_create_records_history_and_log(self):
         data = self.create(serial_no='SN-1')
         job = JobRequest.objects.get(pk=data['id'])
-        self.assertEqual(job.status, Status.PENDING_APPROVAL)
+        self.assertEqual(job.status, Status.FOR_ASSIGNMENT)
         self.assertEqual(job.created_by, self.desk)
         self.assertIsNotNone(job.uuid)
-        self.assertEqual(list(job.history.values_list('from_status', 'to_status')), [('', Status.PENDING_APPROVAL)])
+        self.assertEqual(list(job.history.values_list('from_status', 'to_status')), [('', Status.FOR_ASSIGNMENT)])
         self.assertTrue(ActivityLog.objects.filter(action='REQUEST_CREATED', target_id=str(job.pk)).exists())
 
     def test_form_fields_alone_are_enough(self):
@@ -110,7 +110,7 @@ class CreateRequestTests(Base):
         del payload['client_gender']
         self.assertIn('client_gender', self.client.post('/api/requests/', payload).data)
         r = self.client.post('/api/requests/', self.payload(status='COMPLETED', tracking_no='X'))
-        self.assertEqual(r.data['status'], Status.PENDING_APPROVAL)
+        self.assertEqual(r.data['status'], Status.FOR_ASSIGNMENT)
         self.assertNotEqual(r.data['tracking_no'], 'X')
 
     def test_inactive_department_cannot_be_picked_but_stays_on_old_requests(self):
@@ -128,7 +128,7 @@ class EditRequestTests(Base):
         self.client.force_login(self.admin)
         r = self.client.patch(f"/api/requests/{data['id']}/", {'client_name': 'Juan D. Cruz', 'status': 'COMPLETED'})
         self.assertEqual(r.status_code, 200)
-        self.assertEqual(r.data['status'], Status.PENDING_APPROVAL)
+        self.assertEqual(r.data['status'], Status.FOR_ASSIGNMENT)
         self.assertEqual(ActivityLog.objects.get(action='REQUEST_UPDATED').details, {'client_name': ['Juan Dela Cruz', 'Juan D. Cruz']})
 
     def test_closed_request_cannot_be_edited(self):
@@ -156,14 +156,14 @@ class QueueSectionTests(Base):
         JobRequest.objects.filter(pk__in=[third, fourth]).update(status=Status.ASSIGNED)
         self.client.force_login(self.admin)
         ids = lambda section: [x['id'] for x in self.client.get(f'/api/requests/?section={section}').data['results']]  # noqa: E731
-        self.assertEqual(ids('pending'), [first])
+        self.assertEqual(ids('assignment'), [first])
         self.assertEqual(ids('queue'), [third, fourth])
         self.assertEqual(ids('finished'), [second])
         self.assertEqual(ids('all'), [fourth, third, second, first])
         r = self.client.get('/api/requests/?section=queue').data
-        self.assertEqual(r['sections'], {'all': 4, 'pending': 1, 'approved': 0, 'queue': 2, 'finished': 1})
+        self.assertEqual(r['sections'], {'all': 4, 'assignment': 1, 'queue': 2, 'finished': 1})
         self.assertEqual(self.client.get('/api/requests/?section=queue&search=Third').data['sections'],
-                         {'all': 1, 'pending': 0, 'approved': 0, 'queue': 1, 'finished': 0})
+                         {'all': 1, 'assignment': 0, 'queue': 1, 'finished': 0})
         r = self.client.get('/api/requests/?section=all&status=ASSIGNED').data
         self.assertEqual([x['id'] for x in r['results']], [fourth, third])
         self.assertEqual(r['sections']['all'], 4)  # status narrows the list, not the counts
@@ -180,7 +180,7 @@ class ListRequestTests(Base):
         self.assertEqual(get('search=ICT'), ['Juan Dela Cruz', 'Maria Santos'])
         self.assertEqual(get(f'department={other.pk}'), ['Juan Dela Cruz'])
         self.assertEqual(get(f'department={self.dept.pk}'), ['Maria Santos'])
-        self.assertEqual(get('status=PENDING_APPROVAL,APPROVED'), ['Juan Dela Cruz', 'Maria Santos'])
+        self.assertEqual(get('status=FOR_ASSIGNMENT,ASSIGNED'), ['Juan Dela Cruz', 'Maria Santos'])
         self.assertEqual(get('status=COMPLETED'), [])
         today = date.today().isoformat()
         self.assertEqual(len(get(f'date_from={today}&date_to={today}')), 2)

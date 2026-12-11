@@ -10,9 +10,9 @@ import PageHeader from '../components/PageHeader'
 import SectionTabs from '../components/SectionTabs'
 import Performance from '../components/Performance'
 
-const TILES = ['PENDING_APPROVAL', 'APPROVED', 'ASSIGNED', 'IN_PROGRESS', 'FOR_RECOMMENDATION']
+const TILES = ['FOR_ASSIGNMENT', 'ASSIGNED', 'IN_PROGRESS', 'FOR_RECOMMENDATION']
 // Which job request section holds each open status.
-const SECTION_OF = { PENDING_APPROVAL: 'pending', APPROVED: 'approved', ASSIGNED: 'queue', IN_PROGRESS: 'queue', FOR_RECOMMENDATION: 'queue' }
+const SECTION_OF = { FOR_ASSIGNMENT: 'assignment', ASSIGNED: 'queue', IN_PROGRESS: 'queue', FOR_RECOMMENDATION: 'queue' }
 
 // The admin's and front desk's dashboard is split into three sections; IT personnel only have their queues.
 const SECTIONS = [

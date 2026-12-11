@@ -1,8 +1,7 @@
 import { STATUS_LABELS } from '../api'
 
 const STYLES = {
-  PENDING_APPROVAL: 'bg-st-pending-bg text-st-pending',
-  APPROVED: 'bg-st-approved-bg text-st-approved',
+  FOR_ASSIGNMENT: 'bg-st-pending-bg text-st-pending',
   DISAPPROVED: 'bg-st-disapproved-bg text-st-disapproved',
   ASSIGNED: 'bg-st-assigned-bg text-st-assigned',
   IN_PROGRESS: 'bg-st-progress-bg text-st-progress',

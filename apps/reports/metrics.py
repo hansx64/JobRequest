@@ -7,24 +7,24 @@ from apps.job_requests.models import OPEN_STATUSES, Status
 
 def timings(history):
     """From a request's status history (oldest first):
-    approval_wait = encoded -> approved; active = approved -> COMPLETED minus every FOR_RECOMMENDATION period.
+    assignment_wait = encoded -> first ASSIGNED; active = encoded -> COMPLETED minus every FOR_RECOMMENDATION period.
     Either is None when the request hasn't reached that point."""
     encoded = history[0].changed_at if history else None
-    approved = completed = pause_start = None
+    assigned = completed = pause_start = None
     paused = timedelta(0)
     for h in history:
         if pause_start is not None:  # any change out of FOR_RECOMMENDATION ends the pause
             paused += h.changed_at - pause_start
             pause_start = None
-        if h.to_status == Status.APPROVED and approved is None:
-            approved = h.changed_at
+        if h.to_status == Status.ASSIGNED and assigned is None:
+            assigned = h.changed_at
         elif h.to_status == Status.FOR_RECOMMENDATION:
             pause_start = h.changed_at
         elif h.to_status == Status.COMPLETED:
             completed = h.changed_at
     return {
-        'approval_wait': approved - encoded if approved else None,
-        'active': completed - approved - paused if completed and approved else None,
+        'assignment_wait': assigned - encoded if assigned else None,
+        'active': completed - encoded - paused if completed else None,
     }
 
 
@@ -57,7 +57,7 @@ CLOSED_OTHER = {Status.DISAPPROVED, Status.CANCELLED, Status.CLOSED_UNRESOLVED}
 
 def summarize(jobs):
     """One row of counts and average times for a list of jobs (each with `_t` timings attached)."""
-    waits = [j._t['approval_wait'] for j in jobs if j._t['approval_wait'] is not None]
+    waits = [j._t['assignment_wait'] for j in jobs if j._t['assignment_wait'] is not None]
     actives = [j._t['active'] for j in jobs if j._t['active'] is not None]
     avg = lambda xs: hours(sum(xs, timedelta(0)) / len(xs)) if xs else None  # noqa: E731
     return {
@@ -65,7 +65,7 @@ def summarize(jobs):
         'open': sum(j.status in OPEN_STATUSES for j in jobs),
         'completed': sum(j.status == Status.COMPLETED for j in jobs),
         'closed_other': sum(j.status in CLOSED_OTHER for j in jobs),
-        'avg_approval_wait_hours': avg(waits),
+        'avg_assignment_wait_hours': avg(waits),
         'avg_active_hours': avg(actives),
     }
 

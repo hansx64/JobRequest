@@ -8,7 +8,6 @@ const today = () => new Date().toLocaleDateString('en-CA') // YYYY-MM-DD in loca
 
 // Server decides which actions the user has (job.actions); this only says how each one looks and asks.
 export const ACTIONS = {
-  approve: { label: 'Approve', style: 'btn-primary', kind: 'remarks', url: 'approve' },
   assign: { label: 'Assign personnel', style: 'btn-primary', kind: 'personnel', url: 'assign' },
   start: { label: 'Start job', style: 'btn-primary', kind: 'confirm', url: 'start' },
   encode_result: { label: 'Update form', style: 'btn-primary', kind: 'result', url: 'encode-result' },
@@ -19,12 +18,11 @@ export const ACTIONS = {
 }
 
 const COPY = {
-  approve: { title: 'Approve request', submit: 'Approve', note: 'The front desk can then assign IT personnel.' },
-  disapprove: { title: 'Disapprove request', submit: 'Disapprove', note: 'This is final. A disapproved request can’t be resubmitted.' },
+  disapprove: { title: 'Disapprove request', submit: 'Disapprove', note: 'Reject this request instead of assigning it. This is final; a disapproved request can’t be resubmitted.' },
   assign: { title: 'Assign IT personnel', submit: 'Assign' },
   start: { title: 'Start job', submit: 'Start job' },
   encode_result: { title: 'Update form', submit: 'Save result', note: 'Record what the IT personnel wrote on the returned form.' },
-  resume: { title: 'Resume job', submit: 'Resume job', note: 'The part is available. This starts a new assignment cycle without a new approval.' },
+  resume: { title: 'Resume job', submit: 'Resume job', note: 'The part is available. This starts a new assignment cycle.' },
   set_personnel: { title: 'Change personnel', submit: 'Save personnel', note: 'The status stays the same. The change is logged.' },
   close_unresolved: { title: 'Close as unresolved', submit: 'Close request', note: 'Use this when the job can’t go ahead, e.g. the part was denied. This is final.' },
 }
@@ -47,7 +45,6 @@ export default function ActionDialog({ action, job, onClose, onDone }) {
     setBusy(true)
     setErrors({})
     const body = {
-      remarks: { remarks: form.remarks },
       reason: { reason: form.reason },
       personnel: action === 'resume' ? { personnel: form.personnel, part_available_at: form.part_available_at } : { personnel: form.personnel },
       confirm: {},
@@ -73,7 +70,6 @@ export default function ActionDialog({ action, job, onClose, onDone }) {
           <p>Start the job for <strong>{current.personnel.filter((p) => !p.removed_at).map((p) => p.full_name).join(', ')}</strong>?
             <span className="mt-2 block text-sm text-muted">It moves to In progress and now is recorded as the date released.</span></p>
         )}
-        {kind === 'remarks' && <Field as="textarea" id="a-remarks" label="Remarks (optional)" rows={3} value={form.remarks} onChange={set('remarks')} error={errors.remarks} autoFocus />}
         {kind === 'reason' && <Field as="textarea" id="a-reason" label="Reason" required rows={3} value={form.reason} onChange={set('reason')} error={errors.reason} autoFocus />}
         {kind === 'personnel' && (
           <>

@@ -30,7 +30,6 @@ class WorkflowBase(Base):
     def to(self, status):
         """Walk the request along the happy path until it reaches `status`."""
         path = [
-            (S.APPROVED, self.admin, 'approve', {}),
             (S.ASSIGNED, self.desk, 'assign', {'personnel': [self.tech.pk]}),
             (S.IN_PROGRESS, self.desk, 'start', {}),
             (S.FOR_RECOMMENDATION, self.desk, 'encode-result',
@@ -49,7 +48,6 @@ class WorkflowBase(Base):
 
 class HappyPathTests(WorkflowBase):
     def test_full_cycle_with_pause_and_resume(self):
-        self.ok(self.admin, 'approve', {'remarks': 'Go'})
         self.ok(self.desk, 'assign', {'personnel': [self.tech.pk, self.tech2.pk, self.tech.pk]})
         self.ok(self.desk, 'print')
         self.ok(self.desk, 'start')
@@ -63,19 +61,20 @@ class HappyPathTests(WorkflowBase):
         data = self.ok(self.desk, 'encode-result', {**RESULT, 'outcome': 'COMPLETED'})
         self.assertEqual(data['status'], S.COMPLETED)
         self.assertIsNotNone(data['closed_at'])
-        self.assertEqual(data['approval']['decision'], 'APPROVED')
+        self.assertIsNone(data['approval'])  # no approval step
         self.assertEqual(data['assignments'][1]['result']['outcome'], 'COMPLETED')
         self.assertEqual([h['to_status'] for h in data['history']], [
-            S.PENDING_APPROVAL, S.APPROVED, S.ASSIGNED, S.IN_PROGRESS, S.FOR_RECOMMENDATION,
+            S.FOR_ASSIGNMENT, S.ASSIGNED, S.IN_PROGRESS, S.FOR_RECOMMENDATION,
             S.ASSIGNED, S.IN_PROGRESS, S.COMPLETED])
-        self.assertEqual(ActivityLog.objects.filter(action='STATUS_CHANGED').count(), 7)
+        self.assertEqual(ActivityLog.objects.filter(action='STATUS_CHANGED').count(), 6)
         self.assertEqual(data['actions'], ['print_job_order'])  # final: no status actions
 
     def test_disapprove_requires_reason_and_is_final(self):
         self.assertIn('reason', self.post(self.admin, 'disapprove', {'reason': '  '}).data)
         data = self.ok(self.admin, 'disapprove', {'reason': 'Not ICT work'})
         self.assertEqual((data['status'], data['approval']['remarks']), (S.DISAPPROVED, 'Not ICT work'))
-        self.assertEqual(self.post(self.admin, 'approve').status_code, 409)
+        self.assertEqual(self.post(self.desk, 'assign', {'personnel': [self.tech.pk]}).status_code, 409)
+        self.assertEqual(self.post(self.admin, 'approve').status_code, 404)  # the approval step is gone
 
     def test_close_unresolved(self):
         self.to(S.FOR_RECOMMENDATION)
@@ -89,12 +88,11 @@ class HappyPathTests(WorkflowBase):
 
     def test_cancel_was_removed(self):  # the office uses Disapprove instead
         self.assertEqual(self.post(self.admin, 'cancel', {'reason': 'x'}).status_code, 404)
-        self.assertEqual(self.status(), S.PENDING_APPROVAL)
+        self.assertEqual(self.status(), S.FOR_ASSIGNMENT)
 
 
 class RuleTests(WorkflowBase):
     ACTIONS = {  # url, user, valid input
-        'approve': ('approve', 'admin', {}),
         'disapprove': ('disapprove', 'admin', {'reason': 'x'}),
         'assign': ('assign', 'desk', {'personnel': ['tech']}),
         'start': ('start', 'desk', {}),
@@ -108,10 +106,10 @@ class RuleTests(WorkflowBase):
         return {k: [self.tech.pk] if v == ['tech'] else v for k, v in data.items()}
 
     def test_every_action_is_refused_from_every_other_status(self):
-        reachable = [S.PENDING_APPROVAL, S.APPROVED, S.ASSIGNED, S.IN_PROGRESS, S.FOR_RECOMMENDATION]
+        reachable = [S.FOR_ASSIGNMENT, S.ASSIGNED, S.IN_PROGRESS, S.FOR_RECOMMENDATION]
         for status in reachable + [S.DISAPPROVED]:
             self.job = self.create()['id']
-            self.to(status if status != S.DISAPPROVED else S.PENDING_APPROVAL)
+            self.to(status if status != S.DISAPPROVED else S.FOR_ASSIGNMENT)
             if status == S.DISAPPROVED:
                 self.ok(self.admin, 'disapprove', {'reason': 'x'})
             for name, (url, who, data) in self.ACTIONS.items():
@@ -127,22 +125,21 @@ class RuleTests(WorkflowBase):
             for user in others:
                 r = self.post(user, url, self.data_for(data))
                 self.assertIn(r.status_code, (403, 404), f'{name} as {user.role}')  # 404: IT can't see it
-        self.assertEqual(self.status(), S.PENDING_APPROVAL)
+        self.assertEqual(self.status(), S.FOR_ASSIGNMENT)
 
     def test_rules_match_design_table(self):
         self.assertEqual({a for a, (_, roles) in RULES.items() if roles == {Role.ADMIN}},
-                         {'approve', 'disapprove', 'close_unresolved'})
+                         {'disapprove', 'close_unresolved'})
 
 
 class ValidationTests(WorkflowBase):
     def test_assign_needs_active_it_personnel(self):
-        self.to(S.APPROVED)
         self.assertIn('personnel', self.post(self.desk, 'assign', {'personnel': []}).data)
         self.assertIn('personnel', self.post(self.desk, 'assign', {'personnel': [self.desk.pk]}).data)
         self.tech.is_active = False
         self.tech.save()
         self.assertIn('personnel', self.post(self.desk, 'assign', {'personnel': [self.tech.pk]}).data)
-        self.assertEqual(self.status(), S.APPROVED)
+        self.assertEqual(self.status(), S.FOR_ASSIGNMENT)
 
     def test_result_validation(self):
         self.to(S.IN_PROGRESS)

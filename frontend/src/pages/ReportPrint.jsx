@@ -51,8 +51,8 @@ export default function ReportPrint() {
         </header>
 
         <dl className="mt-[4mm] grid grid-cols-6 gap-[3mm]">
-          {[['Requests', t.total], ['Open', t.open], ['Completed', t.completed], ['Disapproved, cancelled or unresolved', t.closed_other],
-            ['Avg approval wait', formatHours(t.avg_approval_wait_hours)], ['Avg completion time', formatHours(t.avg_active_hours)]].map(([label, value]) => (
+          {[['Requests', t.total], ['Open', t.open], ['Completed', t.completed], ['Disapproved or unresolved', t.closed_other],
+            ['Avg wait for assignment', formatHours(t.avg_assignment_wait_hours)], ['Avg completion time', formatHours(t.avg_active_hours)]].map(([label, value]) => (
             <div key={label} className="rounded border border-[#d4d4d8] px-[3mm] py-[2mm]">
               <dt className="text-[7.5pt] text-[#555]">{label}</dt>
               <dd className="text-[14pt] font-semibold tabular-nums">{value}</dd>

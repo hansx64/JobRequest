@@ -1,6 +1,6 @@
 # ICT Job Request Processing and Monitoring System
 
-An internal web app for encoding, approving, assigning and tracking ICT job requests on the office LAN.
+An internal web app for encoding, assigning and tracking ICT job requests on the office LAN.
 Backend: Django + DRF (session login). Frontend: React + Vite + Tailwind in `frontend/`.
 
 ## Requirements
@@ -52,7 +52,7 @@ cd frontend && npm run build
 - `deploy/` and `DEPLOY.md`: Nginx, services, backups and the LAN install. On Windows, `deploy\windows\make-package.ps1` builds the offline installer (Setup.exe and a zip) for the server.
 
 ## Workflow
-`PENDING_APPROVAL → APPROVED | DISAPPROVED`, then `APPROVED → ASSIGNED → IN_PROGRESS → COMPLETED | FOR_RECOMMENDATION`. After assigning, the front desk presses "Start job" (printing the form doesn't change the status), which moves it to IN_PROGRESS; then "Update form".
+`FOR_ASSIGNMENT → ASSIGNED | DISAPPROVED` (no approval step; the admin can still disapprove), then `ASSIGNED → IN_PROGRESS → COMPLETED | FOR_RECOMMENDATION`. After assigning, the front desk presses "Start job" (printing the form doesn't change the status), which moves it to IN_PROGRESS; then "Update form".
 From there, `FOR_RECOMMENDATION → ASSIGNED` (a new cycle) or `CLOSED_UNRESOLVED`.
 The allowed moves and roles are the `RULES` table in `apps/job_requests/services.py`.
 
@@ -72,10 +72,10 @@ Every endpoint needs a signed-in session, except `csrf` and `login`. Roles are c
 | GET, POST, PATCH | `/api/users/`, `/api/users/<id>/` | admin (no delete) |
 | GET | `/api/personnel/` | admin, front desk (active IT personnel) |
 | GET / POST, PATCH | `/api/departments/`, `/api/categories/` | everyone / admin (`?active=1` for dropdowns) |
-| GET | `/api/requests/` | everyone (IT personnel: their jobs). Filters: `search`, `status` (comma list), `department`, `category`, `date_from`, `date_to`, `page`; `section=all` (newest first), `pending`, `approved`, `queue` (assigned, in progress, paused; these three oldest first) or `finished` (latest closed first); returns `sections` counts |
+| GET | `/api/requests/` | everyone (IT personnel: their jobs). Filters: `search`, `status` (comma list), `department`, `category`, `date_from`, `date_to`, `page`; `section=all` (newest first), `assignment` (waiting for IT personnel), `queue` (assigned, in progress, paused; these three oldest first) or `finished` (latest closed first); returns `sections` counts |
 | POST | `/api/requests/` | front desk (T1) |
 | GET, PATCH | `/api/requests/<id>/` | everyone / admin and front desk while open |
-| POST | `/api/requests/<id>/approve/`, `disapprove/`, `close-unresolved/` | admin |
+| POST | `/api/requests/<id>/disapprove/`, `close-unresolved/` | admin |
 | POST | `/api/requests/<id>/assign/`, `encode-result/`, `resume/`, `set-personnel/` | front desk |
 | POST | `/api/requests/<id>/print/`, `start/` | front desk |
 | GET / PATCH | `/api/settings/` | everyone / admin |

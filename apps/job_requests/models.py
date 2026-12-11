@@ -41,8 +41,7 @@ class RequestCategory(TimeStamped):
 
 
 class Status(models.TextChoices):
-    PENDING_APPROVAL = 'PENDING_APPROVAL', 'Pending approval'
-    APPROVED = 'APPROVED', 'Approved'
+    FOR_ASSIGNMENT = 'FOR_ASSIGNMENT', 'For assignment'  # old history rows may still say PENDING_APPROVAL or APPROVED
     DISAPPROVED = 'DISAPPROVED', 'Disapproved'
     ASSIGNED = 'ASSIGNED', 'Assigned'
     IN_PROGRESS = 'IN_PROGRESS', 'In progress'
@@ -52,7 +51,7 @@ class Status(models.TextChoices):
     CANCELLED = 'CANCELLED', 'Cancelled'
 
 
-OPEN_STATUSES = {Status.PENDING_APPROVAL, Status.APPROVED, Status.ASSIGNED, Status.IN_PROGRESS, Status.FOR_RECOMMENDATION}
+OPEN_STATUSES = {Status.FOR_ASSIGNMENT, Status.ASSIGNED, Status.IN_PROGRESS, Status.FOR_RECOMMENDATION}
 
 
 class Priority(models.TextChoices):
@@ -95,7 +94,7 @@ class JobRequest(TimeStamped):
     equipment_brand_model = models.CharField(max_length=150, blank=True)
     serial_no = models.CharField(max_length=100, blank=True)
     property_no = models.CharField(max_length=100, blank=True)
-    status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING_APPROVAL, db_index=True,
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.FOR_ASSIGNMENT, db_index=True,
                               editable=False)  # only services.py changes it
     created_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name='+')
     closed_at = models.DateTimeField(null=True, blank=True, editable=False)
@@ -138,7 +137,7 @@ class RequestApproval(TimeStamped):
 
 
 class RequestAssignment(TimeStamped):
-    """One assignment cycle. Cycle 1 comes from approval; cycles 2+ start when a paused job resumes."""
+    """One assignment cycle. Cycle 1 comes from the first assignment; cycles 2+ start when a paused job resumes."""
     job_request = models.ForeignKey(JobRequest, on_delete=models.PROTECT, related_name='assignments')
     cycle_no = models.PositiveSmallIntegerField()
     assigned_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name='+')

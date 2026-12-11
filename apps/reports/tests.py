@@ -22,30 +22,29 @@ def at(hours):
 
 
 class TimingTests(SimpleTestCase):
-    def test_active_time_excludes_paused_periods_and_approval_wait(self):
-        history = [H(to_status=S.PENDING_APPROVAL, changed_at=at(0)), H(to_status=S.APPROVED, changed_at=at(5)),
-                   H(to_status=S.ASSIGNED, changed_at=at(6)), H(to_status=S.IN_PROGRESS, changed_at=at(7)),
+    def test_active_time_runs_from_encoding_and_excludes_paused_periods(self):
+        history = [H(to_status=S.FOR_ASSIGNMENT, changed_at=at(0)), H(to_status=S.ASSIGNED, changed_at=at(6)), H(to_status=S.IN_PROGRESS, changed_at=at(7)),
                    H(to_status=S.FOR_RECOMMENDATION, changed_at=at(10)), H(to_status=S.ASSIGNED, changed_at=at(58)),
                    H(to_status=S.IN_PROGRESS, changed_at=at(59)), H(to_status=S.FOR_RECOMMENDATION, changed_at=at(60)),
                    H(to_status=S.ASSIGNED, changed_at=at(70)), H(to_status=S.IN_PROGRESS, changed_at=at(71)),
                    H(to_status=S.COMPLETED, changed_at=at(75))]
         t = timings(history)
-        self.assertEqual(t['approval_wait'], timedelta(hours=5))
-        self.assertEqual(t['active'], timedelta(hours=75 - 5 - 48 - 10))
+        self.assertEqual(t['assignment_wait'], timedelta(hours=6))  # the first assignment, not later cycles
+        self.assertEqual(t['active'], timedelta(hours=75 - 48 - 10))
 
     def test_unfinished_requests_have_no_times(self):
-        self.assertEqual(timings([H(to_status=S.PENDING_APPROVAL, changed_at=at(0))]),
-                         {'approval_wait': None, 'active': None})
-        t = timings([H(to_status=S.PENDING_APPROVAL, changed_at=at(0)), H(to_status=S.APPROVED, changed_at=at(2))])
-        self.assertEqual((t['approval_wait'], t['active']), (timedelta(hours=2), None))
-        self.assertEqual(timings([]), {'approval_wait': None, 'active': None})
+        self.assertEqual(timings([H(to_status=S.FOR_ASSIGNMENT, changed_at=at(0))]),
+                         {'assignment_wait': None, 'active': None})
+        t = timings([H(to_status=S.FOR_ASSIGNMENT, changed_at=at(0)), H(to_status=S.ASSIGNED, changed_at=at(2))])
+        self.assertEqual((t['assignment_wait'], t['active']), (timedelta(hours=2), None))
+        self.assertEqual(timings([]), {'assignment_wait': None, 'active': None})
 
 
 class DashboardTests(WorkflowBase):
     def test_role_specific_queues(self):
         self.client.force_login(self.admin)
         r = self.client.get('/api/dashboard/').data
-        self.assertEqual(r['queues'][0]['status'], S.PENDING_APPROVAL)
+        self.assertEqual(r['queues'][0]['status'], S.FOR_ASSIGNMENT)
         self.assertEqual(r['queues'][0]['items'][0]['id'], self.job)
         self.assertIsNotNone(r['queues'][0]['items'][0]['since'])
         self.assertEqual(len(r['trend']), 6)
@@ -74,10 +73,10 @@ class DashboardTests(WorkflowBase):
     def test_funnel_counts_each_step_reached(self):
         self.client.force_login(self.admin)
         steps = lambda: self.client.get('/api/dashboard/').data['funnel']  # noqa: E731
-        self.assertEqual(steps()['month'], {'encoded': 1, 'approved': 0, 'assigned': 0, 'in_progress': 0, 'completed': 0})
+        self.assertEqual(steps()['month'], {'encoded': 1, 'assigned': 0, 'in_progress': 0, 'completed': 0})
         self.to(S.IN_PROGRESS)
         f = steps()
-        self.assertEqual(f['month'], {'encoded': 1, 'approved': 1, 'assigned': 1, 'in_progress': 1, 'completed': 0})
+        self.assertEqual(f['month'], {'encoded': 1, 'assigned': 1, 'in_progress': 1, 'completed': 0})
         self.assertEqual(f['year'], f['month'])
         r = self.client.get('/api/dashboard/').data
         self.assertEqual(r['services']['month'], [{'label': 'PC Repair', 'total': 1}])
@@ -88,11 +87,11 @@ class DashboardTests(WorkflowBase):
         self.assertNotIn('funnel', self.client.get('/api/dashboard/').data)
 
     def test_nav_counts_follow_each_roles_inbox(self):
-        for user, n in ((self.admin, 1), (self.desk, 0), (self.tech, 0)):
+        for user, n in ((self.admin, 1), (self.desk, 1), (self.tech, 0)):  # a new request waits for assignment
             self.client.force_login(user)
             self.assertEqual(self.client.get('/api/nav-counts/').data, {'requests': n})
         self.to(S.ASSIGNED)
-        for user, n in ((self.admin, 0), (self.tech, 1)):
+        for user, n in ((self.admin, 0), (self.desk, 0), (self.tech, 1)):
             self.client.force_login(user)
             self.assertEqual(self.client.get('/api/nav-counts/').data, {'requests': n})
         self.client.logout()
@@ -103,7 +102,6 @@ class DashboardTests(WorkflowBase):
         self.to(S.IN_PROGRESS)
         self.ok(self.desk, 'encode-result', {**RESULT, 'outcome': 'COMPLETED'})
         self.job = second
-        self.to(S.APPROVED)
         self.ok(self.desk, 'assign', {'personnel': [self.tech2.pk]})
         self.client.force_login(self.desk)
         month = self.client.get('/api/dashboard/').data['performance']['month']
@@ -130,21 +128,21 @@ class ReportTests(WorkflowBase):
     def complete(self):
         self.to(S.IN_PROGRESS)
         self.ok(self.desk, 'encode-result', {**RESULT, 'outcome': 'COMPLETED'})
-        # Pretend approval took 2h and the job 3h, so averages are checkable.
+        # Pretend assigning took 2h and the whole job 5h, so averages are checkable.
         h = {x.to_status: x for x in RequestStatusHistory.objects.filter(job_request=self.job)}
-        base = h[S.PENDING_APPROVAL].changed_at
-        RequestStatusHistory.objects.filter(pk=h[S.APPROVED].pk).update(changed_at=base + timedelta(hours=2))
+        base = h[S.FOR_ASSIGNMENT].changed_at
+        RequestStatusHistory.objects.filter(pk=h[S.ASSIGNED].pk).update(changed_at=base + timedelta(hours=2))
         RequestStatusHistory.objects.filter(pk=h[S.COMPLETED].pk).update(changed_at=base + timedelta(hours=5))
 
     def test_report_groups_and_averages(self):
         self.complete()
-        self.create()  # still pending
+        self.create()  # still waiting for assignment
         self.client.force_login(self.admin)
         r = self.client.get('/api/reports/?group_by=status').data
         self.assertEqual(r['totals']['total'], 2)
-        self.assertEqual({row['label']: row['total'] for row in r['rows']}, {'Completed': 1, 'Pending approval': 1})
-        self.assertEqual(r['totals']['avg_approval_wait_hours'], 2.0)
-        self.assertEqual(r['totals']['avg_active_hours'], 3.0)
+        self.assertEqual({row['label']: row['total'] for row in r['rows']}, {'Completed': 1, 'For assignment': 1})
+        self.assertEqual(r['totals']['avg_assignment_wait_hours'], 2.0)
+        self.assertEqual(r['totals']['avg_active_hours'], 5.0)
         r = self.client.get('/api/reports/?group_by=personnel').data
         self.assertEqual({row['label'] for row in r['rows']}, {'Tech', 'Not assigned'})
         for group in ('department', 'category', 'day', 'week', 'month'):
@@ -177,7 +175,7 @@ class ReportTests(WorkflowBase):
         self.assertEqual(len(media), 2)  # the MPSU header banner on each sheet
         self.assertEqual((wb['Summary']['A8'].value, wb['Summary']['A9'].value), ('Registrar', 'All requests'))
         req = wb['Requests']
-        self.assertEqual((req['A7'].value, req['J8'].value, req['M8'].value), ('Control no.', 'Completed', 3.0))
+        self.assertEqual((req['A7'].value, req['J8'].value, req['M8'].value), ('Control no.', 'Completed', 5.0))
         self.assertEqual(req['I8'].value, 'Tech')  # IT personnel
         self.assertEqual((req['C8'].data_type, req['C8'].value), ('s', '=HYPERLINK("http://evil","x")'))
         # The preview document holds the same rows as the workbook.
@@ -189,7 +187,7 @@ class ReportTests(WorkflowBase):
 
 class ActivityLogTests(WorkflowBase):
     def test_admin_can_browse_and_filter(self):
-        self.to(S.APPROVED)
+        self.to(S.ASSIGNED)
         self.client.force_login(self.admin)
         r = self.client.get('/api/activity/?action=STATUS_CHANGED').data
         self.assertEqual(r['count'], 1)

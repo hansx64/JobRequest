@@ -20,8 +20,9 @@ api.interceptors.response.use(undefined, (error) => {
 export const ROLE_LABELS = { ADMIN: 'Admin', FRONT_DESK: 'Front desk', IT_PERSONNEL: 'IT personnel' }
 
 export const STATUS_LABELS = {
-  PENDING_APPROVAL: 'Pending approval',
-  APPROVED: 'Approved',
+  FOR_ASSIGNMENT: 'For assignment',
+  PENDING_APPROVAL: 'Pending approval', // old history only: the approval step was removed
+  APPROVED: 'Approved', // old history only
   DISAPPROVED: 'Disapproved',
   ASSIGNED: 'Assigned',
   IN_PROGRESS: 'In progress',

@@ -80,10 +80,6 @@ def not_future(value):
     return value
 
 
-class RemarksInput(serializers.Serializer):
-    remarks = serializers.CharField(required=False, allow_blank=True, default='')
-
-
 class ReasonInput(serializers.Serializer):
     reason = serializers.CharField(allow_blank=True)  # emptiness checked in services with a clear message
 
@@ -160,7 +156,7 @@ class JobRequestSerializer(serializers.ModelSerializer):
         return available_actions(job, self.context['request'].user)
 
     def get_turnaround_hours(self, job):
-        # Same rule as the reports' completion time: approval to COMPLETED, minus FOR_RECOMMENDATION pauses.
+        # Same rule as the reports' completion time: encoded to COMPLETED, minus FOR_RECOMMENDATION pauses.
         return hours(timings(list(job.history.all()))['active'])
 
     def _check_active(self, value, field):

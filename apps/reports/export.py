@@ -18,8 +18,8 @@ from apps.job_requests.views import SETTINGS
 from .metrics import build_report, hours
 
 NOTES = [
-    'Completion time runs from approval to completion and leaves out time spent waiting for parts (For recommendation).',
-    'Approval wait runs from the job request to its approval.',
+    'Completion time runs from encoding to completion and leaves out time spent waiting for parts (For recommendation).',
+    'Wait for assignment runs from encoding to the first assignment of IT personnel.',
     'In the summary, a request with several services or IT personnel counts once under each.',
 ]
 
@@ -45,7 +45,7 @@ def report_document(user, date_from, date_to, group_by, jobs):
     saved = dict(SystemSetting.objects.filter(key__in=SETTINGS).values_list('key', 'value'))
     t = report['totals']
     summary_row = lambda label, r: [label, r['total'], r['open'], r['completed'], r['closed_other'],  # noqa: E731
-                                    r['avg_approval_wait_hours'], r['avg_active_hours']]
+                                    r['avg_assignment_wait_hours'], r['avg_active_hours']]
     local = lambda dt: timezone.localtime(dt).replace(tzinfo=None) if dt else None  # noqa: E731
     return {
         'title': 'Job Request Report',
@@ -57,7 +57,7 @@ def report_document(user, date_from, date_to, group_by, jobs):
         'sheets': [
             {'name': 'Summary',
              'columns': [(report['group_label'], 'text'), ('Total', 'int'), ('Open', 'int'), ('Completed', 'int'),
-                         ('Disapproved, cancelled or unresolved', 'int'), ('Avg approval wait (h)', 'hours'),
+                         ('Disapproved or unresolved', 'int'), ('Avg wait for assignment (h)', 'hours'),
                          ('Avg completion time (h)', 'hours')],
              'rows': [summary_row(r['label'], r) for r in report['rows']],
              'total': summary_row('All requests', t)},
@@ -65,10 +65,10 @@ def report_document(user, date_from, date_to, group_by, jobs):
              'columns': [('Control no.', 'text'), ('Date requested', 'datetime'), ('Client', 'text'),
                          ('Position', 'text'), ('Office', 'text'), ('Services', 'text'), ('Details', 'long'),
                          ('Equipment', 'text'), ('IT personnel', 'text'), ('Status', 'text'),
-                         ('Date finished', 'datetime'), ('Approval wait (h)', 'hours'), ('Completion time (h)', 'hours')],
+                         ('Date finished', 'datetime'), ('Wait for assignment (h)', 'hours'), ('Completion time (h)', 'hours')],
              'rows': [[j.tracking_no, local(j.created_at), j.client_name, j.client_position, j.department.name,
                        _services(j), j.description, _equipment(j), _personnel(j),
-                       j.get_status_display(), local(j.closed_at), hours(j._t['approval_wait']), hours(j._t['active'])]
+                       j.get_status_display(), local(j.closed_at), hours(j._t['assignment_wait']), hours(j._t['active'])]
                       for j in jobs],
              'total': None},
         ],

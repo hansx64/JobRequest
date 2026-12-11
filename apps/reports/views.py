@@ -19,15 +19,15 @@ from .metrics import GROUPS, build_report, hours, local_date, timings
 
 S = Status
 QUEUES = {  # role: [(status, heading)] shown on the dashboard, oldest first
-    Role.ADMIN: [(S.PENDING_APPROVAL, 'Waiting for your approval'), (S.FOR_RECOMMENDATION, 'Paused, waiting for a part')],
-    Role.FRONT_DESK: [(S.APPROVED, 'Approved, ready to assign'), (S.ASSIGNED, 'Assigned, not started yet'),
+    Role.ADMIN: [(S.FOR_ASSIGNMENT, 'Waiting for assignment'), (S.FOR_RECOMMENDATION, 'Paused, waiting for a part')],
+    Role.FRONT_DESK: [(S.FOR_ASSIGNMENT, 'New, ready to assign'), (S.ASSIGNED, 'Assigned, not started yet'),
                       (S.IN_PROGRESS, 'With IT personnel'), (S.FOR_RECOMMENDATION, 'Paused, waiting for a part')],
     Role.IT_PERSONNEL: [(S.ASSIGNED, 'Assigned to you'), (S.IN_PROGRESS, 'In progress')],
 }
 
 
 # The one status per role that means "new work waiting for you": the sidebar's unread badge.
-INBOX = {Role.ADMIN: S.PENDING_APPROVAL, Role.FRONT_DESK: S.APPROVED, Role.IT_PERSONNEL: S.ASSIGNED}
+INBOX = {Role.ADMIN: S.FOR_ASSIGNMENT, Role.FRONT_DESK: S.FOR_ASSIGNMENT, Role.IT_PERSONNEL: S.ASSIGNED}
 
 
 class NavCountsView(APIView):
@@ -83,7 +83,7 @@ class DashboardView(APIView):
                  'completed': done.count(m.strftime('%Y-%m'))} for m in months]
 
 
-FUNNEL = [S.APPROVED, S.ASSIGNED, S.IN_PROGRESS, S.COMPLETED]
+FUNNEL = [S.ASSIGNED, S.IN_PROGRESS, S.COMPLETED]
 
 
 def funnel(start, end):

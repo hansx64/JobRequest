@@ -21,9 +21,8 @@ ASSIGNED_ONCE = {S.ASSIGNED, S.IN_PROGRESS, S.FOR_RECOMMENDATION, S.COMPLETED, S
 
 # action: (statuses it can start from, roles allowed). The design doc's T1-T10 table, plus non-status actions.
 RULES = {
-    'approve': ({S.PENDING_APPROVAL}, ADMIN),                          # T2
-    'disapprove': ({S.PENDING_APPROVAL}, ADMIN),                       # T3
-    'assign': ({S.APPROVED}, DESK),                                    # T4
+    'disapprove': ({S.FOR_ASSIGNMENT}, ADMIN),                         # T3
+    'assign': ({S.FOR_ASSIGNMENT}, DESK),                              # T4
     'start': ({S.ASSIGNED}, DESK),                                     # T5
     'encode_result': ({S.IN_PROGRESS}, DESK),                          # T6, T7
     'resume': ({S.FOR_RECOMMENDATION}, DESK),                          # T8
@@ -112,12 +111,12 @@ def _start_cycle(request, job, personnel, part_available_at=None):
 
 @transaction.atomic
 def create_request(request, data):
-    """T1: front desk encodes a request; it starts at PENDING_APPROVAL."""
+    """T1: front desk encodes a request; it starts at FOR_ASSIGNMENT (no approval step)."""
     data = dict(data)
     categories = data.pop('categories')
     job = JobRequest.objects.create(**data, tracking_no=next_tracking_no(), created_by=request.user)
     job.categories.set(categories)
-    RequestStatusHistory.objects.create(job_request=job, to_status=S.PENDING_APPROVAL,
+    RequestStatusHistory.objects.create(job_request=job, to_status=S.FOR_ASSIGNMENT,
                                         changed_by=request.user, changed_at=job.created_at)
     log_activity(request, 'REQUEST_CREATED', target=job, details={'tracking_no': job.tracking_no})
     return job
@@ -145,18 +144,8 @@ def update_request(request, job, data):
 # --- Status changes ---------------------------------------------------------------------------------------------
 
 @transaction.atomic
-def approve(request, job, remarks=''):
-    """T2"""
-    job = _lock(job, request.user, 'approve')
-    now = _move(request, job, S.APPROVED, remarks)
-    RequestApproval.objects.create(job_request=job, decision=Decision.APPROVED, remarks=remarks,
-                                   decided_by=request.user, decided_at=now)
-    return job
-
-
-@transaction.atomic
 def disapprove(request, job, reason):
-    """T3: final; the request can't be resubmitted."""
+    """T3: the admin rejects a request waiting for assignment; final, it can't be resubmitted."""
     reason = _required(reason, 'reason', 'Give the reason for disapproving.')
     job = _lock(job, request.user, 'disapprove')
     now = _move(request, job, S.DISAPPROVED, reason)
@@ -189,7 +178,7 @@ def encode_result(request, job, data):
 
 @transaction.atomic
 def resume(request, job, personnel, part_available_at):
-    """T8: the part arrived; a new assignment cycle starts without a new approval."""
+    """T8: the part arrived; a new assignment cycle starts."""
     job = _lock(job, request.user, 'resume')
     cycle = _start_cycle(request, job, personnel, part_available_at)
     _move(request, job, S.ASSIGNED, f'Part available on {part_available_at:%b %d, %Y}.',

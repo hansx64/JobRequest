@@ -8,9 +8,7 @@ S = Status
 
 class PrintingTests(WorkflowBase):
     def test_print_is_logged_and_start_job_starts_it(self):
-        self.assertEqual(self.post(self.desk, 'print').status_code, 409)  # pending approval: nothing to print yet
-        self.to(S.APPROVED)
-        self.assertEqual(self.post(self.desk, 'print').status_code, 409)  # approved, but no IT personnel yet
+        self.assertEqual(self.post(self.desk, 'print').status_code, 409)  # no IT personnel yet
         self.ok(self.desk, 'assign', {'personnel': [self.tech.pk]})
         data = self.ok(self.desk, 'print')
         self.assertEqual(data['status'], S.ASSIGNED)  # printing alone doesn't start it

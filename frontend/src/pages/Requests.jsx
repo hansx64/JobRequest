@@ -1,4 +1,4 @@
-import { BadgeCheck, CheckCircle2, Hourglass, LayoutGrid, LayoutList, List, ListOrdered, Plus, Search } from 'lucide-react'
+import { CheckCircle2, Hourglass, LayoutGrid, LayoutList, List, ListOrdered, Plus, Search } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import api, { STATUS_LABELS } from '../api'
@@ -14,17 +14,14 @@ const PAGE = 24
 // Same as ASSIGNED_ONCE in apps/job_requests/services.py: the form prints once IT personnel are assigned.
 const PRINTABLE = new Set(['ASSIGNED', 'IN_PROGRESS', 'FOR_RECOMMENDATION', 'COMPLETED', 'CLOSED_UNRESOLVED'])
 // Status filter, in workflow order. Cancelled is gone (no Cancel action); IT personnel only see jobs once assigned.
-const FILTER_STATUSES = ['PENDING_APPROVAL', 'APPROVED', 'ASSIGNED', 'IN_PROGRESS', 'FOR_RECOMMENDATION', 'COMPLETED', 'DISAPPROVED', 'CLOSED_UNRESOLVED']
+const FILTER_STATUSES = ['FOR_ASSIGNMENT', 'ASSIGNED', 'IN_PROGRESS', 'FOR_RECOMMENDATION', 'COMPLETED', 'DISAPPROVED', 'CLOSED_UNRESOLVED']
 // Same sections as SECTIONS in apps/job_requests/views.py. `ranked`: first come, first served, so cards show #N.
 const SECTIONS = {
   all: { label: 'All', icon: LayoutList, unit: 'in total', hint: 'Every job request', empty: 'No job requests yet.',
     caption: 'Every job request, newest first.' },
-  pending: { label: 'Pending approval', icon: Hourglass, unit: 'pending', hint: 'Waiting for approval', ranked: true,
-    empty: 'Nothing is waiting for approval.',
-    caption: 'Waiting for the admin to approve, in the order they came in.' },
-  approved: { label: 'Approved', icon: BadgeCheck, unit: 'approved', hint: 'Approved, waiting for IT personnel', ranked: true,
-    empty: 'No approved requests are waiting for IT personnel.',
-    caption: 'Approved and waiting to be assigned IT personnel, in the order they came in.' },
+  assignment: { label: 'For assignment', icon: Hourglass, unit: 'waiting', hint: 'Waiting for IT personnel', ranked: true,
+    empty: 'No requests are waiting for IT personnel.',
+    caption: 'New requests waiting to be assigned IT personnel, in the order they came in.' },
   queue: { label: 'Queue', icon: ListOrdered, unit: 'in the queue', hint: 'Assigned, in progress or paused', ranked: true,
     empty: 'The queue is empty.',
     caption: 'With IT personnel or paused for a part, in the order they came in. Number 1 is next.' },
