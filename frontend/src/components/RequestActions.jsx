@@ -15,6 +15,7 @@ export const ACTIONS = {
   set_personnel: { label: 'Change personnel', style: 'btn-secondary', kind: 'personnel', url: 'set-personnel' },
   finish: { label: 'Finished', style: 'btn-primary', kind: 'reason', url: 'finish' },
   disapprove: { label: 'Disapprove', style: 'btn-secondary text-danger', kind: 'reason', url: 'disapprove' },
+  disapprove_job: { label: 'Disapprove', style: 'btn-secondary text-danger', kind: 'reason', url: 'disapprove-job' },
   close_unresolved: { label: 'Close unresolved', style: 'btn-secondary text-danger', kind: 'reason', url: 'close-unresolved' },
 }
 
@@ -25,6 +26,7 @@ const COPY = {
   encode_result: { title: 'Update form', submit: 'Save result', note: 'Record what the IT personnel wrote on the returned form.' },
   resume: { title: 'Resume job', submit: 'Resume job', note: 'The part is available. This starts a new assignment cycle.' },
   set_personnel: { title: 'Change personnel', submit: 'Save personnel', note: 'The status stays the same. The change is logged.' },
+  disapprove_job: { title: 'Disapprove job', submit: 'Disapprove', note: 'Stop this job and reject the request. This is final. Tell the IT personnel to stop work.' },
   finish: { title: 'Mark as finished', submit: 'Mark completed', field: 'Remarks', note: 'Use this when the recommendation was carried out without sending IT personnel again. The job becomes Completed.' },
   close_unresolved: { title: 'Close as unresolved', submit: 'Close request', note: 'Use this when the job can’t go ahead, e.g. the part was denied. This is final.' },
 }

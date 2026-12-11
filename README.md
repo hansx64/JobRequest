@@ -76,7 +76,7 @@ Every endpoint needs a signed-in session, except `csrf` and `login`. Roles are c
 | POST | `/api/requests/` | front desk (T1) |
 | GET, PATCH | `/api/requests/<id>/` | everyone / admin and front desk while open |
 | POST | `/api/requests/<id>/disapprove/`, `close-unresolved/` | admin |
-| POST | `/api/requests/<id>/assign/`, `encode-result/`, `resume/`, `finish/`, `set-personnel/` | front desk |
+| POST | `/api/requests/<id>/assign/`, `encode-result/`, `resume/`, `finish/`, `disapprove-job/`, `set-personnel/` | front desk |
 | POST | `/api/requests/<id>/print/`, `start/` | front desk |
 | GET / PATCH | `/api/settings/` | everyone / admin |
 | GET | `/api/dashboard/` | everyone (per role) |

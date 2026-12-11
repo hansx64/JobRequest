@@ -150,6 +150,11 @@ class JobRequestViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, mixins.R
         services.disapprove(request, self.get_object(), **self._input(sz.ReasonInput))
         return self._respond()
 
+    @action(detail=True, methods=['post'], url_path='disapprove-job')
+    def disapprove_job(self, request, pk=None):
+        services.disapprove(request, self.get_object(), **self._input(sz.ReasonInput), action='disapprove_job')
+        return self._respond()
+
     @action(detail=True, methods=['post'])
     def assign(self, request, pk=None):
         services.assign(request, self.get_object(), **self._input(sz.PersonnelInput))

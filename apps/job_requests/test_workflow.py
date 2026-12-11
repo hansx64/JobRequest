@@ -81,11 +81,13 @@ class HappyPathTests(WorkflowBase):
         # approved before the approval step was removed: the one approval row becomes the disapproval
         RequestApproval.objects.create(job_request_id=self.job, decision=Decision.APPROVED, decided_by=self.admin,
                                        decided_at=date(2026, 1, 5))
-        self.assertEqual(self.post(self.desk, 'disapprove', {'reason': 'x'}).status_code, 403)
-        data = self.ok(self.admin, 'disapprove', {'reason': 'Unit is not university property'})
+        self.assertEqual(self.post(self.admin, 'disapprove-job', {'reason': 'x'}).status_code, 403)
+        self.assertEqual(self.post(self.admin, 'disapprove', {'reason': 'x'}).status_code, 409)  # admin: only before assignment
+        self.assertIn('reason', self.post(self.desk, 'disapprove-job', {'reason': ''}).data)
+        data = self.ok(self.desk, 'disapprove-job', {'reason': 'Unit is not university property'})
         self.assertEqual((data['status'], data['approval']['decision'], data['approval']['remarks']),
                          (S.DISAPPROVED, Decision.DISAPPROVED, 'Unit is not university property'))
-        self.assertEqual(data['actions'], [])  # final
+        self.assertEqual(data['actions'], [])  # final; printing needs a status with an open or finished cycle
 
     def test_close_unresolved(self):
         self.to(S.FOR_RECOMMENDATION)
@@ -112,6 +114,7 @@ class HappyPathTests(WorkflowBase):
 class RuleTests(WorkflowBase):
     ACTIONS = {  # url, user, valid input
         'disapprove': ('disapprove', 'admin', {'reason': 'x'}),
+        'disapprove_job': ('disapprove-job', 'desk', {'reason': 'x'}),
         'assign': ('assign', 'desk', {'personnel': ['tech']}),
         'start': ('start', 'desk', {}),
         'encode_result': ('encode-result', 'desk', {**RESULT, 'outcome': 'COMPLETED'}),

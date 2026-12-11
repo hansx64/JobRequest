@@ -79,7 +79,7 @@ This project uses three skills. Load each one at the moments below. Don't skip a
 FOR ASSIGNMENT → ASSIGNED | DISAPPROVED (final)
 ASSIGNED → IN PROGRESS → COMPLETED (final)
                                   → FOR RECOMMENDATION
-                       → DISAPPROVED (final; admin, from IN PROGRESS)
+                       → DISAPPROVED (final; front desk, from IN PROGRESS)
 FOR RECOMMENDATION → ASSIGNED (part arrived: new assignment cycle)
                    → COMPLETED (final; finished without a new cycle)
                    → CLOSED_UNRESOLVED (final)
@@ -91,7 +91,8 @@ FOR RECOMMENDATION means the job can't be finished yet, e.g. a replacement part 
 |---|---|---|---|---|
 | T1 | new → FOR_ASSIGNMENT | Encode request | Front desk | Tracking no., client details, department, services (one or more categories), description, optional equipment. No priority: first come, first served. |
 | T2 | (removed) | Approve | | No approval step since 2026-12-11. Old requests keep their PENDING_APPROVAL/APPROVED history rows. |
-| T3 | FOR_ASSIGNMENT or IN_PROGRESS → DISAPPROVED | Disapprove | Admin | **Reason required.** Final, no resubmission. From IN_PROGRESS since 2026-12-11. |
+| T3 | FOR_ASSIGNMENT → DISAPPROVED | Disapprove | Admin | **Reason required.** Final, no resubmission. |
+| T3b | IN_PROGRESS → DISAPPROVED | Disapprove | Front desk | **Reason required.** Final. Added 2026-12-11. |
 | T4 | FOR_ASSIGNMENT → ASSIGNED | Assign | Front desk | Cycle 1, one or more personnel |
 | T5 | ASSIGNED → IN_PROGRESS | Start job | Front desk | A button on the request, printed or not; records the date released. Printing never changes the status (a printed, not started job is flagged on the dashboard). Only the front desk prints. |
 | T6 | IN_PROGRESS → COMPLETED | Update form (returned form) | Front desk | Work performed, findings, date performed, date returned |
