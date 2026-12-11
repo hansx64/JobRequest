@@ -163,9 +163,9 @@ class QueueSectionTests(Base):
         self.assertEqual(ids('finished'), [second])
         self.assertEqual(ids('all'), [fourth, third, second, first])
         r = self.client.get('/api/requests/?section=assigned').data
-        self.assertEqual(r['sections'], {'all': 4, 'assignment': 1, 'assigned': 1, 'in_progress': 1, 'finished': 1})
+        self.assertEqual(r['sections'], {'all': 4, 'assignment': 1, 'assigned': 1, 'in_progress': 1, 'recommendation': 0, 'finished': 1})
         self.assertEqual(self.client.get('/api/requests/?section=assigned&search=Third').data['sections'],
-                         {'all': 1, 'assignment': 0, 'assigned': 1, 'in_progress': 0, 'finished': 0})
+                         {'all': 1, 'assignment': 0, 'assigned': 1, 'in_progress': 0, 'recommendation': 0, 'finished': 0})
         r = self.client.get('/api/requests/?section=all&status=ASSIGNED,IN_PROGRESS').data
         self.assertEqual([x['id'] for x in r['results']], [fourth, third])
         self.assertEqual(r['sections']['all'], 4)  # status narrows the list, not the counts

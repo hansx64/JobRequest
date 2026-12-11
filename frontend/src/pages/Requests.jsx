@@ -1,4 +1,4 @@
-import { CheckCircle2, Hourglass, LayoutGrid, LayoutList, List, Plus, Search, UserCheck, Wrench } from 'lucide-react'
+import { CheckCircle2, Hourglass, LayoutGrid, LayoutList, List, PauseCircle, Plus, Search, UserCheck, Wrench } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import api, { STATUS_LABELS } from '../api'
@@ -27,12 +27,15 @@ const SECTIONS = {
     caption: 'Assigned to IT personnel but not started yet, in the order they came in. Number 1 is next.' },
   in_progress: { label: 'In progress', icon: Wrench, unit: 'in progress', hint: 'Started, form not returned yet', ranked: true,
     empty: 'No jobs are in progress.',
-    caption: 'Started jobs waiting for their returned form, in the order they came in. Paused jobs are under All.' },
+    caption: 'Started jobs waiting for their returned form, in the order they came in.' },
+  recommendation: { label: 'For recommendation', icon: PauseCircle, unit: 'paused', hint: 'Paused, waiting for a part', ranked: true,
+    empty: 'No jobs are paused for a recommendation.',
+    caption: 'Paused until a part or approval arrives, in the order they came in. Resume a job to start a new assignment.' },
   finished: { label: 'Finished', icon: CheckCircle2, unit: 'finished', hint: 'Completed or closed unresolved',
     empty: 'No finished job requests yet.',
     caption: 'Completed or closed unresolved job requests, latest first. Disapproved requests are under All.' },
 }
-const TECH_SECTIONS = ['all', 'assigned', 'in_progress', 'finished'] // IT personnel only see jobs already assigned to them
+const TECH_SECTIONS = ['all', 'assigned', 'in_progress', 'recommendation', 'finished'] // IT personnel only see jobs already assigned to them
 
 export default function Requests() {
   const { user } = useAuth()

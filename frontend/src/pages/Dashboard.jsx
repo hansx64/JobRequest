@@ -12,7 +12,7 @@ import Performance from '../components/Performance'
 
 const TILES = ['FOR_ASSIGNMENT', 'ASSIGNED', 'IN_PROGRESS', 'FOR_RECOMMENDATION']
 // Which job request section holds each open status.
-const SECTION_OF = { FOR_ASSIGNMENT: 'section=assignment', ASSIGNED: 'section=assigned', IN_PROGRESS: 'section=in_progress', FOR_RECOMMENDATION: 'status=FOR_RECOMMENDATION' }
+const SECTION_OF = { FOR_ASSIGNMENT: 'section=assignment', ASSIGNED: 'section=assigned', IN_PROGRESS: 'section=in_progress', FOR_RECOMMENDATION: 'section=recommendation' }
 
 // The admin's and front desk's dashboard is split into three sections; IT personnel only have their queues.
 const SECTIONS = [

@@ -62,7 +62,8 @@ SECTIONS = {
     'all': (None, ['-created_at', '-id']),
     'assignment': ({Status.FOR_ASSIGNMENT}, FIRST_COME),  # waiting for IT personnel
     'assigned': ({Status.ASSIGNED}, FIRST_COME),  # with IT personnel, not started yet
-    'in_progress': ({Status.IN_PROGRESS}, FIRST_COME),  # paused jobs (FOR_RECOMMENDATION) only under All
+    'in_progress': ({Status.IN_PROGRESS}, FIRST_COME),
+    'recommendation': ({Status.FOR_RECOMMENDATION}, FIRST_COME),  # paused, waiting for a part
     'finished': (set(Status) - OPEN_STATUSES - {Status.DISAPPROVED}, ['-closed_at', '-id']),  # most recently closed first; disapproved only under All
 }
 
