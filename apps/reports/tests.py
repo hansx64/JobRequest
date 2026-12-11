@@ -199,3 +199,32 @@ class ActivityLogTests(WorkflowBase):
         self.assertEqual(self.client.get('/api/activity/?date_from=bad').status_code, 400)
         self.client.force_login(self.desk)
         self.assertEqual(self.client.get('/api/activity/').status_code, 403)
+
+
+class AccomplishmentReportTests(WorkflowBase):
+    def test_fills_daily_accomplishments_name_and_position_for_it_personnel_only(self):
+        import zipfile
+        from datetime import date
+        from xml.etree import ElementTree
+        self.tech.position = 'Computer Technician'
+        self.tech.save()
+        self.to(S.IN_PROGRESS)
+        self.ok(self.desk, 'encode-result', {**RESULT, 'outcome': 'COMPLETED'})
+        today = date.today()
+        url = f'/api/reports/accomplishment/?month={today:%Y-%m}'
+        self.client.force_login(self.tech)
+        r = self.client.get(url + '&preview=1').data
+        line = 'Printer jams (requested by Juan Dela Cruz)'
+        self.assertEqual((r['position'], r['days']), ('Computer Technician', [{'day': today.day, 'lines': [line]}]))
+        doc = self.client.get(url)
+        self.assertIn(f'accomplishment-report-{today:%Y-%m}.docx', doc['Content-Disposition'])
+        xml = zipfile.ZipFile(io.BytesIO(doc.content)).read('word/document.xml')
+        ElementTree.fromstring(xml)  # still a valid document
+        for text in (line, self.tech.full_name, 'Computer Technician', 'Place of Assignment'):
+            self.assertIn(text.encode(), xml)
+        self.assertEqual(self.client.get('/api/reports/accomplishment/?month=2026-13').status_code, 400)
+        self.client.force_login(self.tech2)  # not on the job: nothing to report
+        self.assertEqual(self.client.get(url + '&preview=1').data['days'], [])
+        self.client.force_login(self.desk)
+        self.assertEqual(self.client.get(url).status_code, 403)
+

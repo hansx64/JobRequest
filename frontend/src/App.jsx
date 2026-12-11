@@ -2,6 +2,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { AuthProvider, useAuth } from './auth'
 import Layout from './components/Layout'
 import Account from './pages/Account'
+import AccomplishmentReport from './pages/AccomplishmentReport'
 import ActivityLog from './pages/ActivityLog'
 import Categories from './pages/Categories'
 import Dashboard from './pages/Dashboard'
@@ -40,6 +41,7 @@ export default function App() {
             <Route path="requests/:id" element={<RequestDetail />} />
             <Route path="requests/:id/edit" element={<RequireAuth roles={['ADMIN', 'FRONT_DESK']}><RequestForm /></RequireAuth>} />
             <Route path="reports" element={<RequireAuth roles={['ADMIN', 'FRONT_DESK']}><Reports /></RequireAuth>} />
+            <Route path="my-report" element={<RequireAuth roles={['IT_PERSONNEL']}><AccomplishmentReport /></RequireAuth>} />
             <Route path="activity" element={<RequireAuth roles={['ADMIN']}><ActivityLog /></RequireAuth>} />
             <Route path="users" element={<RequireAuth roles={['ADMIN']}><Users /></RequireAuth>} />
             <Route path="offices" element={<RequireAuth roles={['ADMIN']}><Departments /></RequireAuth>} />

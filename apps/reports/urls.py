@@ -8,4 +8,5 @@ urlpatterns = [
     path('reports/', views.ReportView.as_view()),
     path('reports/document/', views.ReportDocumentView.as_view()),
     path('reports/export/', views.ReportExportView.as_view()),
+    path('reports/accomplishment/', views.AccomplishmentView.as_view()),
 ]

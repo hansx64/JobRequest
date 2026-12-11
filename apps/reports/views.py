@@ -15,6 +15,7 @@ from apps.job_requests.models import (AssignmentPersonnel, JobRequest, OPEN_STAT
 from apps.job_requests.services import visible_requests
 
 from .export import report_document, workbook_bytes
+from .accomplishment import daily_accomplishments, fill
 from .metrics import GROUPS, build_report, hours, local_date, timings
 
 S = Status
@@ -217,4 +218,25 @@ class ReportExportView(APIView):
         response = HttpResponse(workbook_bytes(doc),
                                 content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
         response['Content-Disposition'] = f'attachment; filename="ict-job-requests-{date_from}-to-{date_to}-by-{group_by}.xlsx"'
+        return response
+
+
+class AccomplishmentView(APIView):
+    """IT personnel's monthly accomplishment report (HR form): ?month=YYYY-MM gives the filled .docx,
+    with &preview=1 the same lines as JSON for the page."""
+    permission_classes = [roles_required(Role.IT_PERSONNEL)]
+
+    def get(self, request):
+        try:
+            year, month = map(int, request.query_params.get('month', '').split('-'))
+            date(year, month, 1)
+        except ValueError:
+            raise ValidationError({'month': 'Pick a month (YYYY-MM).'})
+        user, days = request.user, daily_accomplishments(request.user, year, month)
+        if request.query_params.get('preview'):
+            return Response({'name': user.full_name, 'position': user.position,
+                             'days': [{'day': d, 'lines': lines} for d, lines in sorted(days.items())]})
+        response = HttpResponse(fill(user.full_name, user.position, days),
+                                content_type='application/vnd.openxmlformats-officedocument.wordprocessingml.document')
+        response['Content-Disposition'] = f'attachment; filename="accomplishment-report-{year}-{month:02d}.docx"'
         return response

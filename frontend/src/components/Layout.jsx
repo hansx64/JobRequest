@@ -11,6 +11,7 @@ const NAV = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/requests', label: 'Job requests', techLabel: 'My jobs', icon: FileText, badge: 'requests' },
   { to: '/reports', label: 'Reports', icon: BarChart3, roles: ['ADMIN', 'FRONT_DESK'] },
+  { to: '/my-report', label: 'Reports', icon: BarChart3, roles: ['IT_PERSONNEL'] }, // accomplishment report
   { to: '/activity', label: 'Activity log', icon: History, roles: ['ADMIN'] },
   { to: '/users', label: 'Users', icon: Users, roles: ['ADMIN'], group: 'Setup' },
   { to: '/offices', label: 'Offices', icon: Building2, roles: ['ADMIN'], group: 'Setup' },
