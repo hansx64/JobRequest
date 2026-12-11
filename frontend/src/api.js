@@ -62,3 +62,15 @@ export function since(iso) {
   if (mins < 48 * 60) return `${Math.round(mins / 60)} h`
   return `${Math.round(mins / 1440)} days`
 }
+
+/** What a list card shows for a status: who has the job (`who`), a note, and since when (`when`). */
+export function stage(job) {
+  const l = job.latest
+  const who = l?.personnel.join(', ') || ''
+  const ago = (label, iso) => (iso ? `${label} ${since(iso)} ago` : `Requested ${since(job.created_at)} ago`)
+  if (job.status === 'ASSIGNED') return { who, when: ago('Assigned', l?.assigned_at) }
+  if (job.status === 'IN_PROGRESS') return { who, when: ago('Started', l?.released_at) }
+  if (job.status === 'FOR_RECOMMENDATION') return { who, note: l?.recommendation, when: ago('Paused', l?.paused_at) }
+  if (job.closed_at) return { who, when: ago('Closed', job.closed_at) }
+  return { who, when: ago() }
+}

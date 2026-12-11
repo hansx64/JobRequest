@@ -211,7 +211,7 @@
   /* Job request card (RequestCard.jsx). Only transform, clip-path and opacity animate: never width or height.
      Open = :hover or :focus-within. Closing mirrors the delays: details leave at once, the tile waits for them. */
   .jcard {
-    position: relative; height: 222px; overflow: hidden; container-type: inline-size;
+    position: relative; height: 244px; overflow: hidden; container-type: inline-size;
     transition: box-shadow 200ms;
   }
   .jcard-link { position: absolute; inset: 0; z-index: 1; border-radius: inherit; outline: none; }

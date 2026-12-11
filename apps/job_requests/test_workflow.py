@@ -191,6 +191,18 @@ class PersonnelTests(WorkflowBase):
         self.client.force_login(self.tech)
         self.assertEqual(self.client.get('/api/requests/').data['count'], 0)  # removed: no longer theirs
 
+    def test_list_shows_current_cycle(self):
+        self.to(S.FOR_RECOMMENDATION)
+        self.client.force_login(self.desk)
+        self.create(client_name='Other')  # no assignment yet
+        with self.assertNumQueries(10):  # a fixed number, not one per row (no N+1)
+            rows = self.client.get('/api/requests/?section=all').data['results']
+        latest = {r['client_name']: r['latest'] for r in rows}
+        self.assertIsNone(latest['Other'])
+        self.assertEqual(latest['Juan Dela Cruz']['personnel'], [self.tech.full_name])
+        self.assertEqual(latest['Juan Dela Cruz']['recommendation'], 'Request new fuser')
+        self.assertIsNotNone(latest['Juan Dela Cruz']['released_at'])
+
     def test_personnel_picker(self):
         self.client.force_login(self.desk)
         self.assertEqual([p['full_name'] for p in self.client.get('/api/personnel/').data], ['Tech', 'Tech2'])

@@ -89,6 +89,7 @@ class JobRequestViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, mixins.R
                 'history__changed_by', 'assignments__assigned_by', 'assignments__released_by',
                 'assignments__personnel__personnel', 'assignments__result__encoded_by',
                 'print_logs__printed_by', 'print_logs__assignment')
+        qs = qs.prefetch_related('assignments__personnel__personnel', 'assignments__result')
         try:
             qs = self._filter(qs, self.request.query_params)
         except (ValueError, DjangoValidationError):

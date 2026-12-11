@@ -1,6 +1,6 @@
-import { Printer } from 'lucide-react'
+import { Printer, User } from 'lucide-react'
 import { Link } from 'react-router'
-import { STATUS_LABELS, since } from '../api'
+import { STATUS_LABELS, stage } from '../api'
 import StatusBadge, { STATUS_STYLES } from './StatusBadge'
 
 /**
@@ -10,10 +10,11 @@ import StatusBadge, { STATUS_STYLES } from './StatusBadge'
  */
 export default function RequestCard({ job, canPrint, place }) {
   const cut = job.tracking_no.lastIndexOf('-') // ICT26-0001: prefix with year, then the number
+  const { who, note, when } = stage(job)
   return (
     <article className="jcard panel">
       <Link to={`/requests/${job.id}`} className="jcard-link"
-        aria-label={`${place ? `Number ${place} in the queue, ` : ''}${job.tracking_no}, ${job.client_name}, ${STATUS_LABELS[job.status]}`} />
+        aria-label={`${place ? `Number ${place} in the queue, ` : ''}${job.tracking_no}, ${job.client_name}, ${STATUS_LABELS[job.status]}${who ? `, with ${who}` : ''}, ${when}`} />
       {place && <span className="jcard-place" aria-hidden="true">#{place}</span>}
 
       <div className={`jcard-tile ${STATUS_STYLES[job.status]}`} aria-hidden="true">
@@ -31,11 +32,16 @@ export default function RequestCard({ job, canPrint, place }) {
         <p className="jcard-d truncate text-sm text-muted" style={{ '--d': '380ms' }}>
           {job.category_names.join(', ')} · {job.department_name}
         </p>
-        <p className="jcard-d line-clamp-2 text-sm" style={{ '--d': '460ms' }}>{job.description}</p>
+        {who && (
+          <p className="jcard-d flex items-center gap-1.5 truncate text-sm font-medium" style={{ '--d': '420ms' }}>
+            <User size={14} className="shrink-0 text-muted" aria-hidden="true" /><span className="truncate">{who}</span>
+          </p>
+        )}
+        <p className={`jcard-d text-sm ${who ? 'line-clamp-1' : 'line-clamp-2'}`} style={{ '--d': '460ms' }}>{note ? `Recommendation: ${note}` : job.description}</p>
       </div>
       <div className="jcard-foot">
         <p className="jcard-d text-xs text-muted" style={{ '--d': '530ms' }} aria-hidden="true">
-          Requested {since(job.created_at)} ago
+          {when}
         </p>
         {canPrint && (
           <Link to={`/requests/${job.id}/print`} className="jcard-d btn btn-secondary relative z-10 px-2.5" style={{ '--d': '600ms' }}

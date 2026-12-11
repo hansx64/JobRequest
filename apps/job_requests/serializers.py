@@ -121,11 +121,22 @@ class PrintLogSerializer(serializers.ModelSerializer):
 class JobRequestListSerializer(serializers.ModelSerializer):
     department_name = serializers.CharField(source='department.name', read_only=True)
     category_names = serializers.SlugRelatedField(source='categories', slug_field='name', many=True, read_only=True)
+    latest = serializers.SerializerMethodField()
 
     class Meta:
         model = JobRequest
         fields = ['id', 'tracking_no', 'client_name', 'department_name', 'category_names', 'status', 'description',
-                  'created_at']
+                  'created_at', 'closed_at', 'latest']
+
+    def get_latest(self, job):
+        """The current cycle, for the list cards: who has the job and when it was assigned, started or paused."""
+        cycle = max(job.assignments.all(), key=lambda a: a.cycle_no, default=None)  # prefetched by the list view
+        if cycle is None:
+            return None
+        result = getattr(cycle, 'result', None)
+        return {'personnel': [p.personnel.full_name for p in cycle.personnel.all() if p.removed_at is None],
+                'assigned_at': cycle.assigned_at, 'released_at': cycle.released_at,
+                'recommendation': result.recommendation if result else '', 'paused_at': result.created_at if result else None}
 
 
 class JobRequestSerializer(serializers.ModelSerializer):
