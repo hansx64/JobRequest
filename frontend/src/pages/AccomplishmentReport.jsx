@@ -12,7 +12,7 @@ const BULLET = '➢ '
 function fromServer(data) {
   const lines = Object.fromEntries(data.days.map((d) => [d.day, d.lines]))
   return {
-    lastName: data.last_name, firstName: data.first_name, middleName: data.middle_name, position: data.position, place: '', rate: '', period: '', rendered: '', absent: '',
+    lastName: data.last_name, firstName: data.first_name, middleName: data.middle_name, position: data.position, place: 'ICT Unit', rate: '', period: '', rendered: '', absent: '',
     signer: '', approver: '', approverPosition: '',
     rows: DAYS.map((d) => ({ amIn: '', amOut: '', pmIn: '', pmOut: '',
       text: lines[d] ? lines[d].map((l) => BULLET + l).join('\n') : BULLET })),
