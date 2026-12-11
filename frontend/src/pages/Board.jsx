@@ -1,11 +1,10 @@
-import { Maximize, UserCheck, Wrench } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { Maximize, UserCheck, Users, Wrench } from 'lucide-react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import api, { since } from '../api'
 import { STATUS_STYLES } from '../components/StatusBadge'
 import { connectLive, useLiveTick } from '../live'
 
-const MAX = 8 // rows per column that fit a 16:9 screen; the rest are counted in the footer
 // Sizes are in em of a font size tied to the screen height, so the board reads the same on any TV.
 const COLUMNS = [
   { section: 'assigned', status: 'ASSIGNED', title: 'Assigned', icon: UserCheck, empty: 'No jobs waiting to start.',
@@ -39,7 +38,7 @@ export default function Board() {
   }, [tick, minute])
 
   return (
-    <div className="flex h-screen flex-col gap-[1em] overflow-hidden bg-paper p-[1.2em] text-[1.9vh] text-ink">
+    <div className="flex h-screen flex-col gap-[1em] overflow-hidden bg-paper p-[1.2em] text-[1.8vh] text-ink">
       <header className="flex items-center gap-[0.8em]">
         <img src="/ict-logo.png" alt="ICT" className="h-[2.6em]" />
         <h1 className="text-[1.9em] font-bold">ICT Job Board</h1>
@@ -67,8 +66,27 @@ export default function Board() {
 }
 
 function Column({ column: c, page }) {
-  const jobs = page?.results.slice(0, MAX) ?? []
-  const more = (page?.count ?? 0) - jobs.length
+  const jobs = page?.results ?? []
+  const list = useRef(null)
+  const [shown, setShown] = useState(0)
+  const more = (page?.count ?? 0) - shown
+  // Show only the rows that fit whole (long personnel lists make rows taller); the rest are counted in the footer.
+  useLayoutEffect(() => {
+    const ol = list.current
+    const fit = () => {
+      const rows = [...ol.children]
+      rows.forEach((r) => { r.hidden = false })
+      const bottom = ol.getBoundingClientRect().bottom
+      const n = rows.findIndex((r) => r.getBoundingClientRect().bottom > bottom + 1)
+      const visible = n === -1 ? rows.length : n
+      rows.slice(visible).forEach((r) => { r.hidden = true })
+      setShown(visible)
+    }
+    fit()
+    const watch = new ResizeObserver(fit)
+    watch.observe(ol)
+    return () => watch.disconnect()
+  }, [page])
   return (
     <section aria-labelledby={`board-${c.section}`} className="panel flex min-h-0 flex-col overflow-hidden">
       <h2 id={`board-${c.section}`} className={`flex items-center gap-[0.5em] px-[0.9em] py-[0.5em] text-[1.6em] font-bold ${STATUS_STYLES[c.status]}`}>
@@ -76,14 +94,21 @@ function Column({ column: c, page }) {
         <span className="ml-auto tabular-nums">{page ? page.count : '–'}</span>
       </h2>
       {page && jobs.length === 0 && <p className="m-auto text-[1.4em] text-muted">{c.empty}</p>}
-      <ol className="min-h-0 flex-1 divide-y divide-line">
+      <ol ref={list} className="min-h-0 flex-1 divide-y divide-line overflow-hidden">
         {jobs.map((j, i) => (
-          <li key={j.id} className="grid h-[11.2%] grid-cols-[2.2em_9.2em_minmax(0,1fr)_auto] items-center gap-[0.8em] px-[0.9em]">
+          <li key={j.id} className="grid grid-cols-[2.2em_9.2em_minmax(0,1fr)_auto] items-center gap-[0.8em] px-[0.9em] py-[0.5em]">
             <span className="text-[1.3em] font-bold text-muted tabular-nums">#{i + 1}</span>
             <span className="whitespace-nowrap text-[1.5em] font-bold text-brand tabular-nums">{j.tracking_no}</span>
             <div className="min-w-0">
               <p className="truncate text-[1.3em] font-semibold">{j.client_name} <span className="font-normal text-muted">· {j.department_name}</span></p>
-              <p className="truncate text-muted">{j.category_names.join(', ')} · <span className="font-medium text-ink">{j.latest?.personnel.join(', ')}</span></p>
+              <p className="truncate text-muted">{j.category_names.join(', ')}</p>
+              {/* every name in full: lines break between names, never inside one */}
+              <p className="mt-[0.15em] flex gap-[0.4em] text-[1.15em] font-semibold">
+                <Users className="mt-[0.2em] size-[1em] shrink-0 text-muted" aria-label="IT personnel" />
+                <span>{j.latest?.personnel.map((name, k, all) => (
+                  <span key={name} className="whitespace-nowrap">{name}{k < all.length - 1 && ','}</span>
+                )).reduce((acc, el) => [...acc, ' ', el], [])}</span>
+              </p>
             </div>
             <span className="text-[1.3em] font-semibold text-muted tabular-nums">{c.time(j) ? since(c.time(j)) : ''}</span>
           </li>
