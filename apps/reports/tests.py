@@ -212,7 +212,7 @@ class AccomplishmentReportTests(WorkflowBase):
         url = f'/api/reports/accomplishment/?month={today:%Y-%m}'
         self.client.force_login(self.tech)
         r = self.client.get(url).data
-        line = 'Printer jams (requested by Juan Dela Cruz)'
+        line = 'PC Repair: Juan Dela Cruz, Registrar. Replaced fuser'
         self.assertEqual((r['first_name'], r['position'], r['days']),
                          (self.tech.first_name, 'Computer Technician', [{'day': today.day, 'lines': [line]}]))
         self.assertEqual(self.client.get('/api/reports/accomplishment/?month=2026-13').status_code, 400)
