@@ -62,6 +62,24 @@ class LiveUpdateTests(TestCase):
         r = await self.async_client.get(f'/api/live/?key={"k" * 32}')
         self.assertEqual(r['Content-Type'], 'text/event-stream')
         await aiter(r.streaming_content).aclose()
+        user = await User.objects.acreate_user(username='desk', password='x', role=Role.FRONT_DESK)
+        await self.async_client.aforce_login(user)
+        self.assertEqual((await self.async_client.get('/api/live/?key=old')).status_code, 403)  # login doesn't rescue it
+
+    async def test_open_stream_ends_when_the_board_link_is_replaced(self):
+        import asyncio
+        from unittest import mock
+        from apps.job_requests.models import SystemSetting
+        await SystemSetting.objects.acreate(key='board_key', value='old')
+        r = await self.async_client.get('/api/live/?key=old')
+        stream = aiter(r.streaming_content)
+        await anext(stream)
+        await SystemSetting.objects.filter(key='board_key').aupdate(value='new')
+        with mock.patch('apps.audit.views.asyncio.sleep', mock.AsyncMock()):  # skip the 15 s wait
+            async def drain():
+                return [chunk async for chunk in stream]
+            rest = await asyncio.wait_for(drain(), 5)  # ends by itself; a hang fails here
+        self.assertNotIn(b'data:', b''.join(rest))
 
     def test_wsgi_servers_get_no_endless_stream(self):
         self.client.force_login(User.objects.create_user(username='desk', password='x', role=Role.FRONT_DESK))

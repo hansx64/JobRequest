@@ -240,4 +240,7 @@ class BoardTests(Base):
         self.assertNotIn(key, str(ActivityLog.objects.values_list('details', flat=True)))  # never logged
         self.client.logout()
         self.assertEqual(self.client.get(f'/api/board/?key={key}').status_code, 403)  # the old link stops working
+        self.client.force_login(self.desk)
+        self.assertEqual(self.client.get(f'/api/board/?key={key}').status_code, 403)  # even in a logged-in browser
+        self.client.logout()
         self.assertEqual(self.client.get(f'/api/board/?key={new}').status_code, 200)

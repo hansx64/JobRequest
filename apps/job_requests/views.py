@@ -255,7 +255,8 @@ class BoardView(APIView):
     permission_classes = [AllowAny]  # checked below: staff login or the board key
 
     def get(self, request):
-        if getattr(request.user, 'role', None) not in BOARD_STAFF and not board_key_matches(request.GET.get('key', '')):
+        key = request.GET.get('key')  # a link in the address must be the current one, even for a logged-in user
+        if not (board_key_matches(key) if key is not None else getattr(request.user, 'role', None) in BOARD_STAFF):
             raise PermissionDenied('This board link is no longer valid. Ask the front desk for the new one.')
         qs = (JobRequest.objects.select_related('department').order_by(*FIRST_COME)
               .prefetch_related('categories', 'assignments__personnel__personnel', 'assignments__result'))

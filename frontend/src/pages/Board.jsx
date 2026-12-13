@@ -40,8 +40,11 @@ export default function Board() {
     let current = true
     api.get('/board/', { params: key ? { key } : {} })
       .then((r) => current && (setData(r.data), setError('')))
-      .catch((err) => current && setError(err.response?.status !== 403 ? 'Can’t reach the server. Retrying…'
-        : key ? err.response.data.detail : 'signed-out'))
+      .catch((err) => {
+        if (!current) return
+        if (err.response?.status === 403) setData({}) // a replaced link or ended login must not keep showing jobs
+        setError(err.response?.status !== 403 ? 'Can’t reach the server. Retrying…' : key ? err.response.data.detail : 'signed-out')
+      })
     return () => { current = false }
   }, [key, staff, tick, minute])
 
