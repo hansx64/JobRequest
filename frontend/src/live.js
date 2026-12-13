@@ -4,8 +4,8 @@ import { useEffect, useState } from 'react'
 // pages then reload their own data through the normal API. The browser reconnects by itself after a drop.
 const EVENT = 'live-update'
 
-export function connectLive() {
-  const source = new EventSource('/api/live/')
+export function connectLive(boardKey) { // boardKey: the wall display's private link, instead of a login
+  const source = new EventSource(boardKey ? `/api/live/?key=${encodeURIComponent(boardKey)}` : '/api/live/')
   let last = null
   source.onmessage = (e) => {
     if (last !== null && e.data !== last) window.dispatchEvent(new Event(EVENT)) // the first id is just the baseline

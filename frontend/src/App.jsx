@@ -34,7 +34,7 @@ export default function App() {
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/requests/:id/print" element={<RequireAuth roles={['FRONT_DESK']}><JobOrderPrint /></RequireAuth>} />
-          <Route path="/board" element={<RequireAuth roles={['ADMIN', 'FRONT_DESK']}><Board /></RequireAuth>} />
+          <Route path="/board" element={<Board />} /> {/* staff login or the private board link (?key=); checked in Board */}
           <Route path="/reports/print" element={<RequireAuth roles={['ADMIN', 'FRONT_DESK']}><ReportPrint /></RequireAuth>} />
           <Route element={<RequireAuth><Layout /></RequireAuth>}>
             <Route index element={<Dashboard />} />

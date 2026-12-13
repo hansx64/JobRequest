@@ -1,5 +1,7 @@
 import asyncio
 
+from asgiref.sync import sync_to_async
+
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.handlers.asgi import ASGIRequest
 from django.db.models import Max, Q
@@ -12,6 +14,7 @@ from rest_framework.views import APIView
 
 from apps.accounts.models import Role
 from apps.accounts.permissions import roles_required
+from apps.job_requests.views import board_key_matches
 
 from .models import ActivityLog
 
@@ -64,7 +67,8 @@ async def live(request):
     """Instant updates (server-sent events): sends the newest activity log id whenever it changes. Every write in the
     system logs an activity, so a new id means "something changed"; each page then reloads its own data through the
     normal API, which keeps all permission checks there. Nothing about the change itself is sent."""
-    if not (await request.auser()).is_authenticated:
+    if not ((await request.auser()).is_authenticated
+            or await sync_to_async(board_key_matches)(request.GET.get('key', ''))):  # the wall display's link
         return HttpResponse(status=403)
     if not isinstance(request, ASGIRequest):  # runserver or waitress: an endless stream would hold a thread forever
         return HttpResponse(status=204)

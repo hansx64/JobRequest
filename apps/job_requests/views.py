@@ -1,10 +1,13 @@
+import secrets
+
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db.models import Count, Q
 from rest_framework import mixins, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
 from rest_framework.pagination import PageNumberPagination
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.exceptions import PermissionDenied
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -13,7 +16,7 @@ from apps.accounts.permissions import roles_required
 from apps.audit.services import field_changes, log_activity
 
 from . import services
-from .models import OPEN_STATUSES, Department, RequestCategory, Status, SystemSetting
+from .models import OPEN_STATUSES, Department, JobRequest, RequestCategory, Status, SystemSetting
 from . import serializers as sz
 from .serializers import CategorySerializer, DepartmentSerializer, JobRequestListSerializer, JobRequestSerializer
 
@@ -230,3 +233,51 @@ class SettingsView(APIView):
         if changes:
             log_activity(request, 'SETTINGS_UPDATED', details=changes)
         return self.get(request)
+
+
+# --- Job board (/board) -----------------------------------------------------------------------------------------
+BOARD_KEY = 'board_key'  # the big screen's private link; not in SETTINGS so the settings page never shows or saves it
+BOARD_STAFF = (Role.ADMIN, Role.FRONT_DESK)
+
+
+def board_key_matches(key):
+    saved = SystemSetting.objects.filter(key=BOARD_KEY).values_list('value', flat=True).first()
+    return bool(saved and key) and secrets.compare_digest(saved, key)
+
+
+class BoardRowSerializer(JobRequestListSerializer):
+    class Meta(JobRequestListSerializer.Meta):  # only what the wall shows: no description, contact or equipment
+        fields = ['id', 'tracking_no', 'client_name', 'department_name', 'category_names', 'latest']
+
+
+class BoardView(APIView):
+    """Assigned and in-progress jobs for the wall display: for the admin and front desk, or anyone with the board link."""
+    permission_classes = [AllowAny]  # checked below: staff login or the board key
+
+    def get(self, request):
+        if getattr(request.user, 'role', None) not in BOARD_STAFF and not board_key_matches(request.GET.get('key', '')):
+            raise PermissionDenied('This board link is no longer valid. Ask the front desk for the new one.')
+        qs = (JobRequest.objects.select_related('department').order_by(*FIRST_COME)
+              .prefetch_related('categories', 'assignments__personnel__personnel', 'assignments__result'))
+        return Response({name: {'count': qs.filter(status__in=statuses).count(),
+                                'results': BoardRowSerializer(qs.filter(status__in=statuses)[:24], many=True).data}
+                         for name, (statuses, _) in SECTIONS.items() if name in ('assigned', 'in_progress')})
+
+
+class BoardLinkView(APIView):
+    """The board key: the admin and front desk can read it (to set up the screen); only the admin can replace it."""
+    def get_permissions(self):
+        return [roles_required(*BOARD_STAFF)() if self.request.method == 'GET' else roles_required(Role.ADMIN)()]
+
+    def get(self, request):
+        key = SystemSetting.objects.filter(key=BOARD_KEY).values_list('value', flat=True).first()
+        return Response({'key': key or self._new(request, 'BOARD_LINK_CREATED')})
+
+    def post(self, request):
+        return Response({'key': self._new(request, 'BOARD_LINK_REPLACED')})
+
+    def _new(self, request, action):
+        key = secrets.token_urlsafe(24)
+        SystemSetting.objects.update_or_create(key=BOARD_KEY, defaults={'value': key})
+        log_activity(request, action)  # the key itself is never logged
+        return key

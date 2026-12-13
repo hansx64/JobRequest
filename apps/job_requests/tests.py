@@ -209,3 +209,35 @@ class LookupTests(Base):
         self.assertNotIn('Accounting', names)
         self.assertEqual(ActivityLog.objects.get(action='DEPARTMENT_UPDATED').details, {'is_active': [True, False]})
         self.assertIn('name', self.client.post('/api/categories/', {'name': 'PC Repair'}).data)  # unique
+
+
+class BoardTests(Base):
+    def test_board_needs_staff_login_or_the_current_link(self):
+        job = self.create()['id']
+        JobRequest.objects.filter(pk=job).update(status=Status.ASSIGNED)
+        self.client.logout()
+        self.assertEqual(self.client.get('/api/board/').status_code, 403)
+        self.assertEqual(self.client.get('/api/board/?key=').status_code, 403)  # no link made yet
+        self.client.force_login(self.tech)
+        self.assertEqual(self.client.get('/api/board/').status_code, 403)
+        self.assertEqual(self.client.get('/api/board/link/').status_code, 403)
+
+        self.client.force_login(self.desk)
+        self.assertEqual(self.client.get('/api/board/').data['assigned']['count'], 1)
+        key = self.client.get('/api/board/link/').data['key']
+        self.assertEqual(self.client.get('/api/board/link/').data['key'], key)  # stays the same
+        self.assertEqual(self.client.post('/api/board/link/').status_code, 403)  # only the admin replaces it
+
+        self.client.logout()
+        r = self.client.get(f'/api/board/?key={key}').data
+        self.assertEqual((r['assigned']['count'], r['in_progress']['count']), (1, 0))
+        self.assertNotIn('description', r['assigned']['results'][0])  # only what the wall shows
+        self.assertEqual(self.client.get('/api/board/?key=wrong').status_code, 403)
+
+        self.client.force_login(self.admin)
+        new = self.client.post('/api/board/link/').data['key']
+        self.assertNotEqual(new, key)
+        self.assertNotIn(key, str(ActivityLog.objects.values_list('details', flat=True)))  # never logged
+        self.client.logout()
+        self.assertEqual(self.client.get(f'/api/board/?key={key}').status_code, 403)  # the old link stops working
+        self.assertEqual(self.client.get(f'/api/board/?key={new}').status_code, 200)

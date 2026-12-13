@@ -55,6 +55,14 @@ class LiveUpdateTests(TestCase):
         self.assertEqual(await anext(stream), f'data: {log.id}\n\n'.encode())
         await stream.aclose()
 
+    async def test_board_link_opens_the_stream_without_login(self):
+        from apps.job_requests.models import SystemSetting
+        await SystemSetting.objects.acreate(key='board_key', value='k' * 32)
+        self.assertEqual((await self.async_client.get('/api/live/?key=wrong')).status_code, 403)
+        r = await self.async_client.get(f'/api/live/?key={"k" * 32}')
+        self.assertEqual(r['Content-Type'], 'text/event-stream')
+        await aiter(r.streaming_content).aclose()
+
     def test_wsgi_servers_get_no_endless_stream(self):
         self.client.force_login(User.objects.create_user(username='desk', password='x', role=Role.FRONT_DESK))
         self.assertEqual(self.client.get('/api/live/').status_code, 204)

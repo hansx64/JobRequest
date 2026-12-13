@@ -1,7 +1,9 @@
-import { Maximize, UserCheck, Users, Wrench } from 'lucide-react'
+import { Link2, Maximize, UserCheck, Users, Wrench } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, Navigate, useSearchParams } from 'react-router'
 import api, { since } from '../api'
+import { useAuth } from '../auth'
+import Dialog from '../components/Dialog'
 import { STATUS_STYLES } from '../components/StatusBadge'
 import { connectLive, useLiveTick } from '../live'
 
@@ -15,6 +17,10 @@ const COLUMNS = [
 
 /** Wall display for the office's big screen: assigned jobs on the left, jobs in progress on the right, live. */
 export default function Board() {
+  const key = useSearchParams()[0].get('key') || ''
+  const { user } = useAuth()
+  const staff = ['ADMIN', 'FRONT_DESK'].includes(user?.role)
+  const [linkOpen, setLinkOpen] = useState(false)
   const [data, setData] = useState({})
   const [error, setError] = useState('')
   const [now, setNow] = useState(() => new Date())
@@ -22,7 +28,7 @@ export default function Board() {
   const tick = useLiveTick()
   const minute = Math.floor(now / 60000) // reload each minute too: keeps "since" fresh and recovers after a drop
 
-  useEffect(() => connectLive(), []) // this page has no Layout, which normally opens the live connection
+  useEffect(() => connectLive(key), [key]) // this page has no Layout, which normally opens the live connection
   useEffect(() => {
     const clock = setInterval(() => setNow(new Date()), 10000)
     const onFull = () => setFull(Boolean(document.fullscreenElement))
@@ -30,12 +36,17 @@ export default function Board() {
     return () => { clearInterval(clock); document.removeEventListener('fullscreenchange', onFull) }
   }, [])
   useEffect(() => {
+    if (!key && !staff) return undefined
     let current = true
-    Promise.all(COLUMNS.map((c) => api.get(`/requests/?section=${c.section}`)))
-      .then((rs) => current && (setData(Object.fromEntries(rs.map((r, i) => [COLUMNS[i].section, r.data]))), setError('')))
-      .catch((err) => current && setError([401, 403].includes(err.response?.status) ? 'signed-out' : 'offline'))
+    api.get('/board/', { params: key ? { key } : {} })
+      .then((r) => current && (setData(r.data), setError('')))
+      .catch((err) => current && setError(err.response?.status !== 403 ? 'Can’t reach the server. Retrying…'
+        : key ? err.response.data.detail : 'signed-out'))
     return () => { current = false }
-  }, [tick, minute])
+  }, [key, staff, tick, minute])
+
+  if (!key && user === null) return <Navigate to="/login" replace />
+  if (!key && user && !staff) return <Navigate to="/" replace />
 
   return (
     <div className="flex h-screen flex-col gap-[1em] overflow-hidden bg-paper p-[1.2em] text-[1.8vh] text-ink">
@@ -44,13 +55,18 @@ export default function Board() {
         <h1 className="text-[1.9em] font-bold">ICT Job Board</h1>
         {error && (
           <p role="alert" className="rounded-full bg-danger-soft px-[0.8em] py-[0.2em] font-semibold text-danger">
-            {error === 'signed-out' ? <>Signed out. <Link to="/login" className="underline">Log in again</Link></> : 'Can’t reach the server. Retrying…'}
+            {error === 'signed-out' ? <>Signed out. <Link to="/login" className="underline">Log in again</Link></> : error}
           </p>
         )}
         <p className="ml-auto text-[2.2em] font-bold tabular-nums">
           {now.toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit' })}
           <span className="ml-[0.5em] text-[0.45em] font-medium text-muted">{now.toLocaleDateString('en-PH', { weekday: 'long', month: 'long', day: 'numeric' })}</span>
         </p>
+        {!full && staff && !key && (
+          <button type="button" className="btn btn-secondary" onClick={() => setLinkOpen(true)}>
+            <Link2 size={16} aria-hidden="true" /> Big screen link
+          </button>
+        )}
         {!full && (
           <button type="button" className="btn btn-secondary" onClick={() => document.documentElement.requestFullscreen()}>
             <Maximize size={16} aria-hidden="true" /> Full screen
@@ -61,7 +77,52 @@ export default function Board() {
       <main className="grid min-h-0 flex-1 grid-cols-2 gap-[1.2em]">
         {COLUMNS.map((c) => <Column key={c.section} column={c} page={data[c.section]} />)}
       </main>
+      {linkOpen && <LinkDialog canReplace={user?.role === 'ADMIN'} onClose={() => setLinkOpen(false)} />}
     </div>
+  )
+}
+
+/** The private link that opens the board on the big screen without a login. Only the admin can replace it. */
+function LinkDialog({ canReplace, onClose }) {
+  const [key, setKey] = useState(null)
+  const [status, setStatus] = useState('')
+  const field = useRef(null)
+  const url = key ? `${window.location.origin}/board?key=${key}` : ''
+  useEffect(() => {
+    api.get('/board/link/').then((r) => setKey(r.data.key)).catch(() => setStatus('Couldn’t load the link.'))
+  }, [])
+  const copy = async () => {
+    field.current.select()
+    try {
+      await navigator.clipboard.writeText(url) // only on https or localhost
+    } catch {
+      document.execCommand('copy') // plain http on the office LAN
+    }
+    setStatus('Link copied.')
+  }
+  const replace = async () => {
+    if (!window.confirm('Make a new link? The big screen stops working until it opens the new link.')) return
+    try {
+      setKey((await api.post('/board/link/')).data.key)
+      setStatus('New link made. Open it on the big screen.')
+    } catch {
+      setStatus('Couldn’t make a new link.')
+    }
+  }
+  return (
+    <Dialog title="Big screen link" onClose={onClose} onSubmit={copy} closeLabel="Close"
+      footer={<button type="submit" className="btn btn-primary" disabled={!key}>Copy link</button>}>
+      <div className="space-y-3 text-sm">
+        <p className="text-muted">Open this link on the big screen&rsquo;s computer to show the board without logging in.
+          Anyone with the link can see the board, so share it only with the office.</p>
+        <input ref={field} readOnly aria-label="Board link" className="input font-mono text-xs" value={url || 'Loading…'}
+          onFocus={(e) => e.target.select()} />
+        <p role="status" className="min-h-5 font-medium text-brand">{status}</p>
+        {canReplace && (
+          <button type="button" className="btn btn-secondary text-danger" onClick={replace} disabled={!key}>Make a new link</button>
+        )}
+      </div>
+    </Dialog>
   )
 }
 

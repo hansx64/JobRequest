@@ -10,4 +10,6 @@ router.register('requests', views.JobRequestViewSet, basename='request')
 
 urlpatterns = [
     path('settings/', views.SettingsView.as_view()),
+    path('board/', views.BoardView.as_view()),
+    path('board/link/', views.BoardLinkView.as_view()),
 ] + router.urls
