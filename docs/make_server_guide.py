@@ -231,7 +231,8 @@ story += steps(
     'that is normal.')
 story += code('''No admin account yet. Create it now:
 Username: admin
-Full name: Juan Dela Cruz
+First name: Juan
+Last name: Dela Cruz
 Password:
 Password (again):
 Superuser created successfully.''')
