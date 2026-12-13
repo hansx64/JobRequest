@@ -7,7 +7,7 @@ from django.test import SimpleTestCase
 from django.utils import timezone
 from openpyxl import load_workbook
 
-from apps.job_requests.models import JobRequest, RequestStatusHistory, Status
+from apps.job_requests.models import JobRequest, RequestCategory, RequestStatusHistory, Status
 from apps.job_requests.test_workflow import RESULT, WorkflowBase
 
 from .metrics import timings
@@ -206,13 +206,17 @@ class AccomplishmentReportTests(WorkflowBase):
         from datetime import date
         self.tech.position = 'Computer Technician'
         self.tech.save()
+        job = JobRequest.objects.get(pk=self.job)
+        other, _ = RequestCategory.objects.get_or_create(name='Other')
+        job.categories.add(other)
+        JobRequest.objects.filter(pk=self.job).update(other_service='Projector setup')
         self.to(S.IN_PROGRESS)
         self.ok(self.desk, 'encode-result', {**RESULT, 'outcome': 'COMPLETED'})
         today = date.today()
         url = f'/api/reports/accomplishment/?month={today:%Y-%m}'
         self.client.force_login(self.tech)
         r = self.client.get(url).data
-        line = 'PC Repair: Juan Dela Cruz, Registrar. Replaced fuser'
+        line = 'Other: Projector setup, PC Repair: Juan Dela Cruz, Registrar. Replaced fuser'  # same wording as Excel
         self.assertEqual((r['first_name'], r['position'], r['days']),
                          (self.tech.first_name, 'Computer Technician', [{'day': today.day, 'lines': [line]}]))
         self.assertEqual(self.client.get('/api/reports/accomplishment/?month=2026-13').status_code, 400)

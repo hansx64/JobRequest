@@ -213,6 +213,18 @@ class PersonnelTests(WorkflowBase):
         self.client.force_login(self.tech)
         self.assertEqual(self.client.get('/api/requests/').data['count'], 0)  # removed: no longer theirs
 
+    def test_reassigned_job_leaves_the_earlier_technicians_queue(self):
+        self.to(S.FOR_RECOMMENDATION)  # cycle 1: tech
+        self.ok(self.desk, 'resume', {'personnel': [self.tech2.pk], 'part_available_at': TODAY})  # cycle 2: tech2
+        for user, expected in ((self.tech, 0), (self.tech2, 1)):
+            self.client.force_login(user)
+            self.assertEqual(self.client.get('/api/nav-counts/').data['requests'], expected, user)
+            queue = self.client.get('/api/dashboard/').data['queues'][0]  # "Assigned to you"
+            self.assertEqual((queue['count'], len(queue['items'])), (expected, expected), user)
+            r = self.client.get('/api/requests/?section=assigned').data
+            self.assertEqual((len(r['results']), r['sections']['assigned']), (expected, expected), user)
+            self.assertEqual(r['sections']['all'], 1)  # still under All: they worked on it
+
     def test_list_shows_current_cycle(self):
         self.to(S.FOR_RECOMMENDATION)
         self.client.force_login(self.desk)

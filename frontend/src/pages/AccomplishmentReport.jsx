@@ -11,11 +11,12 @@ const BULLET = '➢ '
 /** The form's values, filled from the server: name, position and one bullet per job on the day it was done. */
 function fromServer(data) {
   const lines = Object.fromEntries(data.days.map((d) => [d.day, d.lines]))
+  const texts = DAYS.map((d) => (lines[d] ? lines[d].map((l) => BULLET + l).join('\n') : BULLET))
   return {
+    base: texts, // the server's text per day, to tell the user's edits from days they left alone
     lastName: data.last_name, firstName: data.first_name, middleName: data.middle_name, position: data.position, place: 'ICT Unit', rate: '', period: '', rendered: '', absent: '',
     signer: '', approver: '', approverPosition: '',
-    rows: DAYS.map((d) => ({ amIn: '', amOut: '', pmIn: '', pmOut: '',
-      text: lines[d] ? lines[d].map((l) => BULLET + l).join('\n') : BULLET })),
+    rows: texts.map((text) => ({ amIn: '', amOut: '', pmIn: '', pmOut: '', text })),
   }
 }
 
@@ -31,10 +32,19 @@ export default function AccomplishmentReport() {
 
   const load = (ignoreDraft) => {
     const draft = !ignoreDraft && localStorage.getItem(key)
-    if (draft) return setForm(JSON.parse(draft))
-    setForm(null)
-    api.get(`/reports/accomplishment/?month=${month}`).then((r) => { setForm(fromServer(r.data)); setError('') })
-      .catch((err) => setError(err.response?.data?.month || 'Couldn’t load the report.'))
+    let live = true // a reply for a month the user already left is dropped
+    setForm(draft ? JSON.parse(draft) : null)
+    api.get(`/reports/accomplishment/?month=${month}`).then((r) => {
+      if (!live) return
+      const fresh = fromServer(r.data)
+      // A saved draft keeps the user's edits; days they never changed take the server's latest jobs.
+      setForm((prev) => (!prev ? fresh : {
+        ...prev, base: fresh.base,
+        rows: prev.rows.map((row, i) => (row.text === (prev.base?.[i] ?? BULLET) ? { ...row, text: fresh.base[i] } : row)),
+      }))
+      setError('')
+    }).catch((err) => live && setError(err.response?.data?.month || 'Couldn’t load the report.'))
+    return () => { live = false }
   }
   useEffect(() => load(false), [key]) // eslint-disable-line react-hooks/exhaustive-deps
 

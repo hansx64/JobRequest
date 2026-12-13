@@ -4,6 +4,7 @@ Each action locks the request row, checks the current status and the user's role
 status, a request_status_history row and an activity log entry in one transaction. Views never set `status`.
 """
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 from rest_framework.exceptions import APIException, PermissionDenied, ValidationError
 
@@ -50,6 +51,13 @@ def visible_requests(user):
     if user.role == Role.IT_PERSONNEL:  # view only: jobs they are on (not removed from) in any cycle
         qs = qs.filter(assignments__personnel__personnel=user, assignments__personnel__removed_at=None).distinct()
     return qs
+
+
+def on_open_cycle(user):
+    """Q: the user is on the cycle still being worked (no returned form yet), not only on an earlier cycle.
+    For IT personnel's assigned and in-progress jobs: a resumed job may have gone to someone else."""
+    return Q(assignments__personnel__personnel=user, assignments__personnel__removed_at=None,
+             assignments__result__isnull=True)
 
 
 def next_tracking_no():

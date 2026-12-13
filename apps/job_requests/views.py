@@ -5,9 +5,8 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db.models import Count, Q
 from rest_framework import mixins, viewsets
 from rest_framework.decorators import action
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.pagination import PageNumberPagination
-from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -99,10 +98,17 @@ class JobRequestViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, mixins.R
         except (ValueError, DjangoValidationError):
             raise ValidationError({'detail': 'One of the filters has an invalid value.'})
         if self.request.query_params.get('section') in SECTIONS:
-            statuses, order = SECTIONS[self.request.query_params['section']]
-            qs = qs.order_by(*order)
-            return qs.filter(status__in=statuses) if statuses else qs
+            name = self.request.query_params['section']
+            qs = qs.order_by(*SECTIONS[name][1])
+            return qs.filter(self._section(name)).distinct() if SECTIONS[name][0] else qs
         return qs
+
+    def _section(self, name):
+        """Which requests a section holds. IT personnel's Assigned and In progress: only jobs on their open cycle."""
+        q = Q(status__in=SECTIONS[name][0])
+        if name in ('assigned', 'in_progress') and self.request.user.role == Role.IT_PERSONNEL:
+            q &= services.on_open_cycle(self.request.user)
+        return q
 
     def list(self, request, *args, **kwargs):
         response = super().list(request, *args, **kwargs)
@@ -112,7 +118,7 @@ class JobRequestViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, mixins.R
         params.pop('status', None)
         qs = self._filter(services.visible_requests(request.user), params)
         response.data['sections'] = qs.aggregate(**{
-            name: Count('id', filter=Q(status__in=statuses) if statuses else None, distinct=True)
+            name: Count('id', filter=self._section(name) if statuses else None, distinct=True)
             for name, (statuses, _) in SECTIONS.items()})
         return response
 
@@ -253,8 +259,12 @@ def board_pcs(key):
     return sum(1 for (k, _), n in BOARD_PCS.items() if k == key and n > 0)
 
 
+def _board_key():
+    return SystemSetting.objects.filter(key=BOARD_KEY).values_list('value', flat=True).first()
+
+
 def board_key_matches(key):
-    saved = SystemSetting.objects.filter(key=BOARD_KEY).values_list('value', flat=True).first()
+    saved = _board_key()
     return bool(saved and key) and secrets.compare_digest(saved, key)
 
 
@@ -283,8 +293,7 @@ class BoardLinkView(APIView):
     permission_classes = [roles_required(*BOARD_STAFF)]
 
     def get(self, request):
-        key = SystemSetting.objects.filter(key=BOARD_KEY).values_list('value', flat=True).first()
-        key = key or self._new(request, 'BOARD_LINK_CREATED')
+        key = _board_key() or self._new(request, 'BOARD_LINK_CREATED')
         return Response({'key': key, 'pcs': board_pcs(key)})
 
     def post(self, request):

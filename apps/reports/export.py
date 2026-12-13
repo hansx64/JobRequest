@@ -15,7 +15,7 @@ from openpyxl.utils import get_column_letter
 from apps.job_requests.models import SystemSetting
 from apps.job_requests.views import SETTINGS
 
-from .metrics import build_report, hours
+from .metrics import build_report, hours, personnel_names
 
 NOTES = [
     'Completion time runs from encoding to completion and leaves out time spent waiting for parts (For recommendation).',
@@ -24,12 +24,8 @@ NOTES = [
 ]
 
 
-def _personnel(job):
-    names = {link.personnel.full_name for a in job.assignments.all() for link in a.personnel.all() if link.removed_at is None}
-    return ', '.join(sorted(names))
-
-
-def _services(job):
+def services_text(job):
+    """The services as one text; "Other" shows what was typed for it. Also used by the accomplishment report."""
     return ', '.join(f'Other: {job.other_service}' if c.name.strip().lower() == 'other' and job.other_service else c.name
                      for c in job.categories.all())
 
@@ -67,7 +63,7 @@ def report_document(user, date_from, date_to, group_by, jobs):
                          ('Equipment', 'text'), ('IT personnel', 'text'), ('Status', 'text'),
                          ('Date finished', 'datetime'), ('Wait for assignment (h)', 'hours'), ('Completion time (h)', 'hours')],
              'rows': [[j.tracking_no, local(j.created_at), j.client_name, j.client_position, j.department.name,
-                       _services(j), j.description, _equipment(j), _personnel(j),
+                       services_text(j), j.description, _equipment(j), ', '.join(personnel_names(j)),
                        j.get_status_display(), local(j.closed_at), hours(j._t['assignment_wait']), hours(j._t['active'])]
                       for j in jobs],
              'total': None},

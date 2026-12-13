@@ -2,6 +2,8 @@
 frontend/src/pages/AccomplishmentReport.jsx; the server only supplies the daily accomplishments."""
 from apps.job_requests.models import JobResult
 
+from .export import services_text
+
 
 def daily_accomplishments(user, year, month):
     """{day: [line, ...]} from the returned forms of jobs this person was on, by the date the work was performed."""
@@ -13,8 +15,7 @@ def daily_accomplishments(user, year, month):
     days = {}
     for r in results:
         job = r.assignment.job_request
-        services = ', '.join([c.name for c in job.categories.all()] + ([job.other_service] if job.other_service else []))
         work = ' '.join(r.work_performed.split())  # one line: the form's cell has no room for paragraphs
         days.setdefault(r.date_performed.day, []).append(
-            f'{services}: {job.client_name}, {job.department.name}. {work}')
+            f'{services_text(job)}: {job.client_name}, {job.department.name}. {work}')
     return days

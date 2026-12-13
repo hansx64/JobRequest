@@ -12,7 +12,7 @@ from apps.accounts.permissions import roles_required
 from apps.accounts.models import User
 from apps.job_requests.models import (AssignmentPersonnel, JobRequest, OPEN_STATUSES, PrintLog, RequestCategory,
                                       RequestStatusHistory, Status)
-from apps.job_requests.services import visible_requests
+from apps.job_requests.services import on_open_cycle, visible_requests
 
 from .export import report_document, workbook_bytes
 from .accomplishment import daily_accomplishments
@@ -33,13 +33,18 @@ INBOX = {Role.ADMIN: S.FOR_ASSIGNMENT, Role.FRONT_DESK: S.FOR_ASSIGNMENT, Role.I
 
 class NavCountsView(APIView):
     def get(self, request):
-        return Response({'requests': visible_requests(request.user).filter(status=INBOX[request.user.role]).count()})
+        qs = visible_requests(request.user).filter(status=INBOX[request.user.role])
+        if request.user.role == Role.IT_PERSONNEL:
+            qs = qs.filter(on_open_cycle(request.user)).distinct()
+        return Response({'requests': qs.count()})
 
 
 class DashboardView(APIView):
     def get(self, request):
         user = request.user
         qs = visible_requests(user).order_by()
+        if user.role == Role.IT_PERSONNEL:  # their queues are assigned and in-progress jobs: the open cycle only
+            qs = qs.filter(on_open_cycle(user)).distinct()
         counts = dict(qs.values('status').annotate(n=Count('id', distinct=True)).values_list('status', 'n'))
         # When each request entered its current status: how long it has been waiting.
         waiting = qs.annotate(since=Max('history__changed_at', filter=Q(history__to_status=F('status'))),

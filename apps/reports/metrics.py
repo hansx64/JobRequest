@@ -36,17 +36,17 @@ def local_date(dt):
     return timezone.localtime(dt).date()
 
 
-def _personnel(job):
-    names = {link.personnel.full_name for a in job.assignments.all() for link in a.personnel.all()
-             if link.removed_at is None}
-    return sorted(names) or ['Not assigned']
+def personnel_names(job):
+    """Everyone still on the job, in any cycle, sorted. Also the Excel report's IT personnel column."""
+    return sorted({link.personnel.full_name for a in job.assignments.all() for link in a.personnel.all()
+                   if link.removed_at is None})
 
 
 GROUPS = {  # group_by: (label, job -> list of group keys). A job with several personnel counts once for each.
     'department': ('Office', lambda j: [j.department.name]),
     'category': ('Category', lambda j: [c.name for c in j.categories.all()]),
     'status': ('Status', lambda j: [j.get_status_display()]),
-    'personnel': ('IT personnel', _personnel),
+    'personnel': ('IT personnel', lambda j: personnel_names(j) or ['Not assigned']),
     'day': ('Day', lambda j: [local_date(j.created_at).isoformat()]),
     'week': ('Week starting', lambda j: [(local_date(j.created_at) - timedelta(days=local_date(j.created_at).weekday())).isoformat()]),
     'month': ('Month', lambda j: [local_date(j.created_at).strftime('%Y-%m')]),
