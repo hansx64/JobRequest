@@ -225,6 +225,7 @@ class BoardTests(Base):
         self.client.force_login(self.desk)
         self.assertEqual(self.client.get('/api/board/').data['assigned']['count'], 1)
         key = self.client.get('/api/board/link/').data['key']
+        self.assertEqual(self.client.get('/api/board/link/').data['pcs'], 0)  # no screen open yet
         self.assertEqual(self.client.get('/api/board/link/').data['key'], key)  # stays the same
 
         self.client.logout()

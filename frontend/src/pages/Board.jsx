@@ -1,4 +1,4 @@
-import { Link2, Maximize, UserCheck, Users, Wrench } from 'lucide-react'
+import { Link2, Maximize, Monitor, UserCheck, Users, Wrench } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router'
 import api, { since } from '../api'
@@ -88,11 +88,17 @@ export default function Board() {
 /** The private link that opens the board on the big screen without a login; the admin and front desk can replace it. */
 function LinkDialog({ onClose }) {
   const [key, setKey] = useState(null)
+  const [pcs, setPcs] = useState(null)
   const [status, setStatus] = useState('')
   const field = useRef(null)
   const url = key ? `${window.location.origin}/board?key=${key}` : ''
   useEffect(() => {
-    api.get('/board/link/').then((r) => setKey(r.data.key)).catch(() => setStatus('Couldn’t load the link.'))
+    const load = () => api.get('/board/link/')
+      .then((r) => { setKey(r.data.key); setPcs(r.data.pcs) })
+      .catch(() => setStatus('Couldn’t load the link.'))
+    load()
+    const timer = setInterval(load, 10000) // screens join and leave: keep the count current while this is open
+    return () => clearInterval(timer)
   }, [])
   const copy = async () => {
     field.current.select()
@@ -106,7 +112,9 @@ function LinkDialog({ onClose }) {
   const replace = async () => {
     if (!window.confirm('Make a new link? The big screen stops working until it opens the new link.')) return
     try {
-      setKey((await api.post('/board/link/')).data.key)
+      const r = await api.post('/board/link/')
+      setKey(r.data.key)
+      setPcs(r.data.pcs)
       setStatus('New link made. Open it on the big screen.')
     } catch {
       setStatus('Couldn’t make a new link.')
@@ -120,6 +128,11 @@ function LinkDialog({ onClose }) {
           Anyone with the link can see the board, so share it only with the office.</p>
         <input ref={field} readOnly aria-label="Board link" className="input font-mono text-xs" value={url || 'Loading…'}
           onFocus={(e) => e.target.select()} />
+        <p className="flex items-center gap-2 font-medium">
+          <Monitor size={16} className="text-muted" aria-hidden="true" />
+          {pcs === null ? 'Checking screens…' : pcs === 0 ? 'No PC has this link open right now.'
+            : `Open on ${pcs} ${pcs === 1 ? 'PC' : 'PCs'} right now.`}
+        </p>
         <p role="status" className="min-h-5 font-medium text-brand">{status}</p>
         <button type="button" className="btn btn-secondary text-danger" onClick={replace} disabled={!key}>Make a new link</button>
       </div>

@@ -14,9 +14,10 @@ from rest_framework.views import APIView
 
 from apps.accounts.models import Role
 from apps.accounts.permissions import roles_required
-from apps.job_requests.views import board_key_matches
+from apps.job_requests.views import BOARD_PCS, board_key_matches
 
 from .models import ActivityLog
+from .services import client_ip
 
 
 class ActivityLogSerializer(serializers.ModelSerializer):
@@ -74,7 +75,21 @@ async def live(request):
     if not isinstance(request, ASGIRequest):  # runserver or waitress: an endless stream would hold a thread forever
         return HttpResponse(status=204)
 
+    pc = (key, client_ip(request)) if key is not None else None  # counted while open (Big screen link dialog)
+
     async def events():
+        if pc:
+            BOARD_PCS[pc] += 1
+        try:
+            async for chunk in _events():
+                yield chunk
+        finally:  # runs when the screen disconnects (the server cancels the stream) or the link is replaced
+            if pc:
+                BOARD_PCS[pc] -= 1
+                if BOARD_PCS[pc] <= 0:
+                    del BOARD_PCS[pc]
+
+    async def _events():
         last, quiet, seconds = None, 0, 0
         while True:
             seconds += 1

@@ -66,6 +66,24 @@ class LiveUpdateTests(TestCase):
         await self.async_client.aforce_login(user)
         self.assertEqual((await self.async_client.get('/api/live/?key=old')).status_code, 403)  # login doesn't rescue it
 
+    async def test_counts_pcs_with_the_board_open(self):
+        import asyncio
+        from contextlib import suppress
+        from apps.job_requests.models import SystemSetting
+        from apps.job_requests.views import board_pcs
+        await SystemSetting.objects.acreate(key='board_key', value='k1')
+        streams = [aiter((await self.async_client.get('/api/live/?key=k1')).streaming_content) for _ in range(2)]
+        for s in streams:
+            await anext(s)  # streaming: counted
+        self.assertEqual(board_pcs('k1'), 1)  # two tabs on one PC (same address) are one PC
+        for s in streams:  # the screens disconnect: the server cancels each stream
+            task = asyncio.ensure_future(anext(s))
+            await asyncio.sleep(0)
+            task.cancel()
+            with suppress(asyncio.CancelledError, StopAsyncIteration):
+                await task
+        self.assertEqual(board_pcs('k1'), 0)
+
     async def test_open_stream_ends_when_the_board_link_is_replaced(self):
         import asyncio
         from unittest import mock
@@ -80,6 +98,8 @@ class LiveUpdateTests(TestCase):
                 return [chunk async for chunk in stream]
             rest = await asyncio.wait_for(drain(), 5)  # ends by itself; a hang fails here
         self.assertNotIn(b'data:', b''.join(rest))
+        from apps.job_requests.views import board_pcs
+        self.assertEqual(board_pcs('old'), 0)  # the cut-off screen no longer counts
 
     def test_wsgi_servers_get_no_endless_stream(self):
         self.client.force_login(User.objects.create_user(username='desk', password='x', role=Role.FRONT_DESK))

@@ -1,4 +1,5 @@
 import secrets
+from collections import Counter
 
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db.models import Count, Q
@@ -240,6 +241,15 @@ BOARD_KEY = 'board_key'  # the big screen's private link; not in SETTINGS so the
 BOARD_STAFF = (Role.ADMIN, Role.FRONT_DESK)
 
 
+# shortcut: kept in this process's memory (one uvicorn process); move to the database if the app runs several workers
+BOARD_PCS = Counter()  # (board key, PC address) -> open live connections; apps/audit/views.py live() keeps it
+
+
+def board_pcs(key):
+    """How many PCs (distinct addresses) have the board open with this link right now."""
+    return sum(1 for (k, _), n in BOARD_PCS.items() if k == key and n > 0)
+
+
 def board_key_matches(key):
     saved = SystemSetting.objects.filter(key=BOARD_KEY).values_list('value', flat=True).first()
     return bool(saved and key) and secrets.compare_digest(saved, key)
@@ -271,10 +281,11 @@ class BoardLinkView(APIView):
 
     def get(self, request):
         key = SystemSetting.objects.filter(key=BOARD_KEY).values_list('value', flat=True).first()
-        return Response({'key': key or self._new(request, 'BOARD_LINK_CREATED')})
+        key = key or self._new(request, 'BOARD_LINK_CREATED')
+        return Response({'key': key, 'pcs': board_pcs(key)})
 
     def post(self, request):
-        return Response({'key': self._new(request, 'BOARD_LINK_REPLACED')})
+        return Response({'key': self._new(request, 'BOARD_LINK_REPLACED'), 'pcs': 0})
 
     def _new(self, request, action):
         key = secrets.token_urlsafe(24)
