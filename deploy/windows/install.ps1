@@ -141,7 +141,7 @@ if (Get-NetConnectionProfile | Where-Object NetworkCategory -eq 'Public') {
 }
 
 Step 'Desktop shortcut'
-Set-Content "$env:PUBLIC\Desktop\ICT Job Requests.url" "[InternetShortcut]`r`nURL=http://localhost/" -Encoding ascii
+Set-Content "$env:PUBLIC\Desktop\ICT Job Requests.url" "[InternetShortcut]`r`nURL=http://localhost/`r`nIconFile=$here\ict.ico`r`nIconIndex=0" -Encoding ascii
 
 Step 'Checking that it answers'
 $ok = $false

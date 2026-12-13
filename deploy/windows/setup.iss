@@ -21,6 +21,8 @@ Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
 UninstallDisplayName=ICT Job Request System
+SetupIconFile=ict.ico
+UninstallDisplayIcon={app}\deploy\windows\ict.ico
 
 [Files]
 ; Only the package's files: db.sqlite3, .env, venv, backups and logs on the server are never touched or removed.
