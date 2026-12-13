@@ -52,3 +52,12 @@ class SettingsTests(WorkflowBase):
         self.assertEqual(ActivityLog.objects.get(action='SETTINGS_UPDATED').details['office_name'], ['ICT Office', 'MIS Office'])
         self.assertEqual(self.client.patch('/api/settings/', {'secret_key': 'x'}).status_code, 400)
         self.assertEqual(self.client.patch('/api/settings/', ['office_name'], format='json').status_code, 400)
+
+    def test_ict_director_defaults_to_the_admin(self):
+        self.client.force_login(self.desk)
+        self.assertEqual(self.client.get('/api/settings/').data['ict_director_name'], self.admin.full_name)
+        self.client.force_login(self.admin)
+        self.client.patch('/api/settings/', {'ict_director_name': 'Dr. Ana B. Cruz'})
+        self.assertEqual(self.client.get('/api/settings/').data['ict_director_name'], 'Dr. Ana B. Cruz')  # typed name wins
+        self.client.patch('/api/settings/', {'ict_director_name': ''})
+        self.assertEqual(self.client.get('/api/settings/').data['ict_director_name'], self.admin.full_name)

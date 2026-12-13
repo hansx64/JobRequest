@@ -12,7 +12,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.accounts.models import Role
+from apps.accounts.models import Role, User
 from apps.accounts.permissions import roles_required
 from apps.audit.services import field_changes, log_activity
 
@@ -206,7 +206,7 @@ SETTINGS = {  # key: default. Shown on printed forms.
     'organization_name': '',
     'office_name': 'ICT Office',
     'office_address': '',
-    'ict_director_name': '',  # signs CONFIRMED on the printed form
+    'ict_director_name': '',  # signs CONFIRMED on the printed form; blank = the admin's name (SettingsView.get)
 }
 
 
@@ -216,7 +216,10 @@ class SettingsView(APIView):
 
     def get(self, request):
         saved = dict(SystemSetting.objects.filter(key__in=SETTINGS).values_list('key', 'value'))
-        return Response({k: saved.get(k, default) for k, default in SETTINGS.items()})
+        data = {k: saved.get(k, default) for k, default in SETTINGS.items()}
+        data['ict_director_name'] = data['ict_director_name'] or (  # the office has one admin: the ICT Director
+            User.objects.filter(role=Role.ADMIN, is_active=True).order_by('id').values_list('full_name', flat=True).first() or '')
+        return Response(data)
 
     def patch(self, request):
         if not isinstance(request.data, dict):

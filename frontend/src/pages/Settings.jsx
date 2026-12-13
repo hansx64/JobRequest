@@ -43,7 +43,7 @@ export default function Settings() {
               value={form.organization_name} onChange={set('organization_name')} />
             <Field id="s-office" label="Office name" value={form.office_name} onChange={set('office_name')} />
             <Field id="s-address" label="Office address" value={form.office_address} onChange={set('office_address')} />
-            <Field id="s-director" label="ICT Director" hint="Printed on the CONFIRMED signature line of every job order form."
+            <Field id="s-director" label="ICT Director" hint="Printed on the CONFIRMED signature line of every job order form. Filled in with the admin’s name; type another name to use it instead."
               value={form.ict_director_name} onChange={set('ict_director_name')} />
             <SubmitButton busy={busy}>Save settings</SubmitButton>
           </form>
