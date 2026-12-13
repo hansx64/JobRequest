@@ -64,7 +64,7 @@ export default function Dashboard() {
               onChange={(id) => setParams({ tab: id }, { replace: true })} />
             <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="space-y-5">
               {tab === 'work' && <>
-              <section aria-label="Open requests by status" className="grid grid-cols-6 gap-4">
+              <section aria-label="Open requests by status" className="grid grid-cols-5 gap-4">
                 {TILES.map((s) => (
                   <Link key={s} to={`/requests?${SECTION_OF[s]}`} className="panel px-4 py-3 hover:border-line-strong">
                     <p className="text-sm text-muted">{STATUS_LABELS[s]}</p>
