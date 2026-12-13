@@ -28,7 +28,7 @@ const SECTIONS = {
   in_progress: { label: 'In progress', icon: Wrench, unit: 'in progress', hint: 'Started, form not returned yet', ranked: true,
     empty: 'No jobs are in progress.',
     caption: 'Started jobs waiting for their returned form, in the order they came in.' },
-  recommendation: { label: 'For recommendation', icon: PauseCircle, unit: 'paused', hint: 'Paused, waiting for a part', ranked: true,
+  recommendation: { label: 'For recommendation', icon: PauseCircle, unit: 'paused', hint: 'Waiting to resume or finish', ranked: true,
     empty: 'No jobs are paused for a recommendation.',
     caption: 'Paused until a part or approval arrives, in the order they came in. Resume a job for a new assignment, or mark it finished.' },
   finished: { label: 'Finished', icon: CheckCircle2, unit: 'finished', hint: 'Completed or closed unresolved',
