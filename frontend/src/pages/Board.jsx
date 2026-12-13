@@ -80,13 +80,13 @@ export default function Board() {
       <main className="grid min-h-0 flex-1 grid-cols-2 gap-[1.2em]">
         {COLUMNS.map((c) => <Column key={c.section} column={c} page={data[c.section]} />)}
       </main>
-      {linkOpen && <LinkDialog canReplace={user?.role === 'ADMIN'} onClose={() => setLinkOpen(false)} />}
+      {linkOpen && <LinkDialog onClose={() => setLinkOpen(false)} />}
     </div>
   )
 }
 
-/** The private link that opens the board on the big screen without a login. Only the admin can replace it. */
-function LinkDialog({ canReplace, onClose }) {
+/** The private link that opens the board on the big screen without a login; the admin and front desk can replace it. */
+function LinkDialog({ onClose }) {
   const [key, setKey] = useState(null)
   const [status, setStatus] = useState('')
   const field = useRef(null)
@@ -121,9 +121,7 @@ function LinkDialog({ canReplace, onClose }) {
         <input ref={field} readOnly aria-label="Board link" className="input font-mono text-xs" value={url || 'Loading…'}
           onFocus={(e) => e.target.select()} />
         <p role="status" className="min-h-5 font-medium text-brand">{status}</p>
-        {canReplace && (
-          <button type="button" className="btn btn-secondary text-danger" onClick={replace} disabled={!key}>Make a new link</button>
-        )}
+        <button type="button" className="btn btn-secondary text-danger" onClick={replace} disabled={!key}>Make a new link</button>
       </div>
     </Dialog>
   )

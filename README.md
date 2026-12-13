@@ -84,7 +84,7 @@ Every endpoint needs a signed-in session, except `csrf` and `login`. Roles are c
 | GET | `/api/reports/`, `/api/reports/document/` (the Excel and PDF previews), `/api/reports/export/` (Excel) | admin and front desk (`date_from`, `date_to`, `group_by`) |
 | page | `/board` (Job board: assigned and in-progress jobs, live, for the office's big screen; Full screen button or F11) | admin and front desk, or anyone with the private link `/board?key=…` (no login) |
 | GET | `/api/board/` (`?key=` for the private link; only the fields the board shows) | admin and front desk, or the board key |
-| GET / POST | `/api/board/link/` (the board's private link; POST makes a new one, so the old link stops working) | admin and front desk / admin |
+| GET / POST | `/api/board/link/` (the board's private link; POST makes a new one, so the old link stops working) | admin and front desk |
 | GET | `/api/reports/accomplishment/?month=YYYY-MM` (name, position and daily accomplishments for the HR accomplishment form page) | IT personnel (their own jobs, by date performed) |
 | GET | `/api/activity/`, `/api/activity/actions/`, `/api/sync-logs/` | admin |
 

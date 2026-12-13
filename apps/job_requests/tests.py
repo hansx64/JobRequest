@@ -226,7 +226,6 @@ class BoardTests(Base):
         self.assertEqual(self.client.get('/api/board/').data['assigned']['count'], 1)
         key = self.client.get('/api/board/link/').data['key']
         self.assertEqual(self.client.get('/api/board/link/').data['key'], key)  # stays the same
-        self.assertEqual(self.client.post('/api/board/link/').status_code, 403)  # only the admin replaces it
 
         self.client.logout()
         r = self.client.get(f'/api/board/?key={key}').data
@@ -234,7 +233,11 @@ class BoardTests(Base):
         self.assertNotIn('description', r['assigned']['results'][0])  # only what the wall shows
         self.assertEqual(self.client.get('/api/board/?key=wrong').status_code, 403)
 
+        self.client.force_login(self.tech)
+        self.assertEqual(self.client.post('/api/board/link/').status_code, 403)
         self.client.force_login(self.admin)
+        self.assertEqual(self.client.post('/api/board/link/').status_code, 200)
+        self.client.force_login(self.desk)
         new = self.client.post('/api/board/link/').data['key']
         self.assertNotEqual(new, key)
         self.assertNotIn(key, str(ActivityLog.objects.values_list('details', flat=True)))  # never logged

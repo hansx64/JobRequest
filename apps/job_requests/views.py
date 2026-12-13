@@ -266,9 +266,8 @@ class BoardView(APIView):
 
 
 class BoardLinkView(APIView):
-    """The board key: the admin and front desk can read it (to set up the screen); only the admin can replace it."""
-    def get_permissions(self):
-        return [roles_required(*BOARD_STAFF)() if self.request.method == 'GET' else roles_required(Role.ADMIN)()]
+    """The board key: the admin and front desk can read it (to set up the screen) and replace it."""
+    permission_classes = [roles_required(*BOARD_STAFF)]
 
     def get(self, request):
         key = SystemSetting.objects.filter(key=BOARD_KEY).values_list('value', flat=True).first()
