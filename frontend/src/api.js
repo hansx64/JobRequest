@@ -70,7 +70,7 @@ export function stage(job) {
   const ago = (label, iso) => (iso ? `${label} ${since(iso)} ago` : `Requested ${since(job.created_at)} ago`)
   if (job.status === 'ASSIGNED') return { who, when: ago('Assigned', l?.assigned_at) }
   if (job.status === 'IN_PROGRESS') return { who, when: ago('Started', l?.released_at) }
-  if (job.status === 'FOR_RECOMMENDATION') return { who, note: l?.recommendation, when: ago('Paused', l?.paused_at) }
+  if (job.status === 'FOR_RECOMMENDATION') return { who, note: l?.recommendation, when: ago('Recommended', l?.paused_at) }
   if (job.closed_at) return { who, when: ago('Closed', job.closed_at) }
   return { who, when: ago() }
 }
