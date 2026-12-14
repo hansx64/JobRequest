@@ -212,6 +212,15 @@ class LookupTests(Base):
 
 
 class BoardTests(Base):
+    def test_link_lists_this_servers_network_addresses(self):
+        # A link copied on the server itself (localhost) needs the address other PCs use.
+        self.client.force_login(self.desk)
+        ips = ('PC', [], ['127.0.0.1', '169.254.3.4', '192.168.100.174', '10.50.11.70'])
+        with mock.patch('apps.job_requests.views.socket.gethostbyname_ex', return_value=ips):
+            self.assertEqual(self.client.get('/api/board/link/').data['addresses'], ['192.168.100.174', '10.50.11.70'])
+        with mock.patch('apps.job_requests.views.socket.gethostbyname_ex', side_effect=OSError):
+            self.assertEqual(self.client.get('/api/board/link/').data['addresses'], [])  # no network: no addresses
+
     def test_board_needs_staff_login_or_the_current_link(self):
         job = self.create()['id']
         JobRequest.objects.filter(pk=job).update(status=Status.ASSIGNED)

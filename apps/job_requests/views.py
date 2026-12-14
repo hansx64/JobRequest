@@ -1,4 +1,5 @@
 import secrets
+import socket
 from collections import Counter
 
 from django.core.exceptions import ValidationError as DjangoValidationError
@@ -263,6 +264,15 @@ def _board_key():
     return SystemSetting.objects.filter(key=BOARD_KEY).values_list('value', flat=True).first()
 
 
+def lan_addresses():
+    """This server's network IPs: a board link copied on the server itself (localhost) must use one of these."""
+    try:
+        ips = socket.gethostbyname_ex(socket.gethostname())[2]
+    except OSError:
+        return []
+    return [ip for ip in ips if not ip.startswith(('127.', '169.254.'))]
+
+
 def board_key_matches(key):
     saved = _board_key()
     return bool(saved and key) and secrets.compare_digest(saved, key)
@@ -294,10 +304,10 @@ class BoardLinkView(APIView):
 
     def get(self, request):
         key = _board_key() or self._new(request, 'BOARD_LINK_CREATED')
-        return Response({'key': key, 'pcs': board_pcs(key)})
+        return Response({'key': key, 'pcs': board_pcs(key), 'addresses': lan_addresses()})
 
     def post(self, request):
-        return Response({'key': self._new(request, 'BOARD_LINK_REPLACED'), 'pcs': 0})
+        return Response({'key': self._new(request, 'BOARD_LINK_REPLACED'), 'pcs': 0, 'addresses': lan_addresses()})
 
     def _new(self, request, action):
         key = secrets.token_urlsafe(24)

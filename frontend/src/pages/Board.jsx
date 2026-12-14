@@ -90,11 +90,18 @@ function LinkDialog({ onClose }) {
   const [key, setKey] = useState(null)
   const [pcs, setPcs] = useState(null)
   const [status, setStatus] = useState('')
+  const [addresses, setAddresses] = useState([])
+  const [host, setHost] = useState('')
   const field = useRef(null)
-  const url = key ? `${window.location.origin}/board?key=${key}` : ''
+  // On the server itself the page is at localhost, which other PCs can't open: use the server's network address.
+  const onServer = ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname)
+  const port = window.location.port ? `:${window.location.port}` : ''
+  const hosts = onServer ? addresses.map((ip) => ip + port) : [window.location.host]
+  const chosen = hosts.includes(host) ? host : hosts[0]
+  const url = key && chosen ? `${window.location.protocol}//${chosen}/board?key=${key}` : ''
   useEffect(() => {
     const load = () => api.get('/board/link/')
-      .then((r) => { setKey(r.data.key); setPcs(r.data.pcs) })
+      .then((r) => { setKey(r.data.key); setPcs(r.data.pcs); setAddresses(r.data.addresses ?? []) })
       .catch(() => setStatus('Couldn’t load the link.'))
     load()
     const timer = setInterval(load, 10000) // screens join and leave: keep the count current while this is open
@@ -115,6 +122,7 @@ function LinkDialog({ onClose }) {
       const r = await api.post('/board/link/')
       setKey(r.data.key)
       setPcs(r.data.pcs)
+      setAddresses(r.data.addresses ?? [])
       setStatus('New link made. Open it on the big screen.')
     } catch {
       setStatus('Couldn’t make a new link.')
@@ -122,12 +130,23 @@ function LinkDialog({ onClose }) {
   }
   return (
     <Dialog title="Big screen link" onClose={onClose} onSubmit={copy} closeLabel="Close"
-      footer={<button type="submit" className="btn btn-primary" disabled={!key}>Copy link</button>}>
+      footer={<button type="submit" className="btn btn-primary" disabled={!url}>Copy link</button>}>
       <div className="space-y-3 text-sm">
         <p className="text-muted">Open this link on the big screen&rsquo;s computer to show the board without logging in.
           Anyone with the link can see the board, so share it only with the office.</p>
-        <input ref={field} readOnly aria-label="Board link" className="input font-mono text-xs" value={url || 'Loading…'}
-          onFocus={(e) => e.target.select()} />
+        {hosts.length > 1 && (
+          <label className="block">
+            <span className="mb-1 block font-medium">Network address</span>
+            <select className="input" value={chosen} onChange={(e) => setHost(e.target.value)}>
+              {hosts.map((h) => <option key={h} value={h}>{h}</option>)}
+            </select>
+            <span className="mt-1 block text-muted">This PC is on more than one network. Pick the one the big screen uses.</span>
+          </label>
+        )}
+        {onServer && key && !hosts.length
+          ? <p role="alert" className="font-medium text-danger">This PC isn&rsquo;t connected to a network, so other PCs can&rsquo;t open the board.</p>
+          : <input ref={field} readOnly aria-label="Board link" className="input font-mono text-xs" value={url || 'Loading…'}
+              onFocus={(e) => e.target.select()} />}
         <p className="flex items-center gap-2 font-medium">
           <Monitor size={16} className="text-muted" aria-hidden="true" />
           {pcs === null ? 'Checking screens…' : pcs === 0 ? 'No PC has this link open right now.'
