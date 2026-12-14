@@ -132,12 +132,12 @@ Register 'ICT Jobs - Backup' (New-ScheduledTaskAction -Execute $py -Argument 'ma
 Start-ScheduledTask -TaskName 'ICT Jobs - App'
 Start-ScheduledTask -TaskName 'ICT Jobs - Web'
 
-Step 'Firewall (port 80 on office/private networks)'
-if (-not (Get-NetFirewallRule -DisplayName 'ICT Jobs (HTTP)' -ErrorAction SilentlyContinue)) {
-    New-NetFirewallRule -DisplayName 'ICT Jobs (HTTP)' -Direction Inbound -Protocol TCP -LocalPort 80 -Action Allow -Profile Domain, Private | Out-Null
-}
-if (Get-NetConnectionProfile | Where-Object NetworkCategory -eq 'Public') {
-    Write-Host 'This network is set to Public, so other PCs are blocked. Set it to Private in Settings > Network.' -ForegroundColor Yellow
+Step 'Firewall (port 80)'
+# Every network type: office networks are often detected as Public. Only port 80 opens; nothing else changes.
+if (Get-NetFirewallRule -DisplayName 'ICT Jobs (HTTP)' -ErrorAction SilentlyContinue) {
+    Set-NetFirewallRule -DisplayName 'ICT Jobs (HTTP)' -Profile Any -Enabled True   # older installs had Domain, Private only
+} else {
+    New-NetFirewallRule -DisplayName 'ICT Jobs (HTTP)' -Direction Inbound -Protocol TCP -LocalPort 80 -Action Allow -Profile Any | Out-Null
 }
 
 Step 'Desktop shortcut'

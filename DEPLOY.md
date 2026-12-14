@@ -135,7 +135,7 @@ At the end it prints the address for the other PCs, e.g. `http://192.168.1.10/`.
 
 | Task | When | What |
 |---|---|---|
-| ICT Jobs - App | at boot | `deploy\windows\start-app.ps1`: uvicorn on 127.0.0.1:8000. It forces `DEBUG=False` and sets `ALLOWED_HOSTS` to the PC's current IPs on each boot. |
+| ICT Jobs - App | at boot | `deploy\windows\start-app.ps1`: uvicorn on 127.0.0.1:8000. It forces `DEBUG=False` and accepts any host name or IP (`ALLOWED_HOSTS=*`), so a new IP works at once. |
 | ICT Jobs - Web | at boot | nginx on port 80 |
 | ICT Jobs - Backup | daily 01:30 | `manage.py backup_db` |
 
@@ -143,6 +143,6 @@ At the end it prints the address for the other PCs, e.g. `http://192.168.1.10/`.
 
 **Tips:**
 - Give the server a fixed IP (a DHCP reservation on the router), so the staff's bookmarks keep working.
-- The network must be set to **Private** in Windows settings, or the firewall blocks the other PCs. The script warns you if it isn't.
+- The firewall rule opens port 80 on every network type (Domain, Private and Public), since office networks are often detected as Public.
 - Logs: `logs\app.log` (the app) and `deploy\windows\nginx\logs\error.log` (nginx).
 - Stop or start by hand: Task Scheduler, or `Stop-ScheduledTask "ICT Jobs - App"`.

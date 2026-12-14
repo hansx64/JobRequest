@@ -214,8 +214,6 @@ story += steps(
     'reservation"). Otherwise the address can change after a restart and users\' bookmarks stop working.',
     '<b>No sleep.</b> Settings → System → Power: set <b>Sleep</b> to <b>Never</b>. On a laptop, also set "When I close the lid" '
     'to <b>Do nothing</b>.',
-    '<b>Private network.</b> Settings → Network &amp; internet → your connection: set the network profile to <b>Private</b>. '
-    'On a Public network, Windows blocks the other PCs.',
     '<b>Windows Update.</b> Settings → Windows Update → Advanced options → <b>Active hours</b>: set them to office hours so '
     'the server doesn\'t restart in the middle of the day.')
 story += h2('Step 2: Run the installer')
@@ -390,7 +388,8 @@ story += note('Your data is kept.', 'Uninstalling leaves <b>db.sqlite3</b>, <b>.
 story += h1('9. Troubleshooting')
 story += table(['Problem', 'What to do'], [
     ['Other PCs can\'t open the address, but it works on the server',
-     'Set the server\'s network to <b>Private</b> (section 3, step 1). Check that both PCs are on the same network. Check that '
+     'Check that both PCs are on the same network (the first three numbers of the IP addresses usually match). Run the '
+     'installer again: it repairs the firewall rule. Check that '
      'the server\'s IP address hasn\'t changed: run <b>ipconfig</b> on the server and compare.'],
     ['The address doesn\'t open anywhere, not even on the server',
      'Restart the server and wait two minutes. If it still fails, look at C:\\ict-jobs\\logs\\app.log and '
@@ -398,7 +397,6 @@ story += table(['Problem', 'What to do'], [
     ['Installer says "Port 80 is already used by …"',
      'Another program uses the web port. Turn it off (for IIS: Services → World Wide Web Publishing Service → Stop, Startup '
      'type Disabled), then run the installer again.'],
-    ['Installer says the network is Public', 'Set the network profile to <b>Private</b>, then run the installer again.'],
     ['No backup file from last night',
      'Check that the server was on. In Task Scheduler, look at <b>ICT Jobs - Backup</b> → Last Run Result. Make a backup by '
      'hand (section 5) to see the error message.'],
