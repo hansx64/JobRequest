@@ -72,6 +72,8 @@ This project uses three skills. Load each one at the moments below. Don't skip a
 - React route guards only hide screens.
 - The admin must not be able to deactivate their own account or remove their own admin role, because they're the only admin.
 - Users are deactivated, never deleted.
+- One device per account (all roles): a second sign-in while the app is open on the first device asks that device to move the login
+  (no answer in 1 minute = refused); if the app isn't open, the new sign-in ends the old one. Every step is in the activity log.
 
 ## Workflow and statuses (final, don't change without asking)
 

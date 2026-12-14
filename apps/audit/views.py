@@ -14,6 +14,7 @@ from rest_framework.views import APIView
 
 from apps.accounts.models import Role
 from apps.accounts.permissions import roles_required
+from apps.accounts.views import OPEN_APPS
 from apps.job_requests.views import BOARD_PCS, board_key_matches
 
 from .models import ActivityLog
@@ -75,19 +76,18 @@ async def live(request):
     if not isinstance(request, ASGIRequest):  # runserver or waitress: an endless stream would hold a thread forever
         return HttpResponse(status=204)
 
-    pc = (key, client_ip(request)) if key is not None else None  # counted while open (Big screen link dialog)
+    # Counted while open: board PCs for the Big screen link dialog, signed-in apps for one-device-per-account.
+    tally, slot = (BOARD_PCS, (key, client_ip(request))) if key is not None else (OPEN_APPS, request.session.session_key)
 
     async def events():
-        if pc:
-            BOARD_PCS[pc] += 1
+        tally[slot] += 1
         try:
             async for chunk in _events():
                 yield chunk
-        finally:  # runs when the screen disconnects (the server cancels the stream) or the link is replaced
-            if pc:
-                BOARD_PCS[pc] -= 1
-                if BOARD_PCS[pc] <= 0:
-                    del BOARD_PCS[pc]
+        finally:  # runs when the page disconnects (the server cancels the stream) or the board link is replaced
+            tally[slot] -= 1
+            if tally[slot] <= 0:
+                del tally[slot]
 
     async def _events():
         last, quiet, seconds = None, 0, 0

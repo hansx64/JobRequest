@@ -1,7 +1,7 @@
 import { Check, Eye, EyeOff, FileText, Lock, Monitor, Printer, User, Wifi, Wrench } from 'lucide-react'
-import { useRef, useState } from 'react'
-import { Navigate, useNavigate } from 'react-router'
-import { fieldErrors } from '../api'
+import { useEffect, useRef, useState } from 'react'
+import { Navigate, useLocation, useNavigate } from 'react-router'
+import api, { fieldErrors } from '../api'
 import { useAuth } from '../auth'
 
 // Sign in only: accounts are created and reset by the ICT admin, so there is no sign-up, SSO or email link.
@@ -63,8 +63,10 @@ function shake(el) {
 }
 
 function AuthForm({ phase, setPhase }) {
-  const { login } = useAuth()
+  const { login, setUser } = useAuth()
   const navigate = useNavigate()
+  const notice = useLocation().state?.notice // e.g. the login was moved to another device
+  const [transfer, setTransfer] = useState(null) // this account is open elsewhere: waiting for that device's answer
   const [form, setForm] = useState({ username: '', password: '' })
   const [errors, setErrors] = useState({})
   const [serverError, setServerError] = useState('')
@@ -87,15 +89,46 @@ function AuthForm({ phase, setPhase }) {
     setPhase('busy')
     try {
       await login(form.username.trim(), form.password)
-      setPhase('done') // green button with a check, then the welcome view, then the app
-      setTimeout(() => setPhase('welcome'), 450)
-      setTimeout(() => navigate('/', { replace: true }), 450 + 1500)
+      signedIn()
     } catch (err) {
-      setPhase('form')
-      setServerError(fieldErrors(err).detail || 'Couldn’t sign in. Try again.')
-      shake(refs.card.current)
+      if (err.response?.status === 409 && err.response.data.transfer) {
+        setTransfer(err.response.data.transfer)
+        return
+      }
+      fail(fieldErrors(err).detail || 'Couldn’t sign in. Try again.')
     }
   }
+  const signedIn = () => {
+    setPhase('done') // green button with a check, then the welcome view, then the app
+    setTimeout(() => setPhase('welcome'), 450)
+    setTimeout(() => navigate('/', { replace: true }), 450 + 1500)
+  }
+  const fail = (message) => {
+    setTransfer(null)
+    setPhase('form')
+    setServerError(message)
+    shake(refs.card.current)
+  }
+
+  useEffect(() => { // ask every 2 s whether the other device answered; the server gives up after 1 minute
+    if (!transfer) return
+    let current = true
+    const poll = async () => {
+      try {
+        const r = await api.post('/auth/login/transfer/', { token: transfer })
+        if (!current) return
+        if (r.status === 200) {
+          setTransfer(null)
+          setUser(r.data)
+          signedIn()
+        } else timer = setTimeout(poll, 2000)
+      } catch (err) {
+        if (current) fail(fieldErrors(err).detail || 'Couldn’t sign in. Try again.')
+      }
+    }
+    let timer = setTimeout(poll, 2000)
+    return () => { current = false; clearTimeout(timer) }
+  }, [transfer])
 
   const set = (k) => (e) => {
     setForm({ ...form, [k]: e.target.value })
@@ -103,11 +136,27 @@ function AuthForm({ phase, setPhase }) {
   }
   const busy = phase !== 'form'
 
+  if (transfer) return (
+    <div role="status">
+      <h1 className="text-2xl font-semibold">Already signed in</h1>
+      <p className="mt-3 text-sm">
+        This account is already signed in on another device. We asked that device to move the login here.
+      </p>
+      <p className="mt-2 text-sm text-muted">Waiting for an answer, up to 1 minute…</p>
+      <button type="button" className="btn btn-secondary mt-6 w-full" onClick={() => { setTransfer(null); setPhase('form') }}>
+        Cancel
+      </button>
+    </div>
+  )
+
   return (
     <form ref={refs.card} onSubmit={submit} noValidate>
       <h1 className="text-2xl font-semibold">Sign in</h1>
       <p className="mt-1 text-sm text-muted">Use the account the ICT admin gave you.</p>
 
+      {notice && !serverError && (
+        <p role="status" className="mt-5 rounded-lg border border-line bg-zebra px-3 py-2 text-sm">{notice}</p>
+      )}
       {serverError && (
         <p role="alert" className="mt-5 rounded-lg border border-danger/30 bg-danger-soft px-3 py-2 text-sm text-danger">{serverError}</p>
       )}

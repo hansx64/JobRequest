@@ -5,6 +5,7 @@ import api from '../api'
 import { connectLive, useLiveTick } from '../live'
 import { useAuth } from '../auth'
 import AccountMenu from './AccountMenu'
+import TransferPrompt from './TransferPrompt'
 import UnreadBadge from './UnreadBadge'
 
 const NAV = [
@@ -99,6 +100,7 @@ export default function Layout() {
           width="1655" height="192" className="block h-auto w-full rounded-xl print:hidden" />
         <Outlet />
       </main>
+      <TransferPrompt />
     </div>
   )
 }

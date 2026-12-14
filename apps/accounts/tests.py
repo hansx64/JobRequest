@@ -129,3 +129,67 @@ class RolesRequiredTests(APITestCase):
         self.client.force_login(admin)
         User.objects.filter(pk=admin.pk).update(is_active=False)
         self.assertEqual(self.client.get('/api/users/').status_code, 403)
+
+
+class OneDeviceTests(APITestCase):
+    """One login per account: a second device signs in only if the first one is closed or agrees to hand over."""
+    def setUp(self):
+        from .views import OPEN_APPS
+        cache.clear()
+        OPEN_APPS.clear()
+        self.open_apps = OPEN_APPS
+        self.user = make_user('desk', Role.FRONT_DESK)
+        self.a, self.b = APIClient(), APIClient()
+        self.assertEqual(self.a.post('/api/auth/login/', {'username': 'desk', 'password': PW}).status_code, 200)
+
+    def actions(self):
+        return list(ActivityLog.objects.values_list('action', flat=True).order_by('id'))
+
+    def try_b(self):
+        self.open_apps[self.a.session.session_key] = 1  # A has the app open (its live connection)
+        r = self.b.post('/api/auth/login/', {'username': 'desk', 'password': PW})
+        self.assertEqual(r.status_code, 409)
+        self.assertEqual(self.b.post('/api/auth/login/transfer/', {'token': r.data['transfer']}).status_code, 202)
+        return r.data['transfer']
+
+    def test_app_closed_second_login_ends_first(self):
+        self.assertEqual(self.b.post('/api/auth/login/', {'username': 'desk', 'password': PW}).status_code, 200)
+        self.assertEqual(self.a.get('/api/auth/me/').status_code, 403)
+        self.assertEqual(self.b.get('/api/auth/me/').status_code, 200)
+        self.assertTrue(ActivityLog.objects.filter(action='LOGIN').latest('id').details['ended_other_login'])
+
+    def test_first_device_moves_login(self):
+        token = self.try_b()
+        self.assertIsNotNone(self.a.get('/api/auth/transfer/').data['request']['ip'])
+        self.assertEqual(self.a.post('/api/auth/transfer/', {'approve': True}, format='json').data, {'moved': True})
+        self.assertEqual(self.a.get('/api/auth/me/').status_code, 403)
+        self.assertEqual(self.b.post('/api/auth/login/transfer/', {'token': token}).status_code, 200)
+        self.assertEqual(self.b.get('/api/auth/me/').status_code, 200)
+        self.assertEqual(self.b.post('/api/auth/login/transfer/', {'token': token}).status_code, 410)  # used once
+        self.assertEqual(self.actions(), ['LOGIN', 'LOGIN_TRANSFER_REQUESTED', 'LOGIN_TRANSFER_APPROVED', 'LOGIN'])
+        self.assertTrue(ActivityLog.objects.latest('id').details['transferred_from_other_device'])
+
+    def test_first_device_keeps_login(self):
+        token = self.try_b()
+        self.assertEqual(self.a.post('/api/auth/transfer/', {'approve': False}, format='json').status_code, 200)
+        self.assertEqual(self.b.post('/api/auth/login/transfer/', {'token': token}).status_code, 403)
+        self.assertEqual(self.a.get('/api/auth/me/').status_code, 200)
+        self.assertEqual(self.b.get('/api/auth/me/').status_code, 403)
+        self.assertEqual(self.actions()[-1], 'LOGIN_TRANSFER_DENIED')
+
+    def test_no_answer_refuses_second_device(self):
+        from unittest import mock
+        import time
+        token = self.try_b()
+        with mock.patch('apps.accounts.views.time.time', return_value=time.time() + 61):
+            self.assertIsNone(self.a.get('/api/auth/transfer/').data['request'])
+            self.assertEqual(self.b.post('/api/auth/login/transfer/', {'token': token}).status_code, 410)
+        self.assertEqual(self.a.get('/api/auth/me/').status_code, 200)
+        self.assertEqual(self.actions()[-1], 'LOGIN_TRANSFER_EXPIRED')
+
+    def test_password_reset_frees_the_account(self):
+        self.open_apps[self.a.session.session_key] = 1
+        admin = make_user('boss', Role.ADMIN)
+        self.client.force_authenticate(admin)
+        self.client.patch(f'/api/users/{self.user.pk}/', {'password': 'An0ther-pass-456'}, format='json')
+        self.assertEqual(self.b.post('/api/auth/login/', {'username': 'desk', 'password': 'An0ther-pass-456'}).status_code, 200)

@@ -4,6 +4,7 @@ import { Link, Navigate, useSearchParams } from 'react-router'
 import api, { since } from '../api'
 import { useAuth } from '../auth'
 import Dialog from '../components/Dialog'
+import TransferPrompt from '../components/TransferPrompt'
 import { STATUS_STYLES } from '../components/StatusBadge'
 import { connectLive, useLiveTick } from '../live'
 
@@ -81,6 +82,7 @@ export default function Board() {
         {COLUMNS.map((c) => <Column key={c.section} column={c} page={data[c.section]} />)}
       </main>
       {linkOpen && <LinkDialog onClose={() => setLinkOpen(false)} />}
+      {!key && user && <TransferPrompt />}
     </div>
   )
 }

@@ -68,6 +68,8 @@ Every endpoint needs a signed-in session, except `csrf` and `login`. Roles are c
 | GET | `/api/auth/csrf/` | anyone (sets the CSRF cookie) |
 | POST | `/api/auth/login/`, `/api/auth/logout/` | anyone (limited to 10 tries a minute) / signed in |
 | GET | `/api/auth/me/` | signed in |
+| POST | `/api/auth/login/transfer/` | anyone with the token from a 409 login (one device per account: the new device waits here up to 1 minute for the signed-in device's answer) |
+| GET, POST | `/api/auth/transfer/` | signed in (the current device sees a waiting sign-in and moves or keeps its login; all steps are logged) |
 | POST | `/api/auth/password/` | signed in (change own password) |
 | GET, POST, PATCH | `/api/users/`, `/api/users/<id>/` | admin (no delete) |
 | GET | `/api/personnel/` | admin, front desk (active IT personnel) |

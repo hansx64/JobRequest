@@ -22,6 +22,7 @@ class User(AbstractUser):
     contact_no = models.CharField(max_length=50, blank=True)
     role = models.CharField(max_length=20, choices=Role.choices)
     updated_at = models.DateTimeField(auto_now=True)  # date_joined serves as created_at
+    session_key = models.CharField(max_length=40, blank=True)  # the one current login (one device per account)
 
     objects = UserManager()
     REQUIRED_FIELDS = ['first_name', 'last_name']
