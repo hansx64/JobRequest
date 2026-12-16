@@ -4,7 +4,7 @@ import { Link, useSearchParams } from 'react-router'
 import api, { STATUS_LABELS, since } from '../api'
 import { useLiveTick } from '../live'
 import { useAuth } from '../auth'
-import { TrendChart } from '../components/Charts'
+import { TrendChart, WaitingChart } from '../components/Charts'
 import Funnel from '../components/Funnel'
 import PageHeader from '../components/PageHeader'
 import SectionTabs from '../components/SectionTabs'
@@ -78,7 +78,7 @@ export default function Dashboard() {
               </section>
               <Queues queues={data.queues} />
               {/* missing while a new build is served by a server not restarted yet */}
-              {data.waiting_time && <WaitingTime data={data.waiting_time} />}
+              {data.waiting_time?.months && <WaitingTime data={data.waiting_time} />}
               </>}
               {tab === 'flow' && <>
                 <Funnel data={data.funnel} services={data.services} />
@@ -102,6 +102,8 @@ const MINUTES_IN = { minutes: 1, hours: 60, days: 1440 }
 
 function WaitingTime({ data }) {
   const [unit, setUnit] = useState('hours')
+  const format = (minutes) => (minutes / MINUTES_IN[unit])
+    .toLocaleString('en-PH', { maximumFractionDigits: { minutes: 0, hours: 1, days: 2 }[unit] })
   return (
     <section className="panel p-6" aria-labelledby="waiting-heading">
       <div className="flex flex-wrap items-start justify-between gap-x-6">
@@ -117,13 +119,15 @@ function WaitingTime({ data }) {
         <>
           <p className="mt-4" aria-live="polite">
             <span className="text-4xl font-semibold tabular-nums">
-              {(data.minutes / MINUTES_IN[unit]).toLocaleString('en-PH', { maximumFractionDigits: unit === 'minutes' ? 0 : unit === 'hours' ? 1 : 2 })}
+              {format(data.minutes)}
             </span>
             <span className="ml-2 text-lg text-muted">{unit}</span>
           </p>
           <p className="mt-2 text-sm text-muted">
             All job requests: {data.requests}. Still waiting, counted up to now: {data.still_waiting}.
           </p>
+          <h3 className="mt-6 mb-2 text-sm font-semibold">Average per month encoded, last 6 months</h3>
+          <WaitingChart months={data.months} unit={unit} format={format} perUnit={MINUTES_IN[unit]} />
         </>
       )}
     </section>

@@ -99,13 +99,22 @@ class DashboardTests(WorkflowBase):
         w = self.client.get('/api/dashboard/').data['waiting_time']
         self.assertAlmostEqual(w['minutes'], (2 + 4 + 3) * 60 / 3, delta=1)
         self.assertEqual((w['requests'], w['still_waiting']), (3, 1))
+        JobRequest.objects.filter(pk=second).update(created_at=now - timedelta(days=40))  # another month, still waiting
+        months = self.client.get('/api/dashboard/').data['waiting_time']['months']
+        month = lambda d: timezone.localtime(now - d).strftime('%Y-%m')  # noqa: E731
+        by_month = {m['month']: m for m in months}
+        self.assertEqual((len(months), months[-1]['month']), (6, month(timedelta(0))))
+        self.assertAlmostEqual(by_month[month(timedelta(days=40))]['minutes'], 40 * 24 * 60, delta=1)
+        self.assertEqual(sum(m['requests'] for m in months), 3)
+        self.assertEqual((months[0]['requests'], months[0]['minutes']), (0, None))  # an empty month isn't a zero wait
         self.client.force_login(self.tech)
         self.assertNotIn('waiting_time', self.client.get('/api/dashboard/').data)
 
     def test_waiting_time_without_requests(self):
         from unittest import mock
         with mock.patch('apps.reports.views.JobRequest.objects', JobRequest.objects.none()):
-            self.assertEqual(waiting_time(), {'minutes': None, 'requests': 0, 'still_waiting': 0})
+            w = waiting_time()
+        self.assertEqual((w['minutes'], w['requests'], w['still_waiting']), (None, 0, 0))
 
     def test_nav_counts_follow_each_roles_inbox(self):
         for user, n in ((self.admin, 1), (self.desk, 1), (self.tech, 0)):  # a new request waits for assignment

@@ -1,4 +1,4 @@
-import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Bar, BarChart, CartesianGrid, LabelList, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
 const ANIMATE = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -39,6 +39,39 @@ export function TrendChart({ data }) {
         <table className="table mt-2">
           <thead><tr><th scope="col">Month</th><th scope="col">Job requests</th><th scope="col">Completed</th></tr></thead>
           <tbody>{rows.map((r) => <tr key={r.month}><td>{r.label}</td><td className="tabular-nums">{r.encoded}</td><td className="tabular-nums">{r.completed}</td></tr>)}</tbody>
+        </table>
+      </details>
+    </figure>
+  )
+}
+
+/** Average wait per month encoded, one column each. `format` turns minutes into the chosen unit's number. */
+export function WaitingChart({ months, unit, format, perUnit }) {
+  const rows = months.map((m, i) => ({ ...m, value: m.minutes == null ? null : m.minutes / perUnit,
+    label: monthLabel(m.month) + (i === months.length - 1 ? ' (so far)' : '') }))
+  const text = (r) => (r.minutes == null ? 'No requests' : format(r.minutes))
+  return (
+    <figure>
+      <div className="h-64" role="img" aria-label={`Column chart of average waiting time per month, in ${unit}. Table below.`}>
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart data={rows} margin={{ top: 24, right: 16, left: 0, bottom: 0 }}>
+            <CartesianGrid vertical={false} stroke="var(--color-line)" />
+            <XAxis dataKey="label" {...AXIS} />
+            <YAxis {...AXIS} axisLine={false} tickFormatter={(v) => v.toLocaleString('en-PH')} />
+            <Tooltip {...TOOLTIP} itemStyle={{ color: 'var(--color-ink)' }}
+              formatter={(_, __, item) => [`${text(item.payload)} ${unit} (${item.payload.requests} job requests)`, 'Average']} />
+            <Bar dataKey="value" fill="var(--color-series-1)" radius={[4, 4, 0, 0]} maxBarSize={48} isAnimationActive={ANIMATE}>
+              <LabelList valueAccessor={(entry) => (entry.payload.minutes == null ? '' : text(entry.payload))} position="top"
+                fill="var(--color-ink)" fontSize={12} />
+            </Bar>
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+      <details className="mt-2 text-sm">
+        <summary className="cursor-pointer text-muted hover:text-ink">Show as table</summary>
+        <table className="table mt-2">
+          <thead><tr><th scope="col">Month</th><th scope="col" className="text-right">Average wait ({unit})</th><th scope="col" className="text-right">Job requests</th></tr></thead>
+          <tbody>{rows.map((r) => <tr key={r.month}><td>{r.label}</td><td className="text-right tabular-nums">{text(r)}</td><td className="text-right tabular-nums">{r.requests}</td></tr>)}</tbody>
         </table>
       </details>
     </figure>

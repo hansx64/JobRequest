@@ -1,8 +1,6 @@
 from datetime import date, timedelta
 
-from django.db.models import (Avg, Count, DateTimeField, DurationField, Exists, ExpressionWrapper, F, Max, Min, OuterRef,
-                              Q, Value)
-from django.db.models.functions import Coalesce
+from django.db.models import Count, Exists, F, Max, Min, OuterRef, Q
 from django.http import HttpResponse
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
@@ -18,7 +16,7 @@ from apps.job_requests.services import on_open_cycle, visible_requests
 
 from .export import report_document, workbook_bytes
 from .accomplishment import daily_accomplishments
-from .metrics import CLOSED_OTHER, GROUPS, build_report, hours, timings
+from .metrics import CLOSED_OTHER, GROUPS, build_report, hours, local_date, timings
 
 S = Status
 QUEUES = {  # role: [(status, heading)] shown on the dashboard, oldest first
@@ -76,11 +74,7 @@ class DashboardView(APIView):
 
     def trend(self):
         """Requests encoded and completed per month, last 6 months."""
-        first = timezone.localdate().replace(day=1)
-        months = []
-        for _ in range(6):
-            months.insert(0, first)
-            first = (first - timedelta(days=1)).replace(day=1)
+        months = last_months()
         start = months[0]
         encoded = JobRequest.objects.filter(created_at__date__gte=start).values_list('created_at', flat=True)
         completed = RequestStatusHistory.objects.filter(to_status=S.COMPLETED, changed_at__date__gte=start) \
@@ -109,15 +103,29 @@ def by_service(start, end):
     return [{'label': name, 'total': n} for name, n in rows]
 
 
+def last_months(n=6):
+    """First days of the last n months, oldest first, this month included."""
+    months = [timezone.localdate().replace(day=1)]
+    while len(months) < n:
+        months.insert(0, (months[0] - timedelta(days=1)).replace(day=1))
+    return months
+
+
 def waiting_time():
-    """Average wait of every request ever encoded: from encoding to its first assignment. A request closed without one
-    stops waiting when it was closed; one still waiting counts up to now."""
+    """Average wait, of every request ever encoded and per month encoded: from encoding to its first assignment. A request
+    closed without one stops waiting when it was closed; one still waiting counts up to now."""
     ended = Min('history__changed_at', filter=Q(history__to_status__in=[S.ASSIGNED, *CLOSED_OTHER]))
-    r = JobRequest.objects.order_by().annotate(
-        waited=ExpressionWrapper(Coalesce(ended, Value(timezone.now(), DateTimeField())) - F('created_at'), DurationField()),
-    ).aggregate(average=Avg('waited'), requests=Count('id'))
-    waiting = JobRequest.objects.filter(status=S.FOR_ASSIGNMENT).count()
-    return {'minutes': r['average'] and r['average'].total_seconds() / 60, 'requests': r['requests'], 'still_waiting': waiting}
+    now = timezone.now()
+    # shortcut: averages in Python over every request; fine for an office's volume (thousands).
+    waits = [(local_date(created).replace(day=1), (end or now) - created)
+             for created, end in JobRequest.objects.order_by().annotate(ended=ended).values_list('created_at', 'ended')]
+    average = lambda xs: sum(xs, timedelta(0)).total_seconds() / 60 / len(xs) if xs else None  # noqa: E731
+    months = []
+    for m in last_months():
+        own = [w for month, w in waits if month == m]
+        months.append({'month': m.strftime('%Y-%m'), 'minutes': average(own), 'requests': len(own)})
+    return {'minutes': average([w for _, w in waits]), 'requests': len(waits), 'months': months,
+            'still_waiting': JobRequest.objects.filter(status=S.FOR_ASSIGNMENT).count()}
 
 
 def period_bounds(today, months):
