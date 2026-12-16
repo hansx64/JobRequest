@@ -74,7 +74,7 @@ export function PeriodSwitch({ value, onChange, options = PERIODS, label: name =
   )
 }
 
-function Fact({ label, value, className = '' }) {
+export function Fact({ label, value, className = '' }) {
   return (
     <div className={`border-line px-4 py-3 ${className}`}>
       <dt className="text-sm text-muted">{label}</dt>

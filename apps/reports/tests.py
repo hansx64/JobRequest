@@ -146,6 +146,33 @@ class DashboardTests(WorkflowBase):
         self.client.force_login(self.tech)
         self.assertNotIn('performance', self.client.get('/api/dashboard/').data)  # no ranking of colleagues
 
+    def test_it_personnel_see_their_own_performance(self):
+        second = self.create()['id']
+        self.ok(self.desk, 'assign', {'personnel': [self.tech.pk]})
+        self.ok(self.desk, 'start')
+        self.ok(self.desk, 'encode-result', {**RESULT, 'outcome': 'COMPLETED'})
+        h = {x.to_status: x for x in RequestStatusHistory.objects.filter(job_request=self.job)}
+        done = h[S.COMPLETED].changed_at  # waited 2 h for assignment, finished 3 h after it
+        for status, hours_before in ((S.FOR_ASSIGNMENT, 5), (S.ASSIGNED, 3), (S.IN_PROGRESS, 3)):
+            RequestStatusHistory.objects.filter(pk=h[status].pk).update(changed_at=done - timedelta(hours=hours_before))
+        self.job = second  # started by tech, then handed to tech2, who finished it: not tech's
+        self.to(S.IN_PROGRESS)
+        self.ok(self.desk, 'set-personnel', {'personnel': [self.tech2.pk]})
+        self.ok(self.desk, 'encode-result', {**RESULT, 'outcome': 'COMPLETED'})
+        self.client.force_login(self.tech)
+        mine = self.client.get('/api/dashboard/').data['mine']
+        month = mine['periods']['month']
+        self.assertEqual((month['completed'], len(month['jobs'])), (1, 1))
+        self.assertAlmostEqual(month['avg_wait'], 120)
+        self.assertAlmostEqual(month['avg_work'], 180)
+        self.assertAlmostEqual(month['avg_total'], 300)
+        self.assertEqual(month['services'], [{'label': self.cat.name, 'total': 1}])
+        self.assertEqual([m['total'] for m in mine['months']], [0, 0, 0, 0, 0, 1])
+        self.client.force_login(self.tech2)
+        self.assertEqual([j['id'] for j in self.client.get('/api/dashboard/').data['mine']['periods']['year']['jobs']], [second])
+        self.client.force_login(self.desk)
+        self.assertNotIn('mine', self.client.get('/api/dashboard/').data)
+
     def test_period_bounds(self):
         from datetime import date
         self.assertEqual(period_bounds(date(2026, 12, 9), 1), (date(2026, 12, 1), date(2027, 1, 1)))

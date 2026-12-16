@@ -1,3 +1,4 @@
+import { formatDuration } from '../api'
 import { Bar, BarChart, CartesianGrid, LabelList, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
 const ANIMATE = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -9,7 +10,7 @@ const TOOLTIP = {
   contentStyle: { borderRadius: 6, border: '1px solid var(--color-line)', background: 'var(--color-surface)', fontSize: 13, color: 'var(--color-ink)' },
 }
 
-const monthLabel = (m) => new Date(`${m}-01T00:00`).toLocaleDateString('en-PH', { month: 'short', year: '2-digit' })
+export const monthLabel = (m) => new Date(`${m}-01T00:00`).toLocaleDateString('en-PH', { month: 'short', year: '2-digit' })
 
 /** Job requests received vs completed per month: two lines, so a widening gap (a growing backlog) is easy to see.
  *  Legend + table view, because the orange line is low-contrast. */
@@ -75,6 +76,38 @@ export function WaitingChart({ months, unit, format, perUnit }) {
         </table>
       </details>
     </figure>
+  )
+}
+
+const TIME_PARTS = [['wait', 'Wait for assignment', 'var(--color-series-1)'], ['work', 'After assignment', 'var(--color-series-2)']]
+
+/** One stacked bar per request: how long it waited for IT personnel, then how long until it was completed (minutes).
+ *  The caller provides the table view. */
+export function RequestTimesChart({ jobs }) {
+  const longest = Math.max(...jobs.map((j) => j.wait + j.work))
+  const [unit, per] = longest < 120 ? ['Minutes', 1] : longest < 5 * 1440 ? ['Hours', 60] : ['Days', 1440] // one axis that fits
+  const rows = jobs.map((j) => ({ tracking_no: j.tracking_no, total: j.wait + j.work, wait: j.wait / per, work: j.work / per }))
+  return (
+    <div style={{ height: rows.length * 32 + 88 }} role="img"
+      aria-label="Stacked bar chart of the time each request waited for assignment and took after it. Table below.">
+      <ResponsiveContainer width="100%" height="100%">
+        <BarChart data={rows} layout="vertical" margin={{ top: 4, right: 56, left: 8, bottom: 16 }}>
+          <CartesianGrid horizontal={false} stroke="var(--color-line)" />
+          <XAxis type="number" {...AXIS} label={{ value: unit, position: 'insideBottom', offset: -8, fontSize: 12, fill: 'var(--color-muted)' }} />
+          <YAxis type="category" dataKey="tracking_no" width={88} interval={0} {...AXIS} axisLine={false} />
+          <Tooltip {...TOOLTIP} itemStyle={{ color: 'var(--color-ink)' }} formatter={(v, name) => [formatDuration(v * per), name]} />
+          <Legend verticalAlign="top" align="left" iconType="square" itemSorter={null} wrapperStyle={{ fontSize: 13, paddingBottom: 8 }}
+            formatter={(name) => <span style={{ color: 'var(--color-ink)' }}>{name}</span>} />
+          {TIME_PARTS.map(([key, name, color], i) => (
+            <Bar key={key} dataKey={key} name={name} stackId="time" fill={color} stroke="var(--color-surface)" strokeWidth={1}
+              maxBarSize={20} isAnimationActive={ANIMATE}>
+              {i === 1 && <LabelList valueAccessor={(entry) => formatDuration(entry.payload.total)} position="right"
+                fill="var(--color-ink)" fontSize={12} />}
+            </Bar>
+          ))}
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
   )
 }
 

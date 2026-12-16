@@ -55,6 +55,9 @@ export const formatCell = (kind, v) =>
     : kind === 'hours' ? v.toFixed(1) : kind === 'datetime' ? formatDateTime(v) : v
 export const formatHours = (h) => (h == null ? '—' : h >= 48 ? `${(h / 24).toFixed(1)} d` : `${h.toFixed(1)} h`)
 
+/** Minutes as "25 min", "5.5 h" or "3.2 d". */
+export const formatDuration = (m) => (m != null && m < 60 ? `${Math.round(m)} min` : formatHours(m == null ? null : m / 60))
+
 /** "2 days ago"-style age of a timestamp. */
 export function since(iso) {
   const mins = Math.round((Date.now() - new Date(iso)) / 60000)

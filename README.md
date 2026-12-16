@@ -81,7 +81,7 @@ Every endpoint needs a signed-in session, except `csrf` and `login`. Roles are c
 | POST | `/api/requests/<id>/assign/`, `encode-result/`, `resume/`, `finish/`, `disapprove-job/`, `set-personnel/` | front desk |
 | POST | `/api/requests/<id>/print/`, `start/` | front desk |
 | GET / PATCH | `/api/settings/` | everyone / admin |
-| GET | `/api/dashboard/` | everyone (per role) |
+| GET | `/api/dashboard/` | everyone (per role; IT personnel get their queues and only their own performance) |
 | GET | `/api/nav-counts/` | everyone: new work in their inbox (sidebar badge) |
 | GET | `/api/reports/`, `/api/reports/document/` (the Excel and PDF previews), `/api/reports/export/` (Excel) | admin and front desk (`date_from`, `date_to`, `group_by`) |
 | page | `/board` (Job board: assigned and in-progress jobs, live, for the office's big screen; Full screen button or F11) | admin and front desk, or anyone with the private link `/board?key=…` (no login) |

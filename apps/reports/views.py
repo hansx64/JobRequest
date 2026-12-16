@@ -1,3 +1,4 @@
+from collections import Counter
 from datetime import date, timedelta
 
 from django.db.models import Count, Exists, F, Max, Min, OuterRef, Q
@@ -58,7 +59,9 @@ class DashboardView(APIView):
                  'department_name': j.department.name, 'since': j.since,
                  'printed': j.printed and j.status == S.ASSIGNED} for j in items]})
         body = {'counts': counts, 'queues': queues}
-        if user.role != Role.IT_PERSONNEL:
+        if user.role == Role.IT_PERSONNEL:
+            body['mine'] = my_performance(user)
+        else:
             body['trend'] = self.trend()
             month_start = timezone.localdate().replace(day=1)
             body['completed_this_month'] = RequestStatusHistory.objects.filter(
@@ -135,6 +138,47 @@ def period_bounds(today, months):
     return start, date(start.year + year, month + 1, 1)
 
 
+def finishers(job):
+    """Who gets credit for a completed job: everyone still on the cycle that finished it."""
+    cycle = max(job.assignments.all(), key=lambda a: a.cycle_no, default=None)
+    return [link.personnel for link in (cycle.personnel.all() if cycle else []) if link.removed_at is None]
+
+
+def my_performance(user):
+    """IT personnel's own dashboard: their completed jobs by month, service and time taken (minutes). No colleagues."""
+    today, months = timezone.localdate(), last_months()
+    periods = {k: period_bounds(today, n) for k, n in (('month', 1), ('quarter', 3), ('year', 12))}
+    since = min(months[0], periods['year'][0])
+    done = []
+    for h in (RequestStatusHistory.objects
+              .filter(to_status=S.COMPLETED, changed_at__date__gte=since,
+                      job_request__assignments__personnel__personnel=user).distinct().order_by('-changed_at')
+              .select_related('job_request')
+              .prefetch_related('job_request__categories', 'job_request__history',
+                                'job_request__assignments__personnel__personnel')):
+        job = h.job_request
+        if user not in finishers(job):
+            continue
+        t = timings(list(job.history.all()))
+        wait = t['assignment_wait'].total_seconds() / 60
+        done.append({'id': job.id, 'tracking_no': job.tracking_no, 'at': h.changed_at, 'day': local_date(h.changed_at),
+                     'services': [c.name for c in job.categories.all()],
+                     'wait': wait, 'work': t['active'].total_seconds() / 60 - wait})
+
+    def summary(start, end):
+        jobs = [j for j in done if start <= j['day'] < end]
+        avg = lambda xs: sum(xs) / len(xs) if xs else None  # noqa: E731
+        services = Counter(name for j in jobs for name in j['services'])
+        return {'completed': len(jobs), 'avg_wait': avg([j['wait'] for j in jobs]),
+                'avg_work': avg([j['work'] for j in jobs]), 'avg_total': avg([j['wait'] + j['work'] for j in jobs]),
+                'services': [{'label': k, 'total': n} for k, n in sorted(services.items(), key=lambda x: (-x[1], x[0]))],
+                'jobs': [{k: j[k] for k in ('id', 'tracking_no', 'at', 'wait', 'work')} for j in jobs[:10]]}
+
+    per_month = Counter(j['day'].replace(day=1) for j in done)
+    return {'periods': {k: summary(*bounds) for k, bounds in periods.items()},
+            'months': [{'month': m.strftime('%Y-%m'), 'total': per_month[m]} for m in months]}
+
+
 def performance(start, end):
     """Dashboard panel: how much of the period's intake is done, and each IT personnel's completed and open jobs."""
     received = JobRequest.objects.filter(created_at__date__gte=start, created_at__date__lt=end)
@@ -152,18 +196,16 @@ def performance(start, end):
         active = timings(list(job.history.all()))['active']
         if active is not None:
             all_hours.append(active)
-        cycle = max(job.assignments.all(), key=lambda a: a.cycle_no, default=None)  # the cycle that finished it
         names = []
-        for link in (cycle.personnel.all() if cycle else []):
-            if link.removed_at is None:
-                names.append(link.personnel.full_name or link.personnel.username)
-                if link.personnel_id in people:
-                    people[link.personnel_id]['completed'] += 1
-                    services = people[link.personnel_id]['_services']
-                    for c in job.categories.all():
-                        services[c.name] = services.get(c.name, 0) + 1
-                    if active is not None:
-                        people[link.personnel_id]['_hours'].append(active)
+        for person in finishers(job):
+            names.append(person.full_name or person.username)
+            if person.id in people:
+                people[person.id]['completed'] += 1
+                services = people[person.id]['_services']
+                for c in job.categories.all():
+                    services[c.name] = services.get(c.name, 0) + 1
+                if active is not None:
+                    people[person.id]['_hours'].append(active)
         if len(recent) < 5:
             recent.append({'id': h.id, 'job_id': job.id, 'tracking_no': job.tracking_no, 'service': ', '.join(c.name for c in job.categories.all()),
                            'personnel': names, 'at': h.changed_at})

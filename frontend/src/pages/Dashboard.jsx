@@ -6,6 +6,7 @@ import { useLiveTick } from '../live'
 import { useAuth } from '../auth'
 import { TrendChart, WaitingChart } from '../components/Charts'
 import Funnel from '../components/Funnel'
+import MyPerformance from '../components/MyPerformance'
 import PageHeader from '../components/PageHeader'
 import SectionTabs from '../components/SectionTabs'
 import Performance, { PeriodSwitch } from '../components/Performance'
@@ -58,6 +59,7 @@ export default function Dashboard() {
         {error && <p className="text-sm text-danger" role="alert">Couldn’t load the dashboard. Reload the page to try again.</p>}
         {!data && !error && <p className="text-sm text-muted" role="status">Loading…</p>}
         {data && isTech && <Queues queues={data.queues} />}
+        {data?.mine && <MyPerformance data={data.mine} />}
         {data && !isTech && (
           <>
             <SectionTabs label="Dashboard sections" sections={SECTIONS.map((s) => ({ ...s, count: s.count(data) }))} value={tab}
