@@ -48,8 +48,8 @@ export function TrendChart({ data }) {
 /** One series of totals per group: horizontal bars for names, columns for ordered buckets or time.
  *  The caller provides the table view (the report table, or ChartTable). */
 export function TotalsChart({ rows, time, label = 'Bar chart of total requests per group. The table below has the same numbers.',
-  labelWidth = 170, height: fixed }) {
-  const height = fixed ?? (time ? 256 : Math.max(120, rows.length * 30 + 40))
+  labelWidth = 170 }) {
+  const height = time ? 256 : Math.max(120, rows.length * 30 + 40)
   return (
     <div style={{ height }} role="img" aria-label={label}>
       <ResponsiveContainer width="100%" height="100%">
@@ -75,12 +75,12 @@ export function TotalsChart({ rows, time, label = 'Bar chart of total requests p
 }
 
 /** "Show as table" view for a TotalsChart. */
-export function ChartTable({ rows, group, value = 'Requests' }) {
+export function ChartTable({ rows, group }) {
   return (
     <details className="mt-2 text-sm">
       <summary className="cursor-pointer text-muted hover:text-ink">Show as table</summary>
       <table className="table mt-2">
-        <thead><tr><th scope="col">{group}</th><th scope="col" className="text-right">{value}</th></tr></thead>
+        <thead><tr><th scope="col">{group}</th><th scope="col" className="text-right">Requests</th></tr></thead>
         <tbody>{rows.map((r) => <tr key={r.label}><td>{r.label}</td><td className="text-right tabular-nums">{r.total}</td></tr>)}</tbody>
       </table>
     </details>

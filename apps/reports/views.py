@@ -1,6 +1,8 @@
 from datetime import date, timedelta
 
-from django.db.models import Count, Exists, F, Max, OuterRef, Q
+from django.db.models import (Avg, Count, DateTimeField, DurationField, Exists, ExpressionWrapper, F, Max, Min, OuterRef,
+                              Q, Value)
+from django.db.models.functions import Coalesce
 from django.http import HttpResponse
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
@@ -16,7 +18,7 @@ from apps.job_requests.services import on_open_cycle, visible_requests
 
 from .export import report_document, workbook_bytes
 from .accomplishment import daily_accomplishments
-from .metrics import GROUPS, build_report, hours, local_date, timings
+from .metrics import CLOSED_OTHER, GROUPS, build_report, hours, timings
 
 S = Status
 QUEUES = {  # role: [(status, heading)] shown on the dashboard, oldest first
@@ -69,7 +71,7 @@ class DashboardView(APIView):
             periods = {k: period_bounds(today, months) for k, months in (('month', 1), ('quarter', 3), ('year', 12))}
             body['funnel'] = {k: funnel(*bounds) for k, bounds in periods.items()}
             body['services'] = {k: by_service(*bounds) for k, bounds in periods.items()}
-            body['aging'] = aging(today)
+            body['waiting_time'] = waiting_time()
         return Response(body)
 
     def trend(self):
@@ -107,14 +109,15 @@ def by_service(start, end):
     return [{'label': name, 'total': n} for name, n in rows]
 
 
-AGING = [('Today', 0, 1), ('1–2 days', 1, 3), ('3–7 days', 3, 8), ('Over a week', 8, None)]
-
-
-def aging(today):
-    """Open requests by days since they were encoded: first come, first served, so the oldest should be few."""
-    days = [(today - local_date(c)).days
-            for c in JobRequest.objects.filter(status__in=OPEN_STATUSES).values_list('created_at', flat=True)]
-    return [{'label': label, 'total': sum(lo <= d and (hi is None or d < hi) for d in days)} for label, lo, hi in AGING]
+def waiting_time():
+    """Average wait of every request ever encoded: from encoding to its first assignment. A request closed without one
+    stops waiting when it was closed; one still waiting counts up to now."""
+    ended = Min('history__changed_at', filter=Q(history__to_status__in=[S.ASSIGNED, *CLOSED_OTHER]))
+    r = JobRequest.objects.order_by().annotate(
+        waited=ExpressionWrapper(Coalesce(ended, Value(timezone.now(), DateTimeField())) - F('created_at'), DurationField()),
+    ).aggregate(average=Avg('waited'), requests=Count('id'))
+    waiting = JobRequest.objects.filter(status=S.FOR_ASSIGNMENT).count()
+    return {'minutes': r['average'] and r['average'].total_seconds() / 60, 'requests': r['requests'], 'still_waiting': waiting}
 
 
 def period_bounds(today, months):

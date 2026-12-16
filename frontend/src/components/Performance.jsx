@@ -56,11 +56,11 @@ export default function Performance({ data, toast }) {
   )
 }
 
-/** Segmented period control; the white thumb springs to the chosen option. `options`: [[key, label], ...]. */
-export function PeriodSwitch({ value, onChange, options = PERIODS }) {
+/** Segmented control, for periods by default; the white thumb springs to the chosen option. `options`: [[key, label], ...]. */
+export function PeriodSwitch({ value, onChange, options = PERIODS, label: name = 'Period' }) {
   const index = options.findIndex(([k]) => k === value)
   return (
-    <div className="relative mt-4 grid rounded-lg bg-paper p-1" role="group" aria-label="Period"
+    <div className="relative mt-4 grid rounded-lg bg-paper p-1" role="group" aria-label={name}
       style={{ gridTemplateColumns: `repeat(${options.length}, 1fr)` }}>
       <span aria-hidden="true" className="absolute inset-y-1 left-1 rounded-md bg-surface shadow-sm ring-1 ring-ink/5"
         style={{ width: `calc((100% - 8px) / ${options.length})`, transform: `translateX(${index * 100}%)`, transition: SPRING }} />

@@ -11,7 +11,7 @@ from apps.job_requests.models import JobRequest, RequestCategory, RequestStatusH
 from apps.job_requests.test_workflow import RESULT, WorkflowBase
 
 from .metrics import timings
-from .views import period_bounds
+from .views import period_bounds, waiting_time
 
 S = Status
 T0 = datetime(2026, 3, 2, 8, 0, tzinfo=ZoneInfo('Asia/Manila'))
@@ -80,11 +80,32 @@ class DashboardTests(WorkflowBase):
         self.assertEqual(f['year'], f['month'])
         r = self.client.get('/api/dashboard/').data
         self.assertEqual(r['services']['month'], [{'label': 'PC Repair', 'total': 1}])
-        self.assertEqual([a['total'] for a in r['aging']], [1, 0, 0, 0])
-        JobRequest.objects.filter(pk=self.job).update(created_at=timezone.now() - timedelta(days=9))
-        self.assertEqual([a['total'] for a in self.client.get('/api/dashboard/').data['aging']], [0, 0, 0, 1])
         self.client.force_login(self.tech)
         self.assertNotIn('funnel', self.client.get('/api/dashboard/').data)
+
+    def test_waiting_time_averages_all_requests(self):
+        now = timezone.now()
+        second, third = self.create()['id'], self.create()['id']
+        self.to(S.ASSIGNED)
+        self.ok(self.desk, 'start')
+        JobRequest.objects.filter(pk=self.job).update(created_at=now - timedelta(days=9))
+        RequestStatusHistory.objects.filter(job_request=self.job, to_status=S.ASSIGNED).update(changed_at=now - timedelta(days=9, hours=-2))
+        JobRequest.objects.filter(pk=second).update(created_at=now - timedelta(hours=4))  # still waiting
+        self.job = third
+        self.ok(self.admin, 'disapprove', {'reason': 'Duplicate'})
+        JobRequest.objects.filter(pk=third).update(created_at=now - timedelta(hours=10))
+        RequestStatusHistory.objects.filter(job_request=third, to_status=S.DISAPPROVED).update(changed_at=now - timedelta(hours=7))
+        self.client.force_login(self.admin)
+        w = self.client.get('/api/dashboard/').data['waiting_time']
+        self.assertAlmostEqual(w['minutes'], (2 + 4 + 3) * 60 / 3, delta=1)
+        self.assertEqual((w['requests'], w['still_waiting']), (3, 1))
+        self.client.force_login(self.tech)
+        self.assertNotIn('waiting_time', self.client.get('/api/dashboard/').data)
+
+    def test_waiting_time_without_requests(self):
+        from unittest import mock
+        with mock.patch('apps.reports.views.JobRequest.objects', JobRequest.objects.none()):
+            self.assertEqual(waiting_time(), {'minutes': None, 'requests': 0, 'still_waiting': 0})
 
     def test_nav_counts_follow_each_roles_inbox(self):
         for user, n in ((self.admin, 1), (self.desk, 1), (self.tech, 0)):  # a new request waits for assignment

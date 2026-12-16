@@ -4,11 +4,11 @@ import { Link, useSearchParams } from 'react-router'
 import api, { STATUS_LABELS, since } from '../api'
 import { useLiveTick } from '../live'
 import { useAuth } from '../auth'
-import { ChartTable, TotalsChart, TrendChart } from '../components/Charts'
+import { TrendChart } from '../components/Charts'
 import Funnel from '../components/Funnel'
 import PageHeader from '../components/PageHeader'
 import SectionTabs from '../components/SectionTabs'
-import Performance from '../components/Performance'
+import Performance, { PeriodSwitch } from '../components/Performance'
 
 const TILES = ['FOR_ASSIGNMENT', 'ASSIGNED', 'IN_PROGRESS', 'FOR_RECOMMENDATION']
 // Which job request section holds each open status.
@@ -77,12 +77,8 @@ export default function Dashboard() {
                 </div>
               </section>
               <Queues queues={data.queues} />
-              <section className="panel p-6" aria-labelledby="aging-heading">
-                <h2 id="aging-heading" className="text-lg font-semibold">Open requests by waiting time</h2>
-                <p className="mb-4 text-sm text-muted">Days since each open job request came in. First come, first served: the right side should stay short.</p>
-                <TotalsChart rows={data.aging} time height={200} label="Column chart of open requests by days waiting. Table below." />
-                <ChartTable rows={data.aging} group="Waiting" value="Open requests" />
-              </section>
+              {/* missing while a new build is served by a server not restarted yet */}
+              {data.waiting_time && <WaitingTime data={data.waiting_time} />}
               </>}
               {tab === 'flow' && <>
                 <Funnel data={data.funnel} services={data.services} />
@@ -98,6 +94,39 @@ export default function Dashboard() {
         )}
       </div>
     </>
+  )
+}
+
+const UNITS = [['minutes', 'Minutes'], ['hours', 'Hours'], ['days', 'Days']]
+const MINUTES_IN = { minutes: 1, hours: 60, days: 1440 }
+
+function WaitingTime({ data }) {
+  const [unit, setUnit] = useState('hours')
+  return (
+    <section className="panel p-6" aria-labelledby="waiting-heading">
+      <div className="flex flex-wrap items-start justify-between gap-x-6">
+        <div>
+          <h2 id="waiting-heading" className="text-lg font-semibold">Job Request Waiting Time</h2>
+          <p className="text-sm text-muted">Average time from encoding a job request until IT personnel are assigned.</p>
+        </div>
+        <div className="-mt-4 w-80"><PeriodSwitch value={unit} onChange={setUnit} options={UNITS} label="Show waiting time in" /></div>
+      </div>
+      {data.requests === 0 ? (
+        <p className="py-10 text-center text-sm text-muted">No job requests yet.</p>
+      ) : (
+        <>
+          <p className="mt-4" aria-live="polite">
+            <span className="text-4xl font-semibold tabular-nums">
+              {(data.minutes / MINUTES_IN[unit]).toLocaleString('en-PH', { maximumFractionDigits: unit === 'minutes' ? 0 : unit === 'hours' ? 1 : 2 })}
+            </span>
+            <span className="ml-2 text-lg text-muted">{unit}</span>
+          </p>
+          <p className="mt-2 text-sm text-muted">
+            All job requests: {data.requests}. Still waiting, counted up to now: {data.still_waiting}.
+          </p>
+        </>
+      )}
+    </section>
   )
 }
 
