@@ -138,6 +138,9 @@ if (-not (Test-Path "$nginxDir\nginx.exe")) {
         $zip = Get-Item $zipPath
     }
     $tmp = "$here\nginx-extract"
+    if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force }
+    # A folder without nginx.exe is a broken earlier attempt: Move-Item would put the new copy inside it.
+    if (Test-Path $nginxDir) { Remove-Item $nginxDir -Recurse -Force }
     Expand-Archive $zip.FullName $tmp -Force
     Move-Item (Get-ChildItem $tmp -Directory | Select-Object -First 1).FullName $nginxDir
     Remove-Item $tmp -Recurse -Force
