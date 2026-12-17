@@ -87,7 +87,7 @@ Every endpoint needs a signed-in session, except `csrf` and `login`. Roles are c
 | page | `/board` (Job board: assigned and in-progress jobs, live, for the office's big screen; Full screen button or F11) | admin and front desk, or anyone with the private link `/board?key=…` (no login) |
 | GET | `/api/board/` (`?key=` for the private link; only the fields the board shows) | admin and front desk, or the board key |
 | GET / POST | `/api/board/link/` (the board's private link and `pcs`, how many PCs have it open now; POST makes a new one, so the old link stops working) | admin and front desk |
-| GET | `/api/reports/accomplishment/?month=YYYY-MM` (name, position and daily accomplishments for the HR accomplishment form page) | IT personnel (their own jobs, by date performed) |
+| GET | `/api/reports/accomplishment/?month=YYYY-MM` (name, position, daily accomplishments and saved edits for the HR accomplishment form page); `PUT` `{form}` keeps their edits for that month, `DELETE` drops them | IT personnel (their own jobs, by date performed) |
 | GET | `/api/activity/`, `/api/activity/actions/`, `/api/sync-logs/` | admin |
 
 ## Management commands

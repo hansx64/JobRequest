@@ -1,5 +1,5 @@
 import { FileDown, RotateCcw } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import api from '../api'
 import { useAuth } from '../auth'
 import PageHeader from '../components/PageHeader'
@@ -22,36 +22,79 @@ function fromServer(data) {
 
 /** IT personnel: the HR office's accomplishment form (MPSU-HRM-F-030), pre-filled from their returned job forms.
  *  The page is the preview: every blank can be edited in place, then saved as PDF from the print window.
- *  Edits are kept in this browser per month until reset or sign-out. */
+ *  Edits are saved to the person's account per month until reset; this browser only holds what isn't saved yet. */
 export default function AccomplishmentReport() {
   const { user } = useAuth()
   const [month, setMonth] = useState(thisMonth)
   const [form, setForm] = useState(null)
   const [error, setError] = useState('')
+  const [saveState, setSaveState] = useState('')
   const key = `accomplishment-report:${user.id}:${month}`
+  const url = `/reports/accomplishment/?month=${month}`
+  const unsaved = useRef(null) // the newest edits not sent yet: { key, url, json }
+  const timer = useRef(null)
+  const canSave = useRef(false) // a server not updated yet has no drafts: edits then stay in this browser
 
-  const load = (ignoreDraft) => {
-    const draft = !ignoreDraft && localStorage.getItem(key)
+  const save = () => {
+    clearTimeout(timer.current)
+    const u = unsaved.current
+    if (!u || !canSave.current) return
+    unsaved.current = null
+    api.put(u.url, { form: JSON.parse(u.json) }).then(() => {
+      if (localStorage.getItem(u.key) === u.json) localStorage.removeItem(u.key)
+      setSaveState('Saved.')
+    }).catch(() => setSaveState('Couldn’t save just now. Your edits are kept on this PC and saved when you open this report again.'))
+  }
+
+  const load = () => {
+    // shortcut: edits left in this browser win over the account's; compare times if people switch PCs mid-edit a lot
+    const local = localStorage.getItem(key)
     let live = true // a reply for a month the user already left is dropped
-    setForm(draft ? JSON.parse(draft) : null)
-    api.get(`/reports/accomplishment/?month=${month}`).then((r) => {
+    setForm(local ? JSON.parse(local) : null)
+    setSaveState('')
+    api.get(url).then((r) => {
       if (!live) return
+      canSave.current = 'draft' in r.data
+      if (local) unsaved.current ??= { key, url, json: local }
+      save()
       const fresh = fromServer(r.data)
       // A saved draft keeps the user's edits; days they never changed take the server's latest jobs.
-      setForm((prev) => (!prev ? fresh : {
-        ...prev, base: fresh.base,
-        rows: prev.rows.map((row, i) => (row.text === (prev.base?.[i] ?? BULLET) ? { ...row, text: fresh.base[i] } : row)),
-      }))
+      setForm((edited) => {
+        const draft = edited ?? r.data.draft
+        return !draft ? fresh : {
+          ...draft, base: fresh.base,
+          rows: draft.rows.map((row, i) => (row.text === (draft.base?.[i] ?? BULLET) ? { ...row, text: fresh.base[i] } : row)),
+        }
+      })
       setError('')
     }).catch((err) => live && setError(err.response?.data?.month || 'Couldn’t load the report.'))
-    return () => { live = false }
+    return () => { live = false; save() }
   }
-  useEffect(() => load(false), [key]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(load, [key]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const update = (next) => { setForm(next); localStorage.setItem(key, JSON.stringify(next)) }
+  const update = (next) => {
+    const json = JSON.stringify(next)
+    setForm(next)
+    localStorage.setItem(key, json)
+    unsaved.current = { key, url, json }
+    if (canSave.current) setSaveState('Saving…')
+    clearTimeout(timer.current)
+    timer.current = setTimeout(save, 800)
+  }
   const set = (k) => (e) => update({ ...form, [k]: e.target.value })
   const setRow = (i, k) => (e) => update({ ...form, rows: form.rows.map((r, j) => (j === i ? { ...r, [k]: e.target.value } : r)) })
-  const reset = () => { localStorage.removeItem(key); load(true) }
+  const reset = async () => {
+    clearTimeout(timer.current)
+    unsaved.current = null
+    try {
+      if (canSave.current) await api.delete(url)
+    } catch {
+      setSaveState('Couldn’t reset. Try again.')
+      return
+    }
+    localStorage.removeItem(key)
+    load()
+  }
 
   const download = () => {
     const title = document.title
@@ -64,7 +107,7 @@ export default function AccomplishmentReport() {
     <>
       <div className="print:hidden">
         <PageHeader title="Accomplishment report"
-          description="Your HR accomplishment form, with the daily accomplishments filled in from your returned job forms. Click any blank to edit it, then download it as PDF. Your edits stay on this PC until you sign out." />
+          description="Your HR accomplishment form, with the daily accomplishments filled in from your returned job forms. Click any blank to edit it, then download it as PDF. Your edits are saved to your account, and only you can see them." />
         <div className="flex flex-wrap items-end gap-3 px-6 pt-5">
           <div>
             <label htmlFor="ar-month" className="label">Month</label>
@@ -78,8 +121,9 @@ export default function AccomplishmentReport() {
             <RotateCcw size={16} aria-hidden="true" /> Reset to filled-in data
           </button>
           <p className="basis-full text-sm text-muted">
-            Edits are saved in this browser for each month. In the print window, choose “Save as PDF” and long bond (8.5 × 13 in) paper.
+            Edits are saved for each month as you type. In the print window, choose “Save as PDF” and long bond (8.5 × 13 in) paper.
           </p>
+          <p role="status" className="min-h-5 basis-full text-sm font-medium">{saveState}</p>
         </div>
         {error && <p role="alert" className="field-error px-6 pt-3">{error}</p>}
         {!form && !error && <p className="px-6 pt-3 text-sm text-muted" role="status">Loading…</p>}

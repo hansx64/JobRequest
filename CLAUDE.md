@@ -128,6 +128,7 @@ Tables:
 - `activity_logs`
 - `sync_logs`
 - `system_settings`
+- `accomplishment_drafts` (IT personnel's own edits to their monthly report; unique on user + month)
 
 The full field list is in the project doc "ICT Job Request System: Workflow and Data Design". Ask for it if it isn't in the repo.
 

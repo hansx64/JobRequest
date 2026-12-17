@@ -284,3 +284,23 @@ class AccomplishmentReportTests(WorkflowBase):
         self.client.force_login(self.desk)
         self.assertEqual(self.client.get(url).status_code, 403)
 
+    def test_edits_are_kept_per_person_across_sign_out(self):
+        url = '/api/reports/accomplishment/?month=2026-12'
+        self.client.force_login(self.tech)
+        self.assertIsNone(self.client.get(url).data['draft'])
+        for rate in ('1', '2'):  # saved again: replaced, not doubled
+            self.assertEqual(self.client.put(url, {'form': {'rate': rate}}).status_code, 204)
+        self.client.logout()
+        self.client.force_login(self.tech2)
+        self.assertIsNone(self.client.get(url).data['draft'])  # never a colleague's
+        self.client.put(url, {'form': {'rate': '9'}})
+        self.client.delete(url)
+        self.client.force_login(self.tech)
+        self.assertEqual(self.client.get(url).data['draft'], {'rate': '2'})
+        self.assertIsNone(self.client.get('/api/reports/accomplishment/?month=2026-11').data['draft'])
+        for bad in ({'form': 'x'}, {}, {'form': {'a': 'x' * 200_001}}):
+            self.assertEqual(self.client.put(url, bad).status_code, 400)
+        self.client.delete(url)
+        self.assertIsNone(self.client.get(url).data['draft'])
+        self.client.force_login(self.desk)
+        self.assertEqual(self.client.put(url, {'form': {}}).status_code, 403)

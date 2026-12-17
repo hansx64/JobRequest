@@ -1,3 +1,4 @@
+import json
 from collections import Counter
 from datetime import date, timedelta
 
@@ -17,6 +18,7 @@ from apps.job_requests.services import on_open_cycle, visible_requests
 
 from .export import report_document, workbook_bytes
 from .accomplishment import daily_accomplishments
+from .models import AccomplishmentDraft
 from .metrics import CLOSED_OTHER, GROUPS, build_report, hours, local_date, timings
 
 S = Status
@@ -281,16 +283,37 @@ class ReportExportView(APIView):
 
 class AccomplishmentView(APIView):
     """IT personnel's monthly accomplishment report (HR form): ?month=YYYY-MM gives their name, position and
-    daily accomplishments; the page draws the form, lets them edit it and saves it as PDF."""
+    daily accomplishments; the page draws the form, lets them edit it and saves it as PDF. PUT keeps their edits,
+    DELETE drops them. Everything here is the signed-in person's own: no one's id is ever taken from the request."""
     permission_classes = [roles_required(Role.IT_PERSONNEL)]
 
-    def get(self, request):
+    def _month(self, request):
         try:
             year, month = map(int, request.query_params.get('month', '').split('-'))
-            date(year, month, 1)
+            return date(year, month, 1)
         except ValueError:
             raise ValidationError({'month': 'Pick a month (YYYY-MM).'})
-        user, days = request.user, daily_accomplishments(request.user, year, month)
+
+    def _draft(self, request):
+        return AccomplishmentDraft.objects.filter(user=request.user, month=f'{self._month(request):%Y-%m}')
+
+    # Not in the activity log: it saves while they type, and each log entry makes every open page reload.
+    def put(self, request):
+        form = request.data.get('form')
+        if not isinstance(form, dict) or len(json.dumps(form)) > 200_000:
+            raise ValidationError({'form': 'The report is missing or too long to save.'})
+        AccomplishmentDraft.objects.update_or_create(user=request.user, month=f'{self._month(request):%Y-%m}',
+                                                     defaults={'form': form})
+        return Response(status=204)
+
+    def delete(self, request):
+        self._draft(request).delete()
+        return Response(status=204)
+
+    def get(self, request):
+        month = self._month(request)
+        user, days = request.user, daily_accomplishments(request.user, month.year, month.month)
         return Response({'last_name': user.last_name, 'first_name': user.first_name, 'middle_name': user.middle_name,
                          'position': user.position,
+                         'draft': self._draft(request).values_list('form', flat=True).first(),
                          'days': [{'day': d, 'lines': lines} for d, lines in sorted(days.items())]})
