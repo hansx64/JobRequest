@@ -81,11 +81,36 @@ The payload isn't decided yet, so the sync timer isn't installed. Once `build_pa
 
 Each run appears under Settings → Mother Dashboard sync.
 
-## Moving to MySQL or MariaDB later
-The code uses only the ORM. To switch:
-1. Change `DATABASES` in `config/settings.py`, and remove the SQLite-only `OPTIONS`.
-2. Run `migrate` on the new database, then move the data across with `dumpdata` / `loaddata`.
-3. Use the database's own backup tool instead of `backup_db`.
+## Using MySQL or MariaDB instead of SQLite
+SQLite is the default. Setting `DATABASE_URL` in `.env` switches the app to MySQL 8+ or MariaDB 10.6+, and nothing else changes.
+`backup_db` then runs `mysqldump` and writes `db-*.sql` files to `BACKUP_DIR`.
+
+**1. Create the database and a user** (in the `mysql` client, as root):
+```sql
+CREATE DATABASE ict_jobs CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER 'ictjobs'@'localhost' IDENTIFIED BY 'a-strong-password';
+GRANT ALL PRIVILEGES ON ict_jobs.* TO 'ictjobs'@'localhost';
+```
+To run `python manage.py test` against MySQL, the user also needs `GRANT ALL ON test_ict_jobs.* TO 'ictjobs'@'localhost';`.
+
+**2. Copy the existing data out of SQLite** (skip this on a brand-new install). Leave `DATABASE_URL` unset for this step:
+```
+python -X utf8 manage.py dumpdata --natural-foreign --natural-primary -e contenttypes -e auth.permission -e sessions -o data.json
+```
+
+**3. Point the app at MySQL** in `.env` (characters such as `@ : / #` in the password must be URL-encoded, e.g. `@` → `%40`):
+```
+DATABASE_URL=mysql://ictjobs:a-strong-password@localhost:3306/ict_jobs
+```
+
+**4. Install the driver, create the tables, load the data:**
+- Windows server: run the installer again. It sees `DATABASE_URL`, installs `mysqlclient` from `requirements-mysql.txt`, backs up the MySQL database and runs `migrate`. Then run `venv\Scripts\python -X utf8 manage.py loaddata data.json`.
+- Linux: `sudo apt install pkg-config default-libmysqlclient-dev build-essential`, then
+  `venv/bin/pip install -r requirements-mysql.txt`, `venv/bin/python manage.py migrate` and `venv/bin/python manage.py loaddata data.json`.
+
+Keep `mpsu_ict_jobrequests.sqlite3` and `data.json` until you've checked the requests, users and reports in the app.
+`backup_db` looks for `mysqldump` on PATH and in `C:\Program Files\MySQL\…\bin` / `C:\Program Files\MariaDB …\bin`.
+To restore, stop the app and run `mysql -u ictjobs -p ict_jobs -e "source C:/ict-jobs/backups/db-20261231-013000.sql"`.
 
 ## Windows server (automatic)
 One script installs everything and makes the app start by itself whenever the PC turns on, even before anyone signs in.

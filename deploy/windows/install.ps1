@@ -75,6 +75,11 @@ if ($envText -match '(?m)^SECRET_KEY=change-me\s*$') {
     Write-Host 'Generated a new SECRET_KEY.'
 }
 # DEBUG and ALLOWED_HOSTS are set by start-app.ps1 at every boot, so .env can keep its development values.
+$mysql = $envText -match '(?m)^DATABASE_URL=\S'   # MySQL/MariaDB instead of SQLite (see DEPLOY.md)
+if ($mysql) {
+    if ($packaged) { Run $py -m pip install -q --no-index --find-links "$here\wheels" -r requirements-mysql.txt }
+    else { Run $py -m pip install -q -r requirements-mysql.txt }
+}
 
 Step 'Database'
 # Installs before 2026-12-17 used db.sqlite3: rename it (the app is stopped) so migrate doesn't start an empty database.
@@ -84,7 +89,7 @@ if ((Test-Path "$root\db.sqlite3") -and -not (Test-Path "$root\mpsu_ict_jobreque
     }
     Write-Host 'Renamed db.sqlite3 to mpsu_ict_jobrequests.sqlite3.'
 }
-if (Test-Path "$root\mpsu_ict_jobrequests.sqlite3") { Run $py manage.py backup_db }   # before migrating, in case anything goes wrong
+if ($mysql -or (Test-Path "$root\mpsu_ict_jobrequests.sqlite3")) { Run $py manage.py backup_db }   # before migrating, in case anything goes wrong
 Run $py manage.py migrate
 $hasAdmin = & $py manage.py shell -c "from apps.accounts.models import User; print(User.objects.filter(role='ADMIN', is_active=True).exists())"
 if ("$hasAdmin" -notmatch 'True') {

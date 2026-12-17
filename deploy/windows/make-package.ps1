@@ -35,7 +35,7 @@ try { Run npm.cmd run build } finally { Pop-Location }   # npm.cmd: npm.ps1 fail
 Copy-Item "$root\frontend\dist" "$stage\frontend\dist" -Recurse
 
 Step 'Python packages for the server (Windows, Python 3.13)'
-Run python -m pip download -q -r requirements.txt -d "$stage\deploy\windows\wheels" `
+Run python -m pip download -q -r requirements.txt -r requirements-mysql.txt -d "$stage\deploy\windows\wheels" `
     --only-binary=:all: --platform win_amd64 --python-version 3.13
 
 Step 'Python and nginx installers'

@@ -87,15 +87,23 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': env('SQLITE_PATH'),
-        # SQLite only: take the write lock when a transaction starts, so concurrent saves queue up instead of
-        # failing with "database is locked". Drop OPTIONS when moving to MySQL/MariaDB.
-        'OPTIONS': {'transaction_mode': 'IMMEDIATE', 'timeout': 20},
+if env.str('DATABASE_URL', default=''):  # MySQL/MariaDB, e.g. mysql://ictjobs:secret@localhost:3306/ict_jobs
+    DATABASES = {'default': env.db('DATABASE_URL')}
+    DATABASES['default'].update({
+        # Store Manila time (same as TIME_ZONE below), so __date filters need no MySQL time-zone tables (without them they silently match nothing).
+        'TIME_ZONE': 'Asia/Manila',
+        'OPTIONS': {'charset': 'utf8mb4', 'init_command': "SET sql_mode='STRICT_TRANS_TABLES'"},
+    })
+else:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': env('SQLITE_PATH'),
+            # Take the write lock when a transaction starts, so concurrent saves queue up instead of
+            # failing with "database is locked".
+            'OPTIONS': {'transaction_mode': 'IMMEDIATE', 'timeout': 20},
+        }
     }
-}
 
 
 # Password validation

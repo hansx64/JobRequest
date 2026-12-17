@@ -1,10 +1,12 @@
 import os
 import shutil
 import sqlite3
+import subprocess
 import tempfile
 import time
 from io import StringIO
 from pathlib import Path
+from unittest import mock
 
 from django.core.management import call_command
 from django.test import TestCase, TransactionTestCase, override_settings
@@ -39,6 +41,32 @@ class BackupTests(TransactionTestCase):
             copy = sqlite3.connect(backups[0])
             self.assertEqual(copy.execute('select x from t').fetchone(), (42,))
             copy.close()
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    def test_mysql_backup_runs_mysqldump_without_password_on_command_line(self):
+        tmp = Path(tempfile.mkdtemp())
+        seen = {}
+
+        def fake_run(cmd, **kwargs):
+            seen['cmd'] = cmd
+            cnf = next(a for a in cmd if a.startswith('--defaults-extra-file=')).split('=', 1)[1]
+            seen['cnf'] = Path(cnf).read_text()
+            Path(next(a for a in cmd if a.startswith('--result-file=')).split('=', 1)[1]).write_text('-- dump')
+            return subprocess.CompletedProcess(cmd, 0, '', '')
+
+        dbs = {'default': {'ENGINE': 'django.db.backends.mysql', 'NAME': 'ict_jobs', 'USER': 'ictjobs',
+                           'PASSWORD': 's"ecret', 'HOST': '127.0.0.1', 'PORT': 3306}}
+        try:
+            with override_settings(DATABASES=dbs, BACKUP_DIR=tmp, BACKUP_KEEP_DAYS=30), \
+                 mock.patch('apps.audit.management.commands.backup_db.find_mysqldump', return_value='mysqldump'), \
+                 mock.patch('subprocess.run', fake_run):
+                call_command('backup_db', stdout=StringIO())
+            self.assertNotIn('s"ecret', ' '.join(seen['cmd']))
+            self.assertIn('password="s\\"ecret"', seen['cnf'])
+            self.assertEqual(seen['cmd'][-2:], ['--port=3306', 'ict_jobs'])
+            self.assertEqual(len(list(tmp.glob('db-*.sql'))), 1)
+            self.assertFalse(Path(next(a for a in seen['cmd'] if a.startswith('--defaults-extra-file=')).split('=', 1)[1]).exists())
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
 
