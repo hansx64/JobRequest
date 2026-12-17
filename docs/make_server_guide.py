@@ -246,8 +246,8 @@ story += note('If the window shows an error in red,', 'read the message: it says
 story += h2('Step 3: First-time setup in the app')
 story += steps(
     'On the server, open the <b>ICT Job Requests</b> shortcut on the desktop and sign in with the admin account.',
-    '<b>Departments</b> page: add the offices and departments that send requests.',
-    '<b>Categories</b> page: check the service categories (they come from the IT Solutions Form).',
+    '<b>Offices</b> page: add the offices and units that send requests.',
+    '<b>Services</b> page: check the services offered (they come from the IT Solutions Form).',
     '<b>Settings</b> page: fill in the office details used on the printed form.',
     '<b>Users</b> page: create an account for each front desk staff member and each IT personnel.')
 story += h2('Step 4: Check it from another PC')

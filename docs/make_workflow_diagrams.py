@@ -230,7 +230,7 @@ for y, st, q, yes, act, end in (
     arrow(d.b, (145, y + 21), ok.l, label='Yes', at=(155, y + 21))
 cw, cy, ch = (PW - 2 * M - 12) / 3, 143, 38
 O = ROLE['admin'][0]
-card(M, cy, cw, ch, 'Setup', ['<b>Users</b>: add, edit, deactivate (never delete)', '<b>Offices</b>: the units that send requests', '<b>Categories</b>: the services offered', '<b>Settings</b>: office details and the ICT Director’s name on the printed form'], O)
+card(M, cy, cw, ch, 'Setup', ['<b>Users</b>: add, edit, deactivate (never delete)', '<b>Offices</b>: the units that send requests', '<b>Services</b>: the kinds of ICT work offered', '<b>Settings</b>: office details and the ICT Director’s name on the printed form'], O)
 card(M + cw + 6, cy, cw, ch, 'Monitoring', ['<b>Dashboard</b>: queues, request flow, team', '<b>Reports</b>: view, print and export to Excel', '<b>Activity log</b>: who did what and when', '<b>Job board</b>: live view for the big screen'], O)
 card(M + 2 * (cw + 6), cy, cw, ch, 'Good to know', ['Can edit the details of any open request', 'Doesn’t encode, assign, start or print jobs: the front desk does', 'Can’t deactivate their own account or change their own role'], O)
 c.showPage()

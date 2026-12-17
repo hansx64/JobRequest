@@ -1,12 +1,23 @@
 import { Search } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router'
-import api, { formatDateTime } from '../api'
+import api, { formatDateTime, STATUS_LABELS } from '../api'
 import { useLiveTick } from '../live'
 import PageHeader from '../components/PageHeader'
 import Pagination from '../components/Pagination'
 
-const describe = (d) => Object.entries(d).map(([k, v]) => `${k.replaceAll('_', ' ')}: ${Array.isArray(v) && v.length === 2 && k !== 'personnel' && k !== 'added' && k !== 'removed' ? `${v[0] || '—'} → ${v[1] || '—'}` : Array.isArray(v) ? v.join(', ') || '—' : v}`).join('; ')
+// Show the log in the words the screens use (stored codes stay as they are).
+const ACTION_LABELS = {
+  LOGIN: 'signed in', LOGOUT: 'signed out', LOGIN_FAILED: 'sign-in failed',
+  LOGIN_TRANSFER_REQUESTED: 'sign-in from another device requested', LOGIN_TRANSFER_APPROVED: 'sign-in moved to another device',
+  LOGIN_TRANSFER_DENIED: 'sign-in from another device refused', LOGIN_TRANSFER_CANCELLED: 'sign-in from another device cancelled',
+  LOGIN_TRANSFER_EXPIRED: 'sign-in from another device not answered',
+  JOB_ORDER_PRINTED: 'form printed', JOB_ORDER_REPRINTED: 'form reprinted',
+}
+const actionLabel = (a) => ACTION_LABELS[a] || a.replaceAll('_', ' ').toLowerCase()
+const KEY_LABELS = { tracking_no: 'control no.', department: 'office', categories: 'services', new_device_ip: 'new device IP' }
+const value = (k, v) => (k === 'from' || k === 'to' ? STATUS_LABELS[v] || v : v)
+const describe = (d) => Object.entries(d).map(([k, v]) => `${KEY_LABELS[k] || k.replaceAll('_', ' ')}: ${Array.isArray(v) && v.length === 2 && k !== 'personnel' && k !== 'added' && k !== 'removed' ? `${v[0] || '—'} → ${v[1] || '—'}` : Array.isArray(v) ? v.join(', ') || '—' : value(k, v) ?? '—'}`).join('; ')
 
 export default function ActivityLog() {
   const [params, setParams] = useSearchParams()
@@ -46,7 +57,7 @@ export default function ActivityLog() {
           </form>
           <select className="input w-auto" aria-label="Action" value={params.get('action') || ''} onChange={(e) => setFilter('action', e.target.value)}>
             <option value="">Action: all</option>
-            {actions.map((a) => <option key={a} value={a}>{a.replaceAll('_', ' ').toLowerCase()}</option>)}
+            {actions.map((a) => <option key={a} value={a}>{actionLabel(a)}</option>)}
           </select>
           <label className="flex items-center gap-2 text-sm text-muted">From
             <input type="date" className="input w-auto" value={params.get('date_from') || ''} onChange={(e) => setFilter('date_from', e.target.value)} />
@@ -68,7 +79,7 @@ export default function ActivityLog() {
                       <tr key={e.id}>
                         <td className="whitespace-nowrap text-muted">{formatDateTime(e.created_at)}</td>
                         <td className="whitespace-nowrap">{e.actor_name || '—'}</td>
-                        <td className="whitespace-nowrap font-medium">{e.action.replaceAll('_', ' ').toLowerCase()}</td>
+                        <td className="whitespace-nowrap font-medium">{actionLabel(e.action)}</td>
                         <td className="max-w-xl text-muted">{describe(e.details)}</td>
                         <td className="whitespace-nowrap text-muted tabular-nums">{e.ip_address || '—'}</td>
                       </tr>

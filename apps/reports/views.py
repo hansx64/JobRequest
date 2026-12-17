@@ -23,7 +23,7 @@ from .metrics import CLOSED_OTHER, GROUPS, build_report, hours, local_date, timi
 
 S = Status
 QUEUES = {  # role: [(status, heading)] shown on the dashboard, oldest first
-    Role.ADMIN: [(S.FOR_ASSIGNMENT, 'Waiting for assignment'), (S.FOR_RECOMMENDATION, 'For recommendation')],
+    Role.ADMIN: [(S.FOR_ASSIGNMENT, 'For assignment'), (S.FOR_RECOMMENDATION, 'For recommendation')],
     Role.FRONT_DESK: [(S.FOR_ASSIGNMENT, 'New, ready to assign'), (S.ASSIGNED, 'Assigned, not started yet'),
                       (S.IN_PROGRESS, 'In progress'), (S.FOR_RECOMMENDATION, 'For recommendation')],
     Role.IT_PERSONNEL: [(S.ASSIGNED, 'Assigned to you'), (S.IN_PROGRESS, 'In progress')],

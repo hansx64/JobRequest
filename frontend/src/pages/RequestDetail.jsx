@@ -27,7 +27,7 @@ export default function RequestDetail() {
   const done = (data) => {
     setAction(null)
     setJob(data)
-    setNotice(data.needs_reprint ? 'Personnel changed after the job order was printed. Open Print form and reprint it so the form shows the right names.' : '')
+    setNotice(data.needs_reprint ? 'Personnel changed after the form was printed. Open Print form and reprint it so the form shows the right names.' : '')
   }
 
   return (

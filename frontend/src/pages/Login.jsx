@@ -143,7 +143,7 @@ function AuthForm({ phase, setPhase }) {
     <div role="status">
       <h1 className="text-2xl font-semibold">Already signed in</h1>
       <p className="mt-3 text-sm">
-        This account is already signed in on another device. We asked that device to move the login here.
+        This account is already signed in on another device. We asked that device to let you sign in here.
       </p>
       <p className="mt-2 text-sm text-muted">Waiting for an answer, up to 1 minute…</p>
       <button type="button" className="btn btn-secondary mt-6 w-full" onClick={() => {

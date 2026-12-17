@@ -27,8 +27,8 @@ const COPY = {
   resume: { title: 'Resume job', submit: 'Resume job', note: 'The part is available. This starts a new assignment cycle.' },
   set_personnel: { title: 'Change personnel', submit: 'Save personnel', note: 'The status stays the same. The change is logged.' },
   disapprove_job: { title: 'Disapprove job', submit: 'Disapprove', note: 'Stop this job and reject the request. This is final. Tell the IT personnel to stop work.' },
-  finish: { title: 'Mark as finished', submit: 'Mark completed', field: 'Remarks', note: 'Use this when the recommendation was carried out without sending IT personnel again. The job becomes Completed.' },
-  close_unresolved: { title: 'Close as unresolved', submit: 'Close request', note: 'Use this when the job can’t go ahead, e.g. the part was denied. This is final.' },
+  finish: { title: 'Mark as finished', submit: 'Mark as finished', field: 'Remarks', note: 'Use this when the recommendation was carried out without sending IT personnel again. The job becomes Completed.' },
+  close_unresolved: { title: 'Close unresolved', submit: 'Close unresolved', note: 'Use this when the job can’t go ahead, e.g. the part was denied. This is final.' },
 }
 
 export default function ActionDialog({ action, job, onClose, onDone }) {

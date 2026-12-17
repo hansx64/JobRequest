@@ -8,7 +8,7 @@ import ExcelPreview from '../components/ExcelPreview'
 import PageHeader from '../components/PageHeader'
 
 const GROUPS = {
-  department: 'Office', category: 'Category', status: 'Status', personnel: 'IT personnel',
+  department: 'Office', category: 'Service', status: 'Status', personnel: 'IT personnel',
   day: 'Day', week: 'Week', month: 'Month',
 }
 const TIME = new Set(['day', 'week', 'month'])
