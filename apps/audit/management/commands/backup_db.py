@@ -1,7 +1,6 @@
 import glob
 import os
 import shutil
-import sqlite3
 import subprocess
 import tempfile
 from datetime import timedelta
@@ -63,8 +62,8 @@ def json_dump(target):
 
 
 class Command(BaseCommand):
-    help = ('Back up the database, safe while the app runs (SQLite: its online backup API; MySQL/MariaDB: mysqldump, '
-            'or a Django JSON export if mysqldump is missing), and delete backups older than BACKUP_KEEP_DAYS.')
+    help = ('Back up the MySQL/MariaDB database, safe while the app runs (mysqldump, or a Django JSON export if '
+            'mysqldump is missing or fails), and delete backups older than BACKUP_KEEP_DAYS.')
 
     def handle(self, *args, **options):
         db = settings.DATABASES['default']
@@ -72,17 +71,7 @@ class Command(BaseCommand):
         out.mkdir(parents=True, exist_ok=True)
         stamp = f'db-{timezone.localtime():%Y%m%d-%H%M%S}'
 
-        if db['ENGINE'] == 'django.db.backends.sqlite3':
-            target = out / f'{stamp}.sqlite3'
-            src, dst = sqlite3.connect(db['NAME']), sqlite3.connect(target)
-            try:
-                src.backup(dst)
-                if dst.execute('PRAGMA integrity_check').fetchone()[0] != 'ok':
-                    raise CommandError(f'Integrity check failed for {target}.')
-            finally:
-                dst.close()
-                src.close()
-        elif db['ENGINE'] in ('django.db.backends.mysql', 'config.mysql_compat'):
+        if db['ENGINE'] in ('django.db.backends.mysql', 'config.mysql_compat'):
             exe = find_mysqldump()
             target = out / f'{stamp}.sql'
             problem = mysqldump(db, exe, target) if exe else 'mysqldump not found'
@@ -99,7 +88,7 @@ class Command(BaseCommand):
 
         cutoff = timezone.now() - timedelta(days=settings.BACKUP_KEEP_DAYS)
         removed = 0
-        for old in [p for ext in ('sqlite3', 'sql', 'json') for p in out.glob(f'db-*.{ext}')]:
+        for old in [p for ext in ('sql', 'json') for p in out.glob(f'db-*.{ext}')]:
             if old != target and old.stat().st_mtime < cutoff.timestamp():
                 old.unlink()
                 removed += 1

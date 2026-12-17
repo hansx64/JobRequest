@@ -2,7 +2,7 @@
 #   powershell -ExecutionPolicy Bypass -File deploy\windows\make-package.ps1
 # Output: package\ICT-Job-Requests-Setup-<date>.zip. On the server: extract it to C:\, open C:\ict-jobs,
 # double-click "Install ICT Job Requests.cmd". The server needs no internet and no Node.
-# Only committed code goes in (git archive): never .env, mpsu_ict_jobrequests.sqlite3, media, backups or venv.
+# Only committed code goes in (git archive): never .env, database dumps, media, backups or venv.
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path "$PSScriptRoot\..\..").Path
 $pythonVersion = '3.13.17'
@@ -35,7 +35,7 @@ try { Run npm.cmd run build } finally { Pop-Location }   # npm.cmd: npm.ps1 fail
 Copy-Item "$root\frontend\dist" "$stage\frontend\dist" -Recurse
 
 Step 'Python packages for the server (Windows, Python 3.13)'
-Run python -m pip download -q -r requirements.txt -r requirements-mysql.txt -d "$stage\deploy\windows\wheels" `
+Run python -m pip download -q -r requirements.txt -d "$stage\deploy\windows\wheels" `
     --only-binary=:all: --platform win_amd64 --python-version 3.13
 
 Step 'Python and nginx installers'

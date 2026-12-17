@@ -168,7 +168,8 @@ story += [P('The ICT Job Request System runs on <b>one office PC, the server</b>
 story += h2('What the installer sets up')
 story += table(['Part', 'What it does'], [
     ['Web app', 'The job request system itself, in <b>C:\\ict-jobs</b>.'],
-    ['Database', 'One file, <b>C:\\ict-jobs\\mpsu_ict_jobrequests.sqlite3</b>, holding all requests, users and history.'],
+    ['Database', 'Uses the MySQL database <b>mpsu_ict_jobrequests</b>, which holds all requests, users and history. MySQL is '
+                 'installed and the database created before the installer runs (section 3, step 2).'],
     ['Startup tasks', 'Start the app automatically whenever the server turns on, even before anyone signs in.'],
     ['Nightly backup', 'Copies the database every night at 1:30 AM into <b>C:\\ict-jobs\\backups</b>.'],
     ['Firewall rule', 'Lets other PCs on the office network reach the app (port 80).'],
@@ -192,9 +193,10 @@ story += h2('Server PC: software')
 story += table(['Item', 'Requirement'], [
     ['Operating system', 'Windows 10 (64-bit, version 22H2) or Windows 11. Windows Server 2016 or newer should also work.'],
     ['Account', 'A Windows account with administrator rights, for installing and updating.'],
-    ['Included in the installer', 'Python 3.13, the nginx web server, and everything the app needs. Nothing else has to be '
-                                  'installed first.'],
-    ['Not needed', 'Internet access, Node.js, a separate database server, or Microsoft Office.'],
+    ['Database', '<b>MySQL Community Server 8.4</b> or newer (free), installed on the server before the system. MariaDB 10.11 or '
+                 'newer, or XAMPP\'s MariaDB, also works.'],
+    ['Included in the installer', 'Python 3.13, the nginx web server, and everything the app needs.'],
+    ['Not needed', 'Internet access, Node.js or Microsoft Office.'],
     ['Port 80', 'Must be free. Turn off IIS ("World Wide Web Publishing Service") or any other web server on the PC.'],
 ], [0.27, 0.73])
 story += h2('User PCs (front desk, admin, IT personnel)')
@@ -216,7 +218,17 @@ story += steps(
     'to <b>Do nothing</b>.',
     '<b>Windows Update.</b> Settings → Windows Update → Advanced options → <b>Active hours</b>: set them to office hours so '
     'the server doesn\'t restart in the middle of the day.')
-story += h2('Step 2: Run the installer')
+story += h2('Step 2: Install MySQL and create the database')
+story += steps(
+    'Install <b>MySQL Community Server 8.4</b> (from mysql.com, on a PC with internet, then copy the installer by USB). '
+    'Choose to run it as a Windows service that starts automatically, and write down the <b>root password</b> you set.',
+    'Open <b>MySQL 8.4 Command Line Client</b> from the Start menu, type the root password, and paste these lines. '
+    'Replace <b>a-strong-password</b> with a password for the app, and write it down:')
+story += code('''CREATE DATABASE mpsu_ict_jobrequests CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER 'ictjobs'@'localhost' IDENTIFIED BY 'a-strong-password';
+GRANT ALL PRIVILEGES ON mpsu_ict_jobrequests.* TO 'ictjobs'@'localhost';''')
+story += steps('Type <b>exit</b> to close it.', start=3)
+story += h2('Step 3: Run the installer')
 story += steps(
     'Copy <b>ICT-Job-Requests-Setup-&lt;date&gt;.exe</b> from the USB drive to the server, e.g. to the Desktop. Copying by USB '
     'avoids the "Windows protected your PC" warning that downloaded files get.',
@@ -225,13 +237,13 @@ story += steps(
     'Click through the wizard. Keep the folder <b>C:\\ict-jobs</b>.',
     'A black setup window opens and works for a few minutes. It installs Python, sets up the database, the startup tasks, '
     'the nightly backup and the firewall rule.',
-    'On a first install it asks which <b>database</b> to use. Type <b>1</b> for the MySQL database the office already created, '
-    'then its server, port, database name, user and password (the password shows nothing on screen). It tests the connection '
-    'and asks again if something is wrong. Type <b>2</b> instead to use the built-in SQLite database.')
-story += code('''Database: 1 = MySQL/MariaDB (already created on the server), 2 = SQLite (built in). Type 1 or 2: 1
+    'On a first install it asks for the <b>MySQL details</b> from step 2. Press Enter to keep the value in brackets, then type '
+    'the user <b>ictjobs</b> and its password (the password shows nothing on screen). It tests the connection and asks '
+    'again if something is wrong.')
+story += code('''Enter the MySQL database details.
 MySQL server [localhost]:
 Port [3306]:
-Database name: ict_jobs
+Database name [mpsu_ict_jobrequests]:
 User name: ictjobs
 Password:
 Connected to the database. Saved in .env.''')
@@ -254,14 +266,14 @@ story += [P('Write down the <b>Other PCs</b> address and press any key to close 
 story += note('If the window shows an error in red,', 'read the message: it says what to fix (for example, "Port 80 is '
               'already used"). Fix it and run the installer again; running it twice is safe. See section 9 for common problems.',
               warn=True)
-story += h2('Step 3: First-time setup in the app')
+story += h2('Step 4: First-time setup in the app')
 story += steps(
     'On the server, open the <b>ICT Job Requests</b> shortcut on the desktop and sign in with the admin account.',
     '<b>Offices</b> page: add the offices and units that send requests.',
     '<b>Services</b> page: check the services offered (they come from the IT Solutions Form).',
     '<b>Settings</b> page: fill in the office details used on the printed form.',
     '<b>Users</b> page: create an account for each front desk staff member and each IT personnel.')
-story += h2('Step 4: Check it from another PC')
+story += h2('Step 5: Check it from another PC')
 story += steps(
     'On a front desk or IT personnel PC, open the browser and go to the <b>Other PCs</b> address, e.g. '
     '<b>http://192.168.1.10/</b>. Bookmark it.',
@@ -284,8 +296,6 @@ story += table(['Task', 'When', 'What it does'], [
 ], [0.25, 0.22, 0.53])
 story += h2('Important files and folders')
 story += table(['Location', 'What it is'], [
-    ['C:\\ict-jobs\\mpsu_ict_jobrequests.sqlite3', 'The database. <b>Never delete, move or copy it while the app is running</b>; use the '
-                                 'backup command instead.'],
     ['C:\\ict-jobs\\backups\\', 'The automatic and manual backups.'],
     ['C:\\ict-jobs\\.env', 'The server\'s settings and secret key. Keep it; don\'t share it.'],
     ['C:\\ict-jobs\\logs\\app.log', 'Error messages from the app.'],
@@ -328,10 +338,10 @@ story += h2('Automatic backups')
 story += bullets(
     'Every night at <b>1:30 AM</b> the system makes a copy of the database. If the server is off at 1:30, the backup runs '
     'as soon as it is turned on again.',
-    'The copy is made safely while people are using the system, and is checked for damage right after it is made.',
+    'The copy is made safely while people are using the system.',
     'The installer also makes a backup <b>before every update</b>.',
     'Backups are saved in <b>C:\\ict-jobs\\backups</b>, named by date and time, for example '
-    '<b>db-20261211-013000.sqlite3</b> (December 11, 2026, 1:30:00 AM).',
+    '<b>db-20261211-013000.sql</b> (December 11, 2026, 1:30:00 AM).',
     'Backups <b>older than 30 days are deleted automatically</b>. To keep them longer, add a line such as '
     '<b>BACKUP_KEEP_DAYS=90</b> to C:\\ict-jobs\\.env.')
 story += note('Important: copy the backups off the server.', 'The automatic backups are on the same disk as the database. If '
@@ -343,13 +353,13 @@ story += [P('Do this before anything risky, for example before moving the server
 story += code(r'''cd C:\ict-jobs
 venv\Scripts\python manage.py backup_db''')
 story += [P('It prints the name of the new backup file, for example:')]
-story += code(r'Backed up to C:\ict-jobs\backups\db-20261211-143005.sqlite3 (512 KB); removed 0 old backup(s).')
+story += code(r'Backed up to C:\ict-jobs\backups\db-20261211-143005.sql (512 KB); removed 0 old backup(s).')
 story += h2('Weekly check (2 minutes)')
 story += steps(
     'Open <b>C:\\ict-jobs\\backups</b> and check that there is a file from last night. If there isn\'t, see section 9.',
     'Copy the newest few files to the USB drive.')
-story += [P('<b>Never copy mpsu_ict_jobrequests.sqlite3 itself</b> while the system is running: the copy can be incomplete. Always copy the files '
-            'from the backups folder.')]
+story += [P('If a backup ends in <b>.json</b> instead of .sql, the backup command could not find MySQL\'s <b>mysqldump</b> tool. '
+            'The backup is still complete, but check that MySQL is installed in its usual folder.')]
 
 # 6
 story += h1('6. Restoring a backup')
@@ -358,20 +368,23 @@ story += [P('Restore a backup only when the database is damaged or data was lost
 story += steps(
     'Tell users to stop using the system.',
     'Find the backup to restore in <b>C:\\ict-jobs\\backups</b> (or on your USB drive), e.g. '
-    '<b>db-20261211-013000.sqlite3</b>.',
-    'Open <b>PowerShell as administrator</b> and run these lines. In the line with <b>backups\\</b>, use the name of your backup file:')
+    '<b>db-20261211-013000.sql</b>.',
+    'Open <b>PowerShell as administrator</b> and run these lines. In the line with <b>backups/</b>, use the name of your backup file:')
 story += code(r'''Stop-ScheduledTask 'ICT Jobs - App'
 Get-CimInstance Win32_Process | ? CommandLine -like '*uvicorn*' |
     % { Stop-Process -Id $_.ProcessId -Force }
-Copy-Item C:\ict-jobs\mpsu_ict_jobrequests.sqlite3 C:\ict-jobs\db-before-restore.sqlite3
-Copy-Item C:\ict-jobs\backups\db-20261211-013000.sqlite3 C:\ict-jobs\mpsu_ict_jobrequests.sqlite3
+cd C:\ict-jobs
+venv\Scripts\python manage.py backup_db
+& 'C:\Program Files\MySQL\MySQL Server 8.4\bin\mysql.exe' -u ictjobs -p mpsu_ict_jobrequests `
+    -e "source C:/ict-jobs/backups/db-20261211-013000.sql"
 Start-ScheduledTask 'ICT Jobs - App'
 ''')
-story += [P('What the lines do: stop the app, keep the current database aside as <b>db-before-restore.sqlite3</b> (in case you '
-            'need it), put the backup in its place, and start the app again.')]
+story += [P('What the lines do: stop the app, back up the current data first (in case you need it), load the backup into '
+            'MySQL (it asks for the <b>ictjobs</b> password), and start the app again. Write the backup\'s path with forward '
+            'slashes (/) as shown.')]
 story += steps(
     'Open the app, sign in and check that the requests are there. Users may have to sign in again.', start=4)
-story += note('Restoring on a new server.', 'If the old server broke: install the system on the new PC first (section 3). Then '
+story += note('Restoring on a new server.', 'If the old server broke: install MySQL, create the database and install the system on the new PC first (section 3). Then '
               'follow the steps above with a backup from your USB drive. The users, requests and history all come back; '
               'everyone signs in with their usual username and password.')
 
@@ -391,13 +404,16 @@ story += h1('8. Uninstalling')
 story += steps(
     'Settings → Apps → Installed apps → <b>ICT Job Request System</b> → <b>Uninstall</b>.',
     'This stops the system and removes the startup tasks, the firewall rule and the desktop shortcut.')
-story += note('Your data is kept.', 'Uninstalling leaves <b>mpsu_ict_jobrequests.sqlite3</b>, <b>.env</b>, <b>backups</b> and <b>logs</b> in '
-              'C:\\ict-jobs. Delete that folder yourself only when you are sure the data is no longer needed, after copying '
-              'the backups somewhere safe.')
+story += note('Your data is kept.', 'Uninstalling does not touch the MySQL database, and leaves <b>.env</b>, <b>backups</b> and '
+              '<b>logs</b> in C:\\ict-jobs. Delete them yourself only when you are sure the data is no longer needed, after '
+              'copying the backups somewhere safe.')
 
 # 9
 story += h1('9. Troubleshooting')
 story += table(['Problem', 'What to do'], [
+    ['The page opens but nothing loads, or signing in fails for everyone',
+     'MySQL may not be running. Open <b>Services</b> on the server, find <b>MySQL84</b>, click <b>Start</b>, and check that its '
+     'Startup type is <b>Automatic</b>. The details the app uses are in the <b>DATABASE_URL</b> line of C:\\ict-jobs\\.env.'],
     ['Other PCs can\'t open the address, but it works on the server',
      'Check that both PCs are on the same network (the first three numbers of the IP addresses usually match). Run the '
      'installer again: it repairs the firewall rule. Check that '

@@ -6,6 +6,7 @@ Backend: Django + DRF (session login). Frontend: React + Vite + Tailwind in `fro
 ## Requirements
 - Python 3.13
 - Node 20 or newer
+- MySQL 8.4+ (or MariaDB) with an empty `mpsu_ict_jobrequests` database and its user: see DEPLOY.md, "The MySQL database"
 
 ## First-time setup
 ```bash
@@ -13,8 +14,7 @@ Backend: Django + DRF (session login). Frontend: React + Vite + Tailwind in `fro
 python -m venv venv
 venv\Scripts\activate              # Windows (on Linux/macOS: source venv/bin/activate)
 pip install -r requirements.txt
-pip install -r requirements-mysql.txt   # only with DATABASE_URL=mysql://... in .env (see DEPLOY.md)
-copy .env.example .env             # then set a real SECRET_KEY (see below)
+copy .env.example .env             # then set a real SECRET_KEY and DATABASE_URL (see below)
 python manage.py migrate
 python manage.py createsuperuser   # this becomes the ADMIN account
 
@@ -92,5 +92,5 @@ Every endpoint needs a signed-in session, except `csrf` and `login`. Roles are c
 | GET | `/api/activity/`, `/api/activity/actions/`, `/api/sync-logs/` | admin |
 
 ## Management commands
-- `python manage.py backup_db`: consistent SQLite backup. See DEPLOY.md.
+- `python manage.py backup_db`: MySQL backup with mysqldump (JSON export if it's missing). See DEPLOY.md.
 - `python manage.py sync_mother_dashboard`: one push to the Mother Dashboard. Every run is logged.

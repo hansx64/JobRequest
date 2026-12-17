@@ -1,2 +1,0 @@
-# Only for MySQL/MariaDB (DATABASE_URL in .env). The Windows installer adds it when DATABASE_URL is set.
-mysqlclient==2.3.2

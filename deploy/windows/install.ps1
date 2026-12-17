@@ -76,24 +76,17 @@ if ($envText -match '(?m)^SECRET_KEY=change-me\s*$') {
     Write-Host 'Generated a new SECRET_KEY.'
 }
 # DEBUG and ALLOWED_HOSTS are set by start-app.ps1 at every boot, so .env can keep its development values.
-$mysql = $envText -match '(?m)^DATABASE_URL=\S'   # MySQL/MariaDB instead of SQLite (see DEPLOY.md)
-if ($firstRun) {   # updates keep the database chosen here; to change it later, edit DATABASE_URL in .env
-    do { $choice = Read-Host 'Database: 1 = MySQL/MariaDB (already created on the server), 2 = SQLite (built in). Type 1 or 2' }
-    until ($choice -in '1', '2')
-    $mysql = $choice -eq '1'
-}
-if ($mysql) {
-    if ($packaged) { Run $py -m pip install -q --no-index --find-links "$here\wheels" -r requirements-mysql.txt }
-    else { Run $py -m pip install -q -r requirements-mysql.txt }
-}
-if ($firstRun -and $mysql) {
-    if (Test-Path "$root\mpsu_ict_jobrequests.sqlite3") {
-        Write-Host 'Note: the data in mpsu_ict_jobrequests.sqlite3 is not copied to MySQL (see DEPLOY.md: dumpdata / loaddata).' -ForegroundColor Yellow
+# The database is MySQL/MariaDB, created beforehand (DEPLOY.md). Ask for its details on a first install, or when an
+# older install's .env has none; updates keep them. To change them later, edit DATABASE_URL in .env.
+if ($firstRun -or $envText -notmatch '(?m)^DATABASE_URL=\S') {
+    if (Test-Path "$root\*.sqlite3") {
+        Write-Host 'Note: the old SQLite database here is not copied to MySQL (see DEPLOY.md: dumpdata / loaddata).' -ForegroundColor Yellow
     }
+    Write-Host 'Enter the MySQL database details.'
     while ($true) {
         $dbHost = Read-Host 'MySQL server [localhost]'; if (-not $dbHost) { $dbHost = 'localhost' }
         do { $port = Read-Host 'Port [3306]'; if (-not $port) { $port = '3306' } } until ($port -match '^\d+$')
-        do { $name = Read-Host 'Database name' } until ($name)
+        $name = Read-Host 'Database name [mpsu_ict_jobrequests]'; if (-not $name) { $name = 'mpsu_ict_jobrequests' }
         do { $user = Read-Host 'User name' } until ($user)
         $secure = Read-Host 'Password' -AsSecureString
         $pass = [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure))
@@ -114,14 +107,7 @@ if ($firstRun -and $mysql) {
 }
 
 Step 'Database'
-# Installs before 2026-12-17 used db.sqlite3: rename it (the app is stopped) so migrate doesn't start an empty database.
-if ((Test-Path "$root\db.sqlite3") -and -not (Test-Path "$root\mpsu_ict_jobrequests.sqlite3")) {
-    foreach ($s in '', '-journal', '-wal', '-shm') {
-        if (Test-Path "$root\db.sqlite3$s") { Move-Item "$root\db.sqlite3$s" "$root\mpsu_ict_jobrequests.sqlite3$s" }
-    }
-    Write-Host 'Renamed db.sqlite3 to mpsu_ict_jobrequests.sqlite3.'
-}
-if ($mysql -or (Test-Path "$root\mpsu_ict_jobrequests.sqlite3")) { Run $py manage.py backup_db }   # before migrating, in case anything goes wrong
+Run $py manage.py backup_db   # before migrating, in case anything goes wrong
 Run $py manage.py migrate
 $hasAdmin = & $py manage.py shell -c "from apps.accounts.models import User; print(User.objects.filter(role='ADMIN', is_active=True).exists())"
 if ("$hasAdmin" -notmatch 'True') {

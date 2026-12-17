@@ -1,7 +1,6 @@
 import fnmatch
 import os
 import shutil
-import sqlite3
 import subprocess
 import tempfile
 import time
@@ -18,33 +17,6 @@ from .models import ActivityLog
 
 
 class BackupTests(TransactionTestCase):
-    def test_backup_copies_database_and_prunes_old_copies(self):
-        tmp = Path(tempfile.mkdtemp())
-        try:
-            db = tmp / 'live.sqlite3'
-            con = sqlite3.connect(db)
-            con.execute('create table t (x)')
-            con.execute('insert into t values (42)')
-            con.commit()
-            out = tmp / 'backups'
-            out.mkdir()
-            old = out / 'db-20000101-000000.sqlite3'
-            old.write_bytes(b'')
-            os.utime(old, (time.time() - 40 * 86400,) * 2)
-
-            dbs = {'default': {'ENGINE': 'django.db.backends.sqlite3', 'NAME': str(db)}}
-            with override_settings(DATABASES=dbs, BACKUP_DIR=out, BACKUP_KEEP_DAYS=30):
-                call_command('backup_db', stdout=StringIO())
-            con.close()
-
-            backups = list(out.glob('db-*.sqlite3'))
-            self.assertEqual(len(backups), 1)  # the 40-day-old one was pruned
-            copy = sqlite3.connect(backups[0])
-            self.assertEqual(copy.execute('select x from t').fetchone(), (42,))
-            copy.close()
-        finally:
-            shutil.rmtree(tmp, ignore_errors=True)
-
     def test_mysql_backup_runs_mysqldump_without_password_on_command_line(self):
         tmp = Path(tempfile.mkdtemp())
         seen = {}
@@ -58,6 +30,9 @@ class BackupTests(TransactionTestCase):
 
         dbs = {'default': {'ENGINE': 'django.db.backends.mysql', 'NAME': 'ict_jobs', 'USER': 'ictjobs',
                            'PASSWORD': 's"ecret', 'HOST': '127.0.0.1', 'PORT': 3306}}
+        old = tmp / 'db-20000101-000000.sql'
+        old.write_text('')
+        os.utime(old, (time.time() - 40 * 86400,) * 2)
         try:
             with override_settings(DATABASES=dbs, BACKUP_DIR=tmp, BACKUP_KEEP_DAYS=30), \
                  mock.patch('apps.audit.management.commands.backup_db.find_mysqldump', return_value='mysqldump'), \
@@ -66,7 +41,7 @@ class BackupTests(TransactionTestCase):
             self.assertNotIn('s"ecret', ' '.join(seen['cmd']))
             self.assertIn('password="s\\"ecret"', seen['cnf'])
             self.assertEqual(seen['cmd'][-2:], ['--port=3306', 'ict_jobs'])
-            self.assertEqual(len(list(tmp.glob('db-*.sql'))), 1)
+            self.assertEqual(len(list(tmp.glob('db-*.sql'))), 1)  # the 40-day-old one was pruned
             self.assertFalse(Path(next(a for a in seen['cmd'] if a.startswith('--defaults-extra-file=')).split('=', 1)[1]).exists())
         finally:
             shutil.rmtree(tmp, ignore_errors=True)

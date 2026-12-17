@@ -1,5 +1,5 @@
 # Run by the Setup.exe uninstaller ("Apps & features" > ICT Job Request System > Uninstall).
-# Stops the app and removes what install.ps1 registered. Keeps the data: mpsu_ict_jobrequests.sqlite3, .env, backups and logs stay in the folder.
+# Stops the app and removes what install.ps1 registered. Keeps the data: the MySQL database is untouched; .env, backups and logs stay in the folder.
 $nginxDir = "$PSScriptRoot\nginx"
 Get-ScheduledTask -TaskName 'ICT Jobs - *' -ErrorAction SilentlyContinue | ForEach-Object {
     Stop-ScheduledTask -TaskName $_.TaskName

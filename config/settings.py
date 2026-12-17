@@ -26,7 +26,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 env = environ.Env(DEBUG=(bool, False), ALLOWED_HOSTS=(list, []), MOTHER_DASHBOARD_URL=(str, ''),
                   MOTHER_DASHBOARD_API_KEY=(str, ''), CSRF_TRUSTED_ORIGINS=(list, []), SECURE_COOKIES=(bool, False),
-                  SQLITE_PATH=(str, str(BASE_DIR / 'mpsu_ict_jobrequests.sqlite3')), BACKUP_DIR=(str, str(BASE_DIR / 'backups')),
+                  BACKUP_DIR=(str, str(BASE_DIR / 'backups')),
                   BACKUP_KEEP_DAYS=(int, 30), MEDIA_ROOT=(str, str(BASE_DIR / 'media')))
 environ.Env.read_env(BASE_DIR / '.env')
 
@@ -87,24 +87,14 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
-if env.str('DATABASE_URL', default=''):  # MySQL/MariaDB, e.g. mysql://ictjobs:secret@localhost:3306/ict_jobs
-    DATABASES = {'default': env.db('DATABASE_URL')}
-    DATABASES['default'].update({
-        'ENGINE': 'config.mysql_compat',  # the stock MySQL backend, plus XAMPP's MariaDB 10.4
-        # Store Manila time (same as TIME_ZONE below), so __date filters need no MySQL time-zone tables (without them they silently match nothing).
-        'TIME_ZONE': 'Asia/Manila',
-        'OPTIONS': {'charset': 'utf8mb4', 'init_command': "SET sql_mode='STRICT_TRANS_TABLES'"},
-    })
-else:
-    DATABASES = {
-        'default': {
-            'ENGINE': 'django.db.backends.sqlite3',
-            'NAME': env('SQLITE_PATH'),
-            # Take the write lock when a transaction starts, so concurrent saves queue up instead of
-            # failing with "database is locked".
-            'OPTIONS': {'transaction_mode': 'IMMEDIATE', 'timeout': 20},
-        }
-    }
+# MySQL/MariaDB only, e.g. DATABASE_URL=mysql://ictjobs:secret@localhost:3306/mpsu_ict_jobrequests
+DATABASES = {'default': env.db('DATABASE_URL')}
+DATABASES['default'].update({
+    'ENGINE': 'config.mysql_compat',  # the stock MySQL backend, plus XAMPP's MariaDB 10.4
+    # Store Manila time (same as TIME_ZONE below), so __date filters need no MySQL time-zone tables (without them they silently match nothing).
+    'TIME_ZONE': 'Asia/Manila',
+    'OPTIONS': {'charset': 'utf8mb4', 'init_command': "SET sql_mode='STRICT_TRANS_TABLES'"},
+})
 
 
 # Password validation
