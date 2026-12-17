@@ -115,6 +115,8 @@ export default function Users() {
   )
 }
 
+const showIt = (el) => el?.scrollIntoView({ block: 'nearest' }) // the form scrolls: bring the notice into view
+
 function UserDialog({ user, onClose, onSaved }) {
   const { user: me } = useAuth()
   const isNew = !user.id
@@ -175,7 +177,7 @@ function UserDialog({ user, onClose, onSaved }) {
               {errors.is_active || (isSelf ? 'You can’t deactivate your own account.' : 'Inactive users can’t sign in. Their records stay.')}
             </p>
             {losesBoard && (
-              <p role="status" className="mt-2 text-sm font-medium">
+              <p ref={showIt} role="status" className="mt-2 text-sm font-medium">
                 This also replaces the big screen link. Open the new link on the big screen afterwards (Job board, Big screen link).
               </p>
             )}
