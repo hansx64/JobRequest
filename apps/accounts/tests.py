@@ -152,6 +152,13 @@ class OneDeviceTests(APITestCase):
         self.assertEqual(self.b.post('/api/auth/login/transfer/', {'token': r.data['transfer']}).status_code, 202)
         return r.data['transfer']
 
+    def test_another_account_signs_in_on_the_same_browser(self):
+        admin = make_user('boss', Role.ADMIN)
+        self.assertEqual(self.a.post('/api/auth/login/', {'username': 'boss', 'password': PW}).status_code, 200)
+        self.assertEqual(self.a.get('/api/auth/me/').data['username'], 'boss')
+        admin.refresh_from_db()
+        self.assertEqual(admin.session_key, self.a.session.session_key)
+
     def test_app_closed_second_login_ends_first(self):
         self.assertEqual(self.b.post('/api/auth/login/', {'username': 'desk', 'password': PW}).status_code, 200)
         self.assertEqual(self.a.get('/api/auth/me/').status_code, 403)

@@ -47,6 +47,8 @@ def sign_in(request, user, **details):
     """Log in and make this the account's only login: any older login on another device ends."""
     old = user.session_key
     login(request, user)
+    if not request.session.session_key:  # another account was signed in here: Django starts an empty, unsaved session
+        request.session.save()
     if old and old != request.session.session_key and Session.objects.filter(session_key=old).delete()[0]:
         details['ended_other_login'] = True
     user.session_key = request.session.session_key
