@@ -82,7 +82,7 @@ The payload isn't decided yet, so the sync timer isn't installed. Once `build_pa
 Each run appears under Settings → Mother Dashboard sync.
 
 ## Using MySQL or MariaDB instead of SQLite
-SQLite is the default. Setting `DATABASE_URL` in `.env` switches the app to MySQL 8+ or MariaDB 10.6+, and nothing else changes.
+SQLite is the default. Setting `DATABASE_URL` in `.env` switches the app to MySQL 8.4+ or MariaDB 10.11+ (the oldest Django 6.1 accepts; XAMPP's MariaDB 10.4 is too old), and nothing else changes.
 `backup_db` then runs `mysqldump` and writes `db-*.sql` files to `BACKUP_DIR`. If `mysqldump` is missing or fails, it writes a `db-*.json` file with Django's own export instead (see restore below).
 
 **1. Create the database and a user** (in the `mysql` client, as root):
