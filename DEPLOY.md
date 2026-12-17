@@ -82,14 +82,14 @@ The payload isn't decided yet, so the sync timer isn't installed. Once `build_pa
 Each run appears under Settings → Mother Dashboard sync.
 
 ## Using MySQL or MariaDB instead of SQLite
-SQLite is the default. Setting `DATABASE_URL` in `.env` switches the app to MySQL 8.4+ or MariaDB 10.11+ (the oldest Django 6.1 accepts; XAMPP's MariaDB 10.4 is too old), and nothing else changes.
+SQLite is the default. Setting `DATABASE_URL` in `.env` switches the app to MySQL 8.4+ or MariaDB 10.4+, and nothing else changes.
 `backup_db` then runs `mysqldump` and writes `db-*.sql` files to `BACKUP_DIR`. If `mysqldump` is missing or fails, it writes a `db-*.json` file with Django's own export instead (see restore below).
 
-**XAMPP:** its "MySQL" is MariaDB 10.4, which is too old. Leave XAMPP running for its other systems and install
-MySQL 8.4 LTS next to it (MSI from dev.mysql.com, copied by USB): choose port **3307** in its setup, since XAMPP holds 3306,
-and run the SQL below in `"C:\Program Files\MySQL\MySQL Server 8.4\bin\mysql.exe" -u root -p -P 3307`. Enter port 3307 in the installer.
-
-**1. Create the database and a user** (in the `mysql` client, as root):
+**XAMPP:** its "MySQL" is MariaDB 10.4, which is too old. Leave XA**MariaDB older than 10.11 (e.g. XAMPP's 10.4):** Django 6.1 itself needs MariaDB 10.11+. `config/mysql_compat` (the app's database
+backend) switches off the newer MariaDB features Django assumes, so XAMPP's MariaDB 10.4 works; it was tested on 10.4.32 (all tests, the
+data copy, reports, backup and restore). Django doesn't support this, so after each Django update run the tests against the server's MariaDB.
+With XAMPP, create the database and user in phpMyAdmin (SQL tab) and enter port 3306 in the installer.
+Upgrading to MariaDB 10.11+ or MySQL 8.4+ later needs no change: the backend then behaves exactly like Django's own.as root):
 ```sql
 CREATE DATABASE ict_jobs CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 CREATE USER 'ictjobs'@'localhost' IDENTIFIED BY 'a-strong-password';

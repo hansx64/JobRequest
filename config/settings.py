@@ -90,6 +90,7 @@ WSGI_APPLICATION = 'config.wsgi.application'
 if env.str('DATABASE_URL', default=''):  # MySQL/MariaDB, e.g. mysql://ictjobs:secret@localhost:3306/ict_jobs
     DATABASES = {'default': env.db('DATABASE_URL')}
     DATABASES['default'].update({
+        'ENGINE': 'config.mysql_compat',  # the stock MySQL backend, plus XAMPP's MariaDB 10.4
         # Store Manila time (same as TIME_ZONE below), so __date filters need no MySQL time-zone tables (without them they silently match nothing).
         'TIME_ZONE': 'Asia/Manila',
         'OPTIONS': {'charset': 'utf8mb4', 'init_command': "SET sql_mode='STRICT_TRANS_TABLES'"},

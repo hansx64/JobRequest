@@ -41,7 +41,7 @@ cd frontend && npm run build
 ```
 
 ## Layout
-- `config/`: settings (secrets and paths come from `.env`) and URLs.
+- `config/`: settings (secrets and paths come from `.env`) and URLs. `config/mysql_compat/`: the MySQL database backend, plus MariaDB 10.4 (XAMPP) support.
 - `apps/accounts/`: the user model and roles, `roles_required()`, auth, users and the personnel picker.
 - `apps/job_requests/`: departments, categories, requests, cycles, results, prints and settings.
   - **`services.py` is the only place where request statuses change.**

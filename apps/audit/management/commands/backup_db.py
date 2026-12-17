@@ -82,7 +82,7 @@ class Command(BaseCommand):
             finally:
                 dst.close()
                 src.close()
-        elif db['ENGINE'] == 'django.db.backends.mysql':
+        elif db['ENGINE'] in ('django.db.backends.mysql', 'config.mysql_compat'):
             exe = find_mysqldump()
             target = out / f'{stamp}.sql'
             problem = mysqldump(db, exe, target) if exe else 'mysqldump not found'
