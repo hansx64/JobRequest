@@ -25,7 +25,9 @@ venv/bin/pip install -r requirements.txt
 SECRET_KEY=<generate: venv/bin/python -c "from django.core.management.utils import get_random_secret_key as g; print(g())">
 DEBUG=False
 ALLOWED_HOSTS=192.168.1.10,ict-jobs.local          # the server's LAN IP and/or name
-DATABASE_URL=mysql://ictjobs:a-strong-password@localhost:3306/mpsu_ict_jobrequests
+DB_NAME=mpsu_ict_jobrequests
+DB_USER=ictjobs
+DB_PASSWORD=a-strong-password
 MEDIA_ROOT=/var/lib/ict-jobs/media
 BACKUP_DIR=/var/backups/ict-jobs
 BACKUP_KEEP_DAYS=30
@@ -96,10 +98,14 @@ GRANT ALL PRIVILEGES ON mpsu_ict_jobrequests.* TO 'ictjobs'@'localhost';
 ```
 To run `python manage.py test`, the user also needs `GRANT ALL ON test_mpsu_ict_jobrequests.* TO 'ictjobs'@'localhost';`.
 
-`.env` points the app at it (characters such as `@ : / #` in the password must be URL-encoded, e.g. `@` → `%40`).
-The Windows installer asks for these details and writes the line for you:
+`.env` points the app at it. `DB_HOST` and `DB_PORT` can be left out (they default to `localhost` and `3306`).
+Put the password in single quotes if it has a `#` or spaces. The Windows installer asks for these details and writes them for you:
 ```
-DATABASE_URL=mysql://ictjobs:a-strong-password@localhost:3306/mpsu_ict_jobrequests
+DB_HOST=localhost
+DB_PORT=3306
+DB_NAME=mpsu_ict_jobrequests
+DB_USER=ictjobs
+DB_PASSWORD=a-strong-password
 ```
 
 **XAMPP's MariaDB 10.4:** Django 6.1 itself needs MariaDB 10.11+. `config/mysql_compat` (the app's database backend) switches
@@ -150,7 +156,7 @@ To update later, build a new package and run the new exe on the server. With the
 
 It does the following:
 1. Sets up the venv and the packages.
-2. Creates `.env` with a new secret key. On a first install it asks for the MySQL details, tests them and saves `DATABASE_URL`. Updates keep them.
+2. Creates `.env` with a new secret key. On a first install it asks for the MySQL details, tests them and saves them as the `DB_` lines. Updates keep them.
 3. Backs up the database, runs `migrate`, and asks for the admin account if there is none.
 4. Builds the frontend.
 5. Locks the folder: only administrators (and your own account, if it had access of its own) can open it. Windows asks for permission when you open `C:\ict-jobs` in Explorer.

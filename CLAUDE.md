@@ -42,7 +42,7 @@ This project uses three skills. Load each one at the moments below. Don't skip a
 | Part | Technology |
 |---|---|
 | Backend | Python, Django, Django REST Framework |
-| Database | **MySQL** (or MariaDB), database `mpsu_ict_jobrequests`, set by `DATABASE_URL` in `.env`. No SQLite since 2026-12-17. ORM only, no raw SQL. |
+| Database | **MySQL** (or MariaDB), database `mpsu_ict_jobrequests`, set by `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` in `.env`. No SQLite since 2026-12-17. ORM only, no raw SQL. |
 | Settings | Secrets (secret key, debug, allowed hosts) come from a `.env` file (`django-environ`), never committed. Database dumps are never committed either. |
 | Login | Django session login with CSRF, **not JWT**. React and the API share one address. In development, Vite proxies `/api` to Django, so no CORS setup is needed. |
 | Frontend | React (Vite), React Router, Axios, Tailwind CSS v4, Lucide React; Recharts in Phase 5 |

@@ -10,6 +10,7 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
+import os
 import sys
 from pathlib import Path
 
@@ -87,14 +88,21 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
-# MySQL/MariaDB only, e.g. DATABASE_URL=mysql://ictjobs:secret@localhost:3306/mpsu_ict_jobrequests
-DATABASES = {'default': env.db('DATABASE_URL')}
-DATABASES['default'].update({
-    'ENGINE': 'config.mysql_compat',  # the stock MySQL backend, plus XAMPP's MariaDB 10.4
-    # Store Manila time (same as TIME_ZONE below), so __date filters need no MySQL time-zone tables (without them they silently match nothing).
-    'TIME_ZONE': 'Asia/Manila',
-    'OPTIONS': {'charset': 'utf8mb4', 'init_command': "SET sql_mode='STRICT_TRANS_TABLES'"},
-})
+# MySQL/MariaDB only: DB_HOST, DB_PORT, DB_NAME, DB_USER and DB_PASSWORD in .env.
+DATABASES = {
+    'default': {
+        'ENGINE': 'config.mysql_compat',  # the stock MySQL backend, plus XAMPP's MariaDB 10.4
+        'HOST': env.str('DB_HOST', default='localhost'),
+        'PORT': env.int('DB_PORT', default=3306),
+        'NAME': env.str('DB_NAME'),
+        'USER': env.str('DB_USER'),
+        # Read raw: env() would treat a password starting with $ as the name of another variable.
+        'PASSWORD': os.environ.get('DB_PASSWORD', ''),
+        # Store Manila time (same as TIME_ZONE below), so __date filters need no MySQL time-zone tables (without them they silently match nothing).
+        'TIME_ZONE': 'Asia/Manila',
+        'OPTIONS': {'charset': 'utf8mb4', 'init_command': "SET sql_mode='STRICT_TRANS_TABLES'"},
+    }
+}
 
 
 # Password validation

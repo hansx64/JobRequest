@@ -14,7 +14,7 @@ Backend: Django + DRF (session login). Frontend: React + Vite + Tailwind in `fro
 python -m venv venv
 venv\Scripts\activate              # Windows (on Linux/macOS: source venv/bin/activate)
 pip install -r requirements.txt
-copy .env.example .env             # then set a real SECRET_KEY and DATABASE_URL (see below)
+copy .env.example .env             # then set a real SECRET_KEY and the DB_ lines (see below)
 python manage.py migrate
 python manage.py createsuperuser   # this becomes the ADMIN account
 

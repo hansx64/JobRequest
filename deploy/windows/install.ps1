@@ -77,8 +77,8 @@ if ($envText -match '(?m)^SECRET_KEY=change-me\s*$') {
 }
 # DEBUG and ALLOWED_HOSTS are set by start-app.ps1 at every boot, so .env can keep its development values.
 # The database is MySQL/MariaDB, created beforehand (DEPLOY.md). Ask for its details on a first install, or when an
-# older install's .env has none; updates keep them. To change them later, edit DATABASE_URL in .env.
-if ($firstRun -or $envText -notmatch '(?m)^DATABASE_URL=\S') {
+# older install's .env has none; updates keep them. To change them later, edit the DB_ lines in .env.
+if ($firstRun -or $envText -notmatch '(?m)^DB_NAME=\S') {
     if (Test-Path "$root\*.sqlite3") {
         Write-Host 'Note: the old SQLite database here is not copied to MySQL (see DEPLOY.md: dumpdata / loaddata).' -ForegroundColor Yellow
     }
@@ -90,9 +90,9 @@ if ($firstRun -or $envText -notmatch '(?m)^DATABASE_URL=\S') {
         do { $user = Read-Host 'User name' } until ($user)
         $secure = Read-Host 'Password' -AsSecureString
         $pass = [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure))
-        # URL-encode, so characters such as @ : / # in the password survive
-        $url = "mysql://$([uri]::EscapeDataString($user)):$([uri]::EscapeDataString($pass))@${dbHost}:$port/$([uri]::EscapeDataString($name))"
-        $envText = ((Get-Content "$root\.env" -Raw) -replace '(?m)^DATABASE_URL=.*(\r?\n)?', '').TrimEnd() + "`r`nDATABASE_URL=$url`r`n"
+        # The password goes in single quotes, so # and spaces in it are kept as typed.
+        $dbLines = "DB_HOST=$dbHost`r`nDB_PORT=$port`r`nDB_NAME=$name`r`nDB_USER=$user`r`nDB_PASSWORD='$pass'"
+        $envText = ((Get-Content "$root\.env" -Raw) -replace '(?m)^(DATABASE_URL|DB_HOST|DB_PORT|DB_NAME|DB_USER|DB_PASSWORD)=.*(\r?\n)?', '').TrimEnd() + "`r`n$dbLines`r`n"
         Set-Content "$root\.env" $envText -NoNewline -Encoding ascii
         # Prints the error to stdout: under Stop, PowerShell 5.1 turns a native command's stderr into a terminating error.
         $test = "from django.db import connection`ntry: connection.ensure_connection()`nexcept Exception as e: print(e); raise SystemExit(1)"

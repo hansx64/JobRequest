@@ -413,7 +413,7 @@ story += h1('9. Troubleshooting')
 story += table(['Problem', 'What to do'], [
     ['The page opens but nothing loads, or signing in fails for everyone',
      'MySQL may not be running. Open <b>Services</b> on the server, find <b>MySQL84</b>, click <b>Start</b>, and check that its '
-     'Startup type is <b>Automatic</b>. The details the app uses are in the <b>DATABASE_URL</b> line of C:\\ict-jobs\\.env.'],
+     'Startup type is <b>Automatic</b>. The details the app uses are in the <b>DB_</b> lines of C:\\ict-jobs\\.env.'],
     ['Other PCs can\'t open the address, but it works on the server',
      'Check that both PCs are on the same network (the first three numbers of the IP addresses usually match). Run the '
      'installer again: it repairs the firewall rule. Check that '
