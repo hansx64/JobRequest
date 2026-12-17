@@ -26,7 +26,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 env = environ.Env(DEBUG=(bool, False), ALLOWED_HOSTS=(list, []), MOTHER_DASHBOARD_URL=(str, ''),
                   MOTHER_DASHBOARD_API_KEY=(str, ''), CSRF_TRUSTED_ORIGINS=(list, []), SECURE_COOKIES=(bool, False),
-                  SQLITE_PATH=(str, str(BASE_DIR / 'db.sqlite3')), BACKUP_DIR=(str, str(BASE_DIR / 'backups')),
+                  SQLITE_PATH=(str, str(BASE_DIR / 'mpsu_ict_jobrequests.sqlite3')), BACKUP_DIR=(str, str(BASE_DIR / 'backups')),
                   BACKUP_KEEP_DAYS=(int, 30), MEDIA_ROOT=(str, str(BASE_DIR / 'media')))
 environ.Env.read_env(BASE_DIR / '.env')
 

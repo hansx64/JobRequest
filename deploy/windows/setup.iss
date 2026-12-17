@@ -25,7 +25,7 @@ SetupIconFile=ict.ico
 UninstallDisplayIcon={app}\deploy\windows\ict.ico
 
 [Files]
-; Only the package's files: db.sqlite3, .env, venv, backups and logs on the server are never touched or removed.
+; Only the package's files: mpsu_ict_jobrequests.sqlite3, .env, venv, backups and logs on the server are never touched or removed.
 Source: "{#Stage}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Run]

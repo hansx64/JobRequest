@@ -168,7 +168,7 @@ story += [P('The ICT Job Request System runs on <b>one office PC, the server</b>
 story += h2('What the installer sets up')
 story += table(['Part', 'What it does'], [
     ['Web app', 'The job request system itself, in <b>C:\\ict-jobs</b>.'],
-    ['Database', 'One file, <b>C:\\ict-jobs\\db.sqlite3</b>, holding all requests, users and history.'],
+    ['Database', 'One file, <b>C:\\ict-jobs\\mpsu_ict_jobrequests.sqlite3</b>, holding all requests, users and history.'],
     ['Startup tasks', 'Start the app automatically whenever the server turns on, even before anyone signs in.'],
     ['Nightly backup', 'Copies the database every night at 1:30 AM into <b>C:\\ict-jobs\\backups</b>.'],
     ['Firewall rule', 'Lets other PCs on the office network reach the app (port 80).'],
@@ -273,7 +273,7 @@ story += table(['Task', 'When', 'What it does'], [
 ], [0.25, 0.22, 0.53])
 story += h2('Important files and folders')
 story += table(['Location', 'What it is'], [
-    ['C:\\ict-jobs\\db.sqlite3', 'The database. <b>Never delete, move or copy it while the app is running</b>; use the '
+    ['C:\\ict-jobs\\mpsu_ict_jobrequests.sqlite3', 'The database. <b>Never delete, move or copy it while the app is running</b>; use the '
                                  'backup command instead.'],
     ['C:\\ict-jobs\\backups\\', 'The automatic and manual backups.'],
     ['C:\\ict-jobs\\.env', 'The server\'s settings and secret key. Keep it; don\'t share it.'],
@@ -337,7 +337,7 @@ story += h2('Weekly check (2 minutes)')
 story += steps(
     'Open <b>C:\\ict-jobs\\backups</b> and check that there is a file from last night. If there isn\'t, see section 9.',
     'Copy the newest few files to the USB drive.')
-story += [P('<b>Never copy db.sqlite3 itself</b> while the system is running: the copy can be incomplete. Always copy the files '
+story += [P('<b>Never copy mpsu_ict_jobrequests.sqlite3 itself</b> while the system is running: the copy can be incomplete. Always copy the files '
             'from the backups folder.')]
 
 # 6
@@ -352,8 +352,8 @@ story += steps(
 story += code(r'''Stop-ScheduledTask 'ICT Jobs - App'
 Get-CimInstance Win32_Process | ? CommandLine -like '*uvicorn*' |
     % { Stop-Process -Id $_.ProcessId -Force }
-Copy-Item C:\ict-jobs\db.sqlite3 C:\ict-jobs\db-before-restore.sqlite3
-Copy-Item C:\ict-jobs\backups\db-20261211-013000.sqlite3 C:\ict-jobs\db.sqlite3
+Copy-Item C:\ict-jobs\mpsu_ict_jobrequests.sqlite3 C:\ict-jobs\db-before-restore.sqlite3
+Copy-Item C:\ict-jobs\backups\db-20261211-013000.sqlite3 C:\ict-jobs\mpsu_ict_jobrequests.sqlite3
 Start-ScheduledTask 'ICT Jobs - App'
 ''')
 story += [P('What the lines do: stop the app, keep the current database aside as <b>db-before-restore.sqlite3</b> (in case you '
@@ -380,7 +380,7 @@ story += h1('8. Uninstalling')
 story += steps(
     'Settings → Apps → Installed apps → <b>ICT Job Request System</b> → <b>Uninstall</b>.',
     'This stops the system and removes the startup tasks, the firewall rule and the desktop shortcut.')
-story += note('Your data is kept.', 'Uninstalling leaves <b>db.sqlite3</b>, <b>.env</b>, <b>backups</b> and <b>logs</b> in '
+story += note('Your data is kept.', 'Uninstalling leaves <b>mpsu_ict_jobrequests.sqlite3</b>, <b>.env</b>, <b>backups</b> and <b>logs</b> in '
               'C:\\ict-jobs. Delete that folder yourself only when you are sure the data is no longer needed, after copying '
               'the backups somewhere safe.')
 

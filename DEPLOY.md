@@ -24,7 +24,7 @@ venv/bin/pip install -r requirements.txt
 SECRET_KEY=<generate: venv/bin/python -c "from django.core.management.utils import get_random_secret_key as g; print(g())">
 DEBUG=False
 ALLOWED_HOSTS=192.168.1.10,ict-jobs.local          # the server's LAN IP and/or name
-SQLITE_PATH=/var/lib/ict-jobs/db.sqlite3
+SQLITE_PATH=/var/lib/ict-jobs/mpsu_ict_jobrequests.sqlite3
 BACKUP_DIR=/var/backups/ict-jobs
 BACKUP_KEEP_DAYS=30
 SECURE_COOKIES=False                                 # True only if you serve HTTPS
@@ -62,14 +62,14 @@ Run a backup first (`venv/bin/python manage.py backup_db`).
 
 ## Backups
 - `ict-jobs-backup.timer` runs `manage.py backup_db` every night at 01:30.
-- It makes a consistent copy of the database with SQLite's backup API, so it's safe while the app is running. Never copy the live `db.sqlite3` file directly.
+- It makes a consistent copy of the database with SQLite's backup API, so it's safe while the app is running. Never copy the live `mpsu_ict_jobrequests.sqlite3` file directly.
 - It checks the copy's integrity and deletes database copies older than `BACKUP_KEEP_DAYS`.
 - Copy `BACKUP_DIR` to another machine or a USB drive regularly. A backup on the same disk doesn't survive a disk failure.
 
 To restore: stop the app, copy a `db-*.sqlite3` backup to `SQLITE_PATH`, then start the app.
 ```bash
 sudo systemctl stop ict-jobs
-cp /var/backups/ict-jobs/db-20261231-013000.sqlite3 /var/lib/ict-jobs/db.sqlite3
+cp /var/backups/ict-jobs/db-20261231-013000.sqlite3 /var/lib/ict-jobs/mpsu_ict_jobrequests.sqlite3
 sudo systemctl start ict-jobs
 ```
 
@@ -106,13 +106,13 @@ One script installs everything and makes the app start by itself whenever the PC
 
 **Uninstall:** Settings → Apps → *ICT Job Request System* → Uninstall.
 - It stops the app and removes the startup tasks, the firewall rule and the shortcut.
-- `db.sqlite3`, `.env`, `backups` and `logs` stay in `C:\ict-jobs`. Delete that folder yourself only if the data isn't needed.
+- `mpsu_ict_jobrequests.sqlite3`, `.env`, `backups` and `logs` stay in `C:\ict-jobs`. Delete that folder yourself only if the data isn't needed.
 
 The package never contains `.env`, the database or backups. To move existing data to a new server:
 1. Run `python manage.py backup_db` on the old PC.
-2. Copy the newest `backups\db-*.sqlite3` to `C:\ict-jobs\db.sqlite3` **before** the first install.
+2. Copy the newest `backups\db-*.sqlite3` to `C:\ict-jobs\mpsu_ict_jobrequests.sqlite3` **before** the first install.
 
-To update later, build a new package and run the new exe on the server. With the zip, extract it over `C:\ict-jobs` and run the installer again. Your data, `.env` and backups stay either way.
+To update later, build a new package and run the new exe on the server. With the zip, extract it over `C:\ict-jobs` and run the installer again. Your data, `.env` and backups stay either way. Servers installed before 2026-12-17 have `db.sqlite3`: the installer renames it to `mpsu_ict_jobrequests.sqlite3`.
 
 **Without the package (from a copy of the repo):**
 - Install Python 3.13 (tick "Add to PATH") and Node 20 or newer.

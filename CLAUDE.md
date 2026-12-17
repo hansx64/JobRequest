@@ -42,8 +42,8 @@ This project uses three skills. Load each one at the moments below. Don't skip a
 | Part | Technology |
 |---|---|
 | Backend | Python, Django, Django REST Framework |
-| Database | **SQLite** for now (Django's default `db.sqlite3`). Write database-neutral code (ORM only, no raw SQL), so a later move to MySQL or MariaDB only needs a settings change. |
-| Settings | Secrets (secret key, debug, allowed hosts) come from a `.env` file (`django-environ`), never committed. `db.sqlite3` is never committed either. |
+| Database | **SQLite** for now (Django's default `mpsu_ict_jobrequests.sqlite3`). Write database-neutral code (ORM only, no raw SQL), so a later move to MySQL or MariaDB only needs a settings change. |
+| Settings | Secrets (secret key, debug, allowed hosts) come from a `.env` file (`django-environ`), never committed. `mpsu_ict_jobrequests.sqlite3` is never committed either. |
 | Login | Django session login with CSRF, **not JWT**. React and the API share one address. In development, Vite proxies `/api` to Django, so no CORS setup is needed. |
 | Frontend | React (Vite), React Router, Axios, Tailwind CSS v4, Lucide React; Recharts in Phase 5 |
 | Production | Nginx serving the React build and passing `/api` to the Django app server. Never Django's `runserver`. |
@@ -58,7 +58,7 @@ This project uses three skills. Load each one at the moments below. Don't skip a
   The front desk can print it once IT personnel are assigned; every print is logged. The CONFIRMED line prints the ICT Director name from Settings (blank there = the admin's name).
 - Still waiting on the office: the acknowledgment receipt template (not built) and the Mother Dashboard payload
   (`build_payload()` in `apps/sync/client.py`).
-- `db.sqlite3` holds real data now: never delete or recreate it; only add new migrations.
+- `mpsu_ict_jobrequests.sqlite3` holds real data now: never delete or recreate it; only add new migrations.
 
 ## Roles
 
@@ -154,7 +154,7 @@ Key rules:
 4. Printable A4 job order (QR code with the tracking number), acknowledgment receipt (**wait for the office's template**), encoding returned forms, the FOR RECOMMENDATION cycle
 5. Role-specific dashboards, reports (daily/weekly/monthly, by department/category/status/personnel, completion time), PDF and Excel export
 6. Mother Dashboard sync: outbound HTTPS only, API key, retries, `sync_logs`. **Which data gets sent is not decided yet. Ask before building the payload.**
-7. Testing, LAN deployment, backups (with SQLite, a daily copy of `db.sqlite3` made with SQLite's backup command, not a plain file copy while the app is running)
+7. Testing, LAN deployment, backups (with SQLite, a daily copy of `mpsu_ict_jobrequests.sqlite3` made with SQLite's backup command, not a plain file copy while the app is running)
 
 ## How to work
 

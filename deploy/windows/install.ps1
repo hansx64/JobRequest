@@ -77,7 +77,14 @@ if ($envText -match '(?m)^SECRET_KEY=change-me\s*$') {
 # DEBUG and ALLOWED_HOSTS are set by start-app.ps1 at every boot, so .env can keep its development values.
 
 Step 'Database'
-if (Test-Path "$root\db.sqlite3") { Run $py manage.py backup_db }   # before migrating, in case anything goes wrong
+# Installs before 2026-12-17 used db.sqlite3: rename it (the app is stopped) so migrate doesn't start an empty database.
+if ((Test-Path "$root\db.sqlite3") -and -not (Test-Path "$root\mpsu_ict_jobrequests.sqlite3")) {
+    foreach ($s in '', '-journal', '-wal', '-shm') {
+        if (Test-Path "$root\db.sqlite3$s") { Move-Item "$root\db.sqlite3$s" "$root\mpsu_ict_jobrequests.sqlite3$s" }
+    }
+    Write-Host 'Renamed db.sqlite3 to mpsu_ict_jobrequests.sqlite3.'
+}
+if (Test-Path "$root\mpsu_ict_jobrequests.sqlite3") { Run $py manage.py backup_db }   # before migrating, in case anything goes wrong
 Run $py manage.py migrate
 $hasAdmin = & $py manage.py shell -c "from apps.accounts.models import User; print(User.objects.filter(role='ADMIN', is_active=True).exists())"
 if ("$hasAdmin" -notmatch 'True') {

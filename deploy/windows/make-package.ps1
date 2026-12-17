@@ -2,7 +2,7 @@
 #   powershell -ExecutionPolicy Bypass -File deploy\windows\make-package.ps1
 # Output: package\ICT-Job-Requests-Setup-<date>.zip. On the server: extract it to C:\, open C:\ict-jobs,
 # double-click "Install ICT Job Requests.cmd". The server needs no internet and no Node.
-# Only committed code goes in (git archive): never .env, db.sqlite3, media, backups or venv.
+# Only committed code goes in (git archive): never .env, mpsu_ict_jobrequests.sqlite3, media, backups or venv.
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path "$PSScriptRoot\..\..").Path
 $pythonVersion = '3.13.17'
