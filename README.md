@@ -48,7 +48,7 @@ cd frontend && npm run build
 - `apps/audit/`: `activity_logs`, `log_activity()`, the activity log API and the `backup_db` command.
 - `apps/sync/`: Mother Dashboard push (`sync_logs`, `sync_mother_dashboard`). The payload is still to be decided.
 - `frontend/src/pages`: one file per page. `frontend/src/components`: shared components.
-- `docs/design-system.md`: UI tokens and patterns. `docs/ICT-Job-Request-System-Server-Guide.pdf`: install, backup, restore and requirements guide for the office (rebuilt by `docs/make_server_guide.py`). `docs/ICT-Job-Request-System-Workflow-Diagrams.pdf`: workflow diagram of each role (rebuilt by `docs/make_workflow_diagrams.py`).
+- `docs/design-system.md`: UI tokens and patterns. `docs/ICT-Job-Request-System-Server-Guide.pdf`: install, backup, restore and requirements guide for the office (rebuilt by `docs/make_server_guide.py`). `docs/ICT-Job-Request-System-Workflow-Diagrams.pdf`: workflow diagram of each role (rebuilt by `docs/make_workflow_diagrams.py`). `docs/ICT-Job-Request-System-Documentation.pdf` (for ICT staff and developers) and `docs/ICT-Job-Request-System-Project-Proposal.pdf` (for approving officials, with blanks to fill in): exported from their Claude Docs originals, which are the copies to edit.
 - `deploy/` and `DEPLOY.md`: Nginx, services, backups and the LAN install. On Windows, `deploy\windows\make-package.ps1` builds the offline installer (Setup.exe and a zip) for the server.
 
 ## Workflow
