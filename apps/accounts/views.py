@@ -17,6 +17,7 @@ from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from apps.audit.services import client_ip, field_changes, log_activity
+from apps.job_requests.services import busy_personnel
 from apps.job_requests.views import BOARD_STAFF, replace_board_key
 
 from .models import Role, User
@@ -223,9 +224,11 @@ class UserViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, mixins.Retriev
 
 
 class PersonnelView(APIView):
-    """Active IT personnel, for the assignment picker."""
+    """Active IT personnel who are free, for the assignment picker. ?job=<id> keeps that job's own people."""
     permission_classes = [roles_required(Role.ADMIN, Role.FRONT_DESK)]
 
     def get(self, request):
-        users = User.objects.filter(role=Role.IT_PERSONNEL, is_active=True)
+        job = request.query_params.get('job', '')
+        users = (User.objects.filter(role=Role.IT_PERSONNEL, is_active=True)
+                 .exclude(pk__in=busy_personnel(int(job) if job.isdigit() else None)))
         return Response([{'id': u.id, 'full_name': u.full_name, 'position': u.position} for u in users])

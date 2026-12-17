@@ -81,7 +81,7 @@ export default function ActionDialog({ action, job, onClose, onDone }) {
               <Field type="date" id="a-part" label="Date the part became available" required max={today()}
                 value={form.part_available_at} onChange={set('part_available_at')} error={errors.part_available_at} />
             )}
-            <PersonnelPicker value={form.personnel} onChange={(personnel) => setForm({ ...form, personnel })} error={errors.personnel} />
+            <PersonnelPicker jobId={job.id} value={form.personnel} onChange={(personnel) => setForm({ ...form, personnel })} error={errors.personnel} />
           </>
         )}
         {kind === 'result' && <ResultFields form={form} set={set} errors={errors} />}
@@ -90,16 +90,16 @@ export default function ActionDialog({ action, job, onClose, onDone }) {
   )
 }
 
-function PersonnelPicker({ value, onChange, error }) {
+function PersonnelPicker({ jobId, value, onChange, error }) {
   const [people, setPeople] = useState(null)
-  useEffect(() => { api.get('/personnel/').then((r) => setPeople(r.data)).catch(() => setPeople([])) }, [])
+  useEffect(() => { api.get('/personnel/', { params: { job: jobId } }).then((r) => setPeople(r.data)).catch(() => setPeople([])) }, [jobId])
   const toggle = (id) => onChange(value.includes(id) ? value.filter((v) => v !== id) : [...value, id])
 
   return (
     <fieldset aria-describedby={error ? 'a-personnel-error' : undefined}>
-      <legend className="label">IT personnel <span className="font-normal text-muted">(one or more)</span></legend>
+      <legend className="label">IT personnel <span className="font-normal text-muted">(one or more; anyone already on an assigned or in-progress job isn’t listed)</span></legend>
       {people === null ? <p className="text-sm text-muted" role="status">Loading personnel…</p>
-        : people.length === 0 ? <p className="text-sm text-muted">No active IT personnel. The admin can add them under Users.</p>
+        : people.length === 0 ? <p className="text-sm text-muted">No free IT personnel: everyone is on an assigned or in-progress job, or none have been added under Users.</p>
           : (
             <div className="grid max-h-64 grid-cols-1 gap-2 sm:grid-cols-2 overflow-y-auto">
               {people.map((p) => (

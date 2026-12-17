@@ -105,9 +105,26 @@ def _current_cycle(job):
     return job.assignments.order_by('-cycle_no').first()
 
 
+def busy_personnel(job=None):
+    """IT personnel on the open cycle of an Assigned or In progress job (other than `job`):
+    they get no other job until that one's form comes back."""
+    return (AssignmentPersonnel.objects
+            .filter(removed_at=None, assignment__result__isnull=True,
+                    assignment__job_request__status__in=[S.ASSIGNED, S.IN_PROGRESS])
+            .exclude(assignment__job_request=job).values('personnel'))
+
+
+def _check_free(job, personnel):
+    busy = set(busy_personnel(job).values_list('personnel', flat=True))
+    taken = [p.full_name for p in personnel if p.pk in busy]
+    if taken:
+        raise ValidationError({'personnel': f'Already on another assigned or in-progress job: {", ".join(taken)}.'})
+
+
 def _start_cycle(request, job, personnel, part_available_at=None):
     if not personnel:
         raise ValidationError({'personnel': 'Assign at least one IT personnel.'})
+    _check_free(job, personnel)
     last = _current_cycle(job)
     cycle = RequestAssignment.objects.create(job_request=job, cycle_no=last.cycle_no + 1 if last else 1,
                                              assigned_by=request.user, assigned_at=timezone.now(),
@@ -224,6 +241,7 @@ def set_personnel(request, job, personnel):
     if not personnel:
         raise ValidationError({'personnel': 'Keep at least one IT personnel on the job.'})
     job = _lock(job, request.user, 'set_personnel')
+    _check_free(job, personnel)
     cycle, now = _current_cycle(job), timezone.now()
     wanted = {p.pk for p in personnel}
     links = {link.personnel_id: link for link in cycle.personnel.all()}

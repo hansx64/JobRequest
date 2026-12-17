@@ -131,6 +131,7 @@ class RuleTests(WorkflowBase):
         reachable = [S.FOR_ASSIGNMENT, S.ASSIGNED, S.IN_PROGRESS, S.FOR_RECOMMENDATION]
         for status in reachable + [S.DISAPPROVED]:
             self.job = self.create()['id']
+            self.tech = make_user(f'tech-{status}', Role.IT_PERSONNEL)  # one busy technician per job
             self.to(status if status != S.DISAPPROVED else S.FOR_ASSIGNMENT)
             if status == S.DISAPPROVED:
                 self.ok(self.admin, 'disapprove', {'reason': 'x'})
@@ -242,3 +243,22 @@ class PersonnelTests(WorkflowBase):
         self.assertEqual([p['full_name'] for p in self.client.get('/api/personnel/').data], ['Tech', 'Tech2'])
         self.client.force_login(self.tech)
         self.assertEqual(self.client.get('/api/personnel/').status_code, 403)
+
+    def test_busy_personnel_are_not_offered_or_accepted(self):
+        names = lambda q='': [p['full_name'] for p in self.client.get(f'/api/personnel/{q}').data]
+        first, self.job = self.job, self.create()['id']
+        self.ok(self.desk, 'assign', {'personnel': [self.tech2.pk]})  # second job keeps tech2 busy
+        self.job = first
+        self.to(S.ASSIGNED)  # tech on the first job
+        self.assertEqual(names(), [])
+        self.assertEqual(names(f'?job={first}'), ['Tech'])  # changing this job's own people
+        r = self.post(self.desk, 'set-personnel', {'personnel': [self.tech.pk, self.tech2.pk]})
+        self.assertEqual(r.status_code, 400)
+        self.assertIn('Tech2', str(r.data['personnel']))
+        self.ok(self.desk, 'start')
+        self.assertEqual(names(), [])  # in progress: still busy
+        self.ok(self.desk, 'encode-result', {**RESULT, 'outcome': 'FOR_RECOMMENDATION', 'recommendation': 'Part'})
+        self.assertEqual(names(), ['Tech'])  # form returned: free again
+        r = self.post(self.desk, 'resume', {'personnel': [self.tech2.pk], 'part_available_at': TODAY})
+        self.assertEqual(r.status_code, 400)
+        self.assertEqual(self.status(), S.FOR_RECOMMENDATION)
