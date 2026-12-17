@@ -219,7 +219,8 @@ class ReportTests(WorkflowBase):
             self.assertEqual(self.client.get(url).status_code, 403, url)
 
     def test_excel_export(self):
-        JobRequest.objects.filter(pk=self.job).update(client_name='=HYPERLINK("http://evil","x")')
+        JobRequest.objects.filter(pk=self.job).update(client_name='=HYPERLINK("http://evil","x")',
+                                                         description='pasted\x0bfrom Word')
         self.complete()
         self.client.force_login(self.admin)
         r = self.client.get('/api/reports/export/?group_by=department')
@@ -235,6 +236,7 @@ class ReportTests(WorkflowBase):
         self.assertEqual((req['A7'].value, req['J8'].value, req['M8'].value), ('Control no.', 'Completed', 5.0))
         self.assertEqual(req['I8'].value, 'Tech')  # IT personnel
         self.assertEqual((req['C8'].data_type, req['C8'].value), ('s', '=HYPERLINK("http://evil","x")'))
+        self.assertEqual(req['G8'].value, 'pasted from Word')  # Excel can't store the control character
         # The preview document holds the same rows as the workbook.
         doc = self.client.get('/api/reports/document/?group_by=department').data
         self.assertEqual([s['name'] for s in doc['sheets']], ['Summary', 'Requests'])

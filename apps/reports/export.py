@@ -8,6 +8,7 @@ import io
 from django.conf import settings
 from django.utils import timezone
 from openpyxl import Workbook
+from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from openpyxl.drawing.image import Image
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
@@ -92,6 +93,11 @@ WIDTHS = {'long': 48, 'datetime': 20}
 THIN = Side(style='thin', color='C9C9CF')
 
 
+def _clean(value):
+    """Pasted text can hold invisible control characters (e.g. Word's line break) that an Excel file can't store."""
+    return ILLEGAL_CHARACTERS_RE.sub(' ', value) if isinstance(value, str) else value
+
+
 def workbook_bytes(doc):
     wb = Workbook()
     wb.remove(wb.active)
@@ -106,7 +112,7 @@ def workbook_bytes(doc):
         ws.add_image(HeaderImage(banner), 'A1')
         ws.row_dimensions[1].height = HEADER_H * 0.75 + 4  # points; the banner sits in row 1
         for i, line in enumerate(heading, 2):
-            ws.cell(i, 1, line).font = Font(bold=i == 2, size=14 if i == 2 else 10, color=None if i == 2 else '6E6E73')
+            ws.cell(i, 1, _clean(line)).font = Font(bold=i == 2, size=14 if i == 2 else 10, color=None if i == 2 else '6E6E73')
         top = len(heading) + 3
         for c, (label, kind) in enumerate(sheet['columns'], 1):
             cell = ws.cell(top, c, label)
@@ -116,6 +122,7 @@ def workbook_bytes(doc):
         body = sheet['rows'] + ([sheet['total']] if sheet['total'] else [])
         for r, values in enumerate(body, top + 1):
             for c, (value, kind) in enumerate(zip(values, kinds), 1):
+                value = _clean(value)
                 cell = ws.cell(r, c, value)
                 if isinstance(value, str) and value.startswith('='):  # typed text must never run as a formula
                     cell.data_type = 's'
