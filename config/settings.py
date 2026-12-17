@@ -28,7 +28,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 env = environ.Env(DEBUG=(bool, False), ALLOWED_HOSTS=(list, []), MOTHER_DASHBOARD_URL=(str, ''),
                   MOTHER_DASHBOARD_API_KEY=(str, ''), CSRF_TRUSTED_ORIGINS=(list, []), SECURE_COOKIES=(bool, False),
                   BACKUP_DIR=(str, str(BASE_DIR / 'backups')),
-                  BACKUP_KEEP_DAYS=(int, 30), MEDIA_ROOT=(str, str(BASE_DIR / 'media')))
+                  BACKUP_KEEP_DAYS=(int, 30))
 environ.Env.read_env(BASE_DIR / '.env')
 
 SECRET_KEY = env('SECRET_KEY')
@@ -165,7 +165,6 @@ REST_FRAMEWORK = {
 if 'test' in sys.argv:
     PASSWORD_HASHERS = ['django.contrib.auth.hashers.MD5PasswordHasher']  # tests only: real hashing is slow on purpose
 
-MEDIA_ROOT = Path(env('MEDIA_ROOT'))  # unused since attachments were removed; the request_attachments table stays
 
 # Shared office PCs: sessions end when the browser closes, and after 12 hours at most.
 SESSION_EXPIRE_AT_BROWSER_CLOSE = True

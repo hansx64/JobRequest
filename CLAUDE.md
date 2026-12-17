@@ -53,7 +53,7 @@ This project uses three skills. Load each one at the moments below. Don't skip a
 - Phases 1-7 are built: see README.md for the layout, API and commands, and DEPLOY.md for the LAN install.
 - Django apps live in `apps/` (`accounts`, `job_requests`, `reports`, `audit`, `sync`), React in `frontend/`.
 - All status changes go through `apps/job_requests/services.py` (`RULES` table).
-- The printed job order is the office's **IT Solutions Form** (`MPSU-IT-Solutions-Form.pdf`): `frontend/src/pages/JobOrderPrint.jsx`
+- The printed job order is the office's **IT Solutions Form** (`docs/reference/MPSU-IT-Solutions-Form.pdf`): `frontend/src/pages/JobOrderPrint.jsx`
   copies it on long bond (8.5 x 13 in) landscape, pre-filled. Its SERVICES list is the request categories (migration 0006).
   The front desk can print it once IT personnel are assigned; every print is logged. The CONFIRMED line prints the ICT Director name from Settings (blank there = the admin's name).
 - Still waiting on the office: the acknowledgment receipt template (not built) and the Mother Dashboard payload
@@ -130,7 +130,7 @@ Tables:
 - `system_settings`
 - `accomplishment_drafts` (IT personnel's own edits to their monthly report; unique on user + month)
 
-The full field list is in the project doc "ICT Job Request System: Workflow and Data Design". Ask for it if it isn't in the repo.
+The full field list is in the project doc "ICT Job Request System: Workflow and Data Design" (`docs/reference/ICT-Job-Request-System-Workflow-and-Data-Design.pdf`).
 
 Key rules:
 - **No client table.** Client name, position and contact are typed on each request, because most requests are personal. Department is a dropdown.

@@ -6,7 +6,7 @@ Get-ScheduledTask -TaskName 'ICT Jobs - *' -ErrorAction SilentlyContinue | ForEa
     Unregister-ScheduledTask -TaskName $_.TaskName -Confirm:$false
 }
 Get-CimInstance Win32_Process | Where-Object {
-    ($_.CommandLine -like '*uvicorn*config.asgi*') -or ($_.CommandLine -like '*waitress*config.wsgi*') -or ($_.Name -eq 'nginx.exe' -and $_.ExecutablePath -like "$nginxDir\*")
+    ($_.CommandLine -like '*uvicorn*config.asgi*') -or ($_.Name -eq 'nginx.exe' -and $_.ExecutablePath -like "$nginxDir\*")
 } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 Remove-NetFirewallRule -DisplayName 'ICT Jobs (HTTP)' -ErrorAction SilentlyContinue
 Remove-Item "$env:PUBLIC\Desktop\ICT Job Requests.url" -ErrorAction SilentlyContinue

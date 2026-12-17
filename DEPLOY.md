@@ -10,8 +10,8 @@ These steps are for Ubuntu or Debian. The Windows notes are at the end.
 ```bash
 sudo apt install python3-venv nginx nodejs npm mysql-server pkg-config default-libmysqlclient-dev build-essential
 sudo useradd --system --home /opt/ict-jobs ictjobs
-sudo mkdir -p /opt/ict-jobs /var/lib/ict-jobs /var/backups/ict-jobs
-sudo chown ictjobs: /opt/ict-jobs /var/lib/ict-jobs /var/backups/ict-jobs
+sudo mkdir -p /opt/ict-jobs /var/backups/ict-jobs
+sudo chown ictjobs: /opt/ict-jobs /var/backups/ict-jobs
 # create the database and its user: see "The MySQL database" below
 # copy or clone the repository into /opt/ict-jobs, then, as ictjobs:
 cd /opt/ict-jobs
@@ -28,7 +28,6 @@ ALLOWED_HOSTS=192.168.1.10,ict-jobs.local          # the server's LAN IP and/or 
 DB_NAME=mpsu_ict_jobrequests
 DB_USER=ictjobs
 DB_PASSWORD=a-strong-password
-MEDIA_ROOT=/var/lib/ict-jobs/media
 BACKUP_DIR=/var/backups/ict-jobs
 BACKUP_KEEP_DAYS=30
 SECURE_COOKIES=False                                 # True only if you serve HTTPS

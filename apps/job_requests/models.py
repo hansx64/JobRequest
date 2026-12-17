@@ -213,7 +213,7 @@ class RequestAttachment(TimeStamped):
     job_request = models.ForeignKey(JobRequest, on_delete=models.PROTECT, related_name='attachments')
     assignment = models.ForeignKey(RequestAssignment, on_delete=models.PROTECT, null=True, blank=True,
                                    related_name='attachments')
-    file = models.FileField(upload_to=attachment_path)  # MEDIA_ROOT, served only through the API
+    file = models.FileField(upload_to=attachment_path)  # unused: uploads were removed; the table stays
     kind = models.CharField(max_length=12, choices=Kind.choices, default=Kind.SCANNED_FORM)
     uploaded_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name='+')
 

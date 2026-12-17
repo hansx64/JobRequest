@@ -81,7 +81,7 @@ async def live(request):
 
     if not await allowed():
         return HttpResponse(status=403)
-    if not isinstance(request, ASGIRequest):  # runserver or waitress: an endless stream would hold a thread forever
+    if not isinstance(request, ASGIRequest):  # runserver (WSGI): an endless stream would hold a thread forever
         return HttpResponse(status=204)
 
     # Counted while open: board PCs for the Big screen link dialog, signed-in apps for one-device-per-account.
