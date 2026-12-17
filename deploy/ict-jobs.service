@@ -8,7 +8,8 @@ User=ictjobs
 Group=ictjobs
 WorkingDirectory=/opt/ict-jobs
 # uvicorn (ASGI) keeps the instant-update connections (/api/live/) open without tying up a worker each.
-ExecStart=/opt/ict-jobs/venv/bin/uvicorn config.asgi:application --host 127.0.0.1 --port 8000 --workers 2 --timeout-graceful-shutdown 5
+# One worker only: the one-device sign-in, the board PC count and the login limit are kept in memory.
+ExecStart=/opt/ict-jobs/venv/bin/uvicorn config.asgi:application --host 127.0.0.1 --port 8000 --workers 1 --timeout-graceful-shutdown 5
 Restart=on-failure
 
 [Install]

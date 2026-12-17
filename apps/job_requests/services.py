@@ -8,7 +8,7 @@ from django.db.models import Q
 from django.utils import timezone
 from rest_framework.exceptions import APIException, PermissionDenied, ValidationError
 
-from apps.accounts.models import Role
+from apps.accounts.models import Role, User
 from apps.audit.services import field_changes, log_activity
 
 from .models import (OPEN_STATUSES, AssignmentPersonnel, Decision, JobRequest, JobResult, Outcome, PrintLog,
@@ -115,6 +115,8 @@ def busy_personnel(job=None):
 
 
 def _check_free(job, personnel):
+    # Lock the chosen people's rows until this transaction ends, so two assignments can't both see them free.
+    list(User.objects.select_for_update().filter(pk__in=[p.pk for p in personnel]).values_list('pk', flat=True))
     busy = set(busy_personnel(job).values_list('personnel', flat=True))
     taken = [p.full_name for p in personnel if p.pk in busy]
     if taken:

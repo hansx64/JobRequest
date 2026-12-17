@@ -36,10 +36,15 @@ def local_date(dt):
     return timezone.localtime(dt).date()
 
 
+def job_personnel(job):
+    """Who gets credit for a job, in every report and dashboard: everyone still on it, in any cycle."""
+    return list({link.personnel_id: link.personnel for a in job.assignments.all() for link in a.personnel.all()
+                 if link.removed_at is None}.values())
+
+
 def personnel_names(job):
-    """Everyone still on the job, in any cycle, sorted. Also the Excel report's IT personnel column."""
-    return sorted({link.personnel.full_name for a in job.assignments.all() for link in a.personnel.all()
-                   if link.removed_at is None})
+    """job_personnel's names, sorted. Also the Excel report's IT personnel column."""
+    return sorted(p.full_name for p in job_personnel(job))
 
 
 GROUPS = {  # group_by: (label, job -> list of group keys). A job with several personnel counts once for each.

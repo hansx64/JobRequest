@@ -54,13 +54,6 @@ class Status(models.TextChoices):
 OPEN_STATUSES = {Status.FOR_ASSIGNMENT, Status.ASSIGNED, Status.IN_PROGRESS, Status.FOR_RECOMMENDATION}
 
 
-class Priority(models.TextChoices):
-    LOW = 'LOW', 'Low'
-    NORMAL = 'NORMAL', 'Normal'
-    HIGH = 'HIGH', 'High'
-    URGENT = 'URGENT', 'Urgent'
-
-
 class Gender(models.TextChoices):  # as on the IT Solutions Form
     FEMALE = 'F', 'F'
     MALE = 'M', 'M'
@@ -87,7 +80,6 @@ class JobRequest(TimeStamped):
     categories = models.ManyToManyField(RequestCategory, related_name='job_requests')
     other_service = models.CharField(max_length=150, blank=True)  # what "Other" means, when that service is ticked
     # Unused: jobs are served first come, first served. Kept so old requests keep their stored value.
-    priority = models.CharField(max_length=10, choices=Priority.choices, default=Priority.NORMAL)
     description = models.TextField()
     time_to_accomplish = models.CharField(max_length=50, blank=True)  # "Required period of time to accomplish"
     equipment_type = models.CharField(max_length=100, blank=True)

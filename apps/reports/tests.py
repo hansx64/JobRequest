@@ -146,6 +146,17 @@ class DashboardTests(WorkflowBase):
         self.client.force_login(self.tech)
         self.assertNotIn('performance', self.client.get('/api/dashboard/').data)  # no ranking of colleagues
 
+    def test_every_cycle_gets_credit_on_dashboard_and_report_alike(self):
+        self.to(S.FOR_RECOMMENDATION)  # tech worked cycle 1; tech2 finishes cycle 2
+        self.ok(self.desk, 'resume', {'personnel': [self.tech2.pk], 'part_available_at': timezone.localdate().isoformat()})
+        self.ok(self.desk, 'start')
+        self.ok(self.desk, 'encode-result', {**RESULT, 'outcome': 'COMPLETED'})
+        self.client.force_login(self.admin)
+        rows = {p['name']: p for p in self.client.get('/api/dashboard/').data['performance']['month']['personnel']}
+        self.assertEqual((rows[self.tech.full_name]['completed'], rows[self.tech2.full_name]['completed']), (1, 1))
+        report = self.client.get('/api/reports/', {'group_by': 'personnel'}).data
+        self.assertEqual({r['label'] for r in report['rows']}, {self.tech.full_name, self.tech2.full_name})
+
     def test_it_personnel_see_their_own_performance(self):
         second = self.create()['id']
         self.ok(self.desk, 'assign', {'personnel': [self.tech.pk]})

@@ -92,6 +92,17 @@ class LiveUpdateTests(TestCase):
         self.assertEqual(await anext(stream), f'data: {log.id}\n\n'.encode())
         await stream.aclose()
 
+    async def test_open_streams_are_limited_per_login(self):
+        from apps.accounts.views import OPEN_APPS
+        from apps.audit.views import LIVE_LIMIT
+        user = await User.objects.acreate_user(username='desk', password='x', role=Role.FRONT_DESK)
+        await self.async_client.aforce_login(user)
+        OPEN_APPS[user.pk] = LIVE_LIMIT
+        try:
+            self.assertEqual((await self.async_client.get('/api/live/')).status_code, 429)
+        finally:
+            del OPEN_APPS[user.pk]
+
     async def test_board_link_opens_the_stream_without_login(self):
         from apps.job_requests.models import SystemSetting
         await SystemSetting.objects.acreate(key='board_key', value='k' * 32)

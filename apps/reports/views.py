@@ -19,7 +19,7 @@ from apps.job_requests.services import on_open_cycle, visible_requests
 from .export import report_document, workbook_bytes
 from .accomplishment import daily_accomplishments
 from .models import AccomplishmentDraft
-from .metrics import CLOSED_OTHER, GROUPS, build_report, hours, local_date, timings
+from .metrics import CLOSED_OTHER, GROUPS, build_report, hours, job_personnel, local_date, timings
 
 S = Status
 QUEUES = {  # role: [(status, heading)] shown on the dashboard, oldest first
@@ -140,12 +140,6 @@ def period_bounds(today, months):
     return start, date(start.year + year, month + 1, 1)
 
 
-def finishers(job):
-    """Who gets credit for a completed job: everyone still on the cycle that finished it."""
-    cycle = max(job.assignments.all(), key=lambda a: a.cycle_no, default=None)
-    return [link.personnel for link in (cycle.personnel.all() if cycle else []) if link.removed_at is None]
-
-
 def my_performance(user):
     """IT personnel's own dashboard: their completed jobs by month, service and time taken (minutes). No colleagues."""
     today, months = timezone.localdate(), last_months()
@@ -159,7 +153,7 @@ def my_performance(user):
               .prefetch_related('job_request__categories', 'job_request__history',
                                 'job_request__assignments__personnel__personnel')):
         job = h.job_request
-        if user not in finishers(job):
+        if user not in job_personnel(job):
             continue
         t = timings(list(job.history.all()))
         wait = t['assignment_wait'].total_seconds() / 60
@@ -199,7 +193,7 @@ def performance(start, end):
         if active is not None:
             all_hours.append(active)
         names = []
-        for person in finishers(job):
+        for person in job_personnel(job):
             names.append(person.full_name or person.username)
             if person.id in people:
                 people[person.id]['completed'] += 1

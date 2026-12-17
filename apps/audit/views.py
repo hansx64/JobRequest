@@ -66,6 +66,9 @@ class ActionListView(APIView):
         return Response(list(ActivityLog.objects.order_by('action').values_list('action', flat=True).distinct()))
 
 
+LIVE_LIMIT = 10  # open live streams per login (all its tabs) or per board PC
+
+
 async def live(request):
     """Instant updates (server-sent events): sends the newest activity log id whenever it changes. Every write in the
     system logs an activity, so a new id means "something changed"; each page then reloads its own data through the
@@ -86,6 +89,8 @@ async def live(request):
 
     # Counted while open: board PCs for the Big screen link dialog, signed-in apps for one-device-per-account.
     tally, slot = (BOARD_PCS, (key, client_ip(request))) if key is not None else (OPEN_APPS, user.pk)
+    if tally[slot] >= LIVE_LIMIT:  # each stream asks the database every second: no flooding it from one login or PC
+        return HttpResponse(status=429)
 
     async def events():
         tally[slot] += 1
