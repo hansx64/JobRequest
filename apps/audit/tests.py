@@ -70,6 +70,26 @@ class BackupTests(TransactionTestCase):
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
 
+    def test_mysql_backup_falls_back_to_json_when_mysqldump_is_missing_or_fails(self):
+        User.objects.create_user(username='peñaflor', password='x', role=Role.FRONT_DESK)
+        dbs = {'default': {'ENGINE': 'django.db.backends.mysql', 'NAME': 'ict_jobs', 'USER': 'u', 'PASSWORD': 'p'}}
+        failing = lambda cmd, **kw: subprocess.CompletedProcess(cmd, 2, '', 'Unknown table COLUMN_STATISTICS')  # noqa: E731
+        for exe, run in ((None, subprocess.run), ('mysqldump', failing)):
+            with self.subTest(exe=exe):
+                tmp = Path(tempfile.mkdtemp())
+                err = StringIO()
+                try:
+                    with override_settings(DATABASES=dbs, BACKUP_DIR=tmp, BACKUP_KEEP_DAYS=30), \
+                         mock.patch('apps.audit.management.commands.backup_db.find_mysqldump', return_value=exe), \
+                         mock.patch('subprocess.run', run):
+                        call_command('backup_db', stdout=StringIO(), stderr=err)
+                    self.assertIn('JSON export instead', err.getvalue())
+                    self.assertEqual(list(tmp.glob('db-*.sql')), [])
+                    [backup] = tmp.glob('db-*.json')
+                    self.assertIn('peñaflor', backup.read_text(encoding='utf-8'))
+                finally:
+                    shutil.rmtree(tmp, ignore_errors=True)
+
 
 class LiveUpdateTests(TestCase):
     async def test_stream_sends_the_latest_change_and_needs_login(self):

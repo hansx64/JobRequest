@@ -7,21 +7,61 @@ import tempfile
 from datetime import timedelta
 
 from django.conf import settings
+from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
+from django.db import connection, transaction
 from django.utils import timezone
+
+# Windows installers and bundles (MySQL, MariaDB, XAMPP, WAMP, Laragon) don't add their bin folder to PATH.
+DUMP_DIRS = [r'C:\Program Files\MySQL\*\bin', r'C:\Program Files\MariaDB*\bin', r'C:\xampp\mysql\bin',
+             r'C:\wamp64\bin\mysql\*\bin', r'C:\wamp64\bin\mariadb\*\bin', r'C:\wamp\bin\mysql\*\bin',
+             r'C:\laragon\bin\mysql\*\bin']
+DUMP_NAMES = ['mysqldump', 'mariadb-dump']  # newer MariaDB may ship only mariadb-dump
 
 
 def find_mysqldump():
-    # The MySQL/MariaDB Windows installers don't add their bin folder to PATH.
-    found = shutil.which('mysqldump') or sorted(glob.glob(r'C:\Program Files\M*\*\bin\mysqldump.exe'))
-    if not found:
-        raise CommandError('mysqldump not found. Add the MySQL/MariaDB bin folder to PATH.')
-    return found if isinstance(found, str) else found[-1]
+    for name in DUMP_NAMES:
+        if found := shutil.which(name):
+            return found
+    found = sorted(f for d in DUMP_DIRS for name in DUMP_NAMES for f in glob.glob(rf'{d}\{name}.exe'))
+    return found[-1] if found else None  # sorted: the newest version folder last
+
+
+def mysqldump(db, exe, target):
+    """Returns mysqldump's error text, or '' on success."""
+    # Password in an option file, not on the command line, where other users could see it.
+    with tempfile.NamedTemporaryFile('w', suffix='.cnf', delete=False) as cnf:
+        pw = str(db.get('PASSWORD') or '').replace('\\', '\\\\').replace('"', '\\"')
+        cnf.write(f'[client]\npassword="{pw}"\n')
+    try:
+        cmd = [exe, f'--defaults-extra-file={cnf.name}', '--single-transaction', '--routines', '--triggers',
+               '--default-character-set=utf8mb4', f'--host={db.get("HOST") or "localhost"}', f'--user={db["USER"]}',
+               f'--result-file={target}', db['NAME']]
+        if db.get('PORT'):
+            cmd.insert(-1, f'--port={db["PORT"]}')
+        done = subprocess.run(cmd, capture_output=True, text=True)
+    finally:
+        os.unlink(cnf.name)
+    if done.returncode != 0:
+        target.unlink(missing_ok=True)
+        return done.stderr.strip() or f'exit code {done.returncode}'
+    return ''
+
+
+def json_dump(target):
+    """Django's own export, for when mysqldump is missing or fails. Restore: loaddata into a freshly migrated database."""
+    if connection.vendor == 'mysql':  # Django uses READ COMMITTED; one snapshot keeps rows across tables consistent
+        with connection.cursor() as c:
+            c.execute('SET SESSION TRANSACTION ISOLATION LEVEL REPEATABLE READ')
+    # Opened here as UTF-8: dumpdata -o would use the Windows code page and break names such as Peñaflor.
+    with transaction.atomic(), open(target, 'w', encoding='utf-8') as f:
+        call_command('dumpdata', natural_foreign=True, natural_primary=True,
+                     exclude=['contenttypes', 'auth.permission', 'sessions'], stdout=f)
 
 
 class Command(BaseCommand):
-    help = ('Back up the database (SQLite: its online backup API; MySQL/MariaDB: mysqldump), both safe while the app '
-            'runs, and delete backups older than BACKUP_KEEP_DAYS.')
+    help = ('Back up the database, safe while the app runs (SQLite: its online backup API; MySQL/MariaDB: mysqldump, '
+            'or a Django JSON export if mysqldump is missing), and delete backups older than BACKUP_KEEP_DAYS.')
 
     def handle(self, *args, **options):
         db = settings.DATABASES['default']
@@ -40,29 +80,23 @@ class Command(BaseCommand):
                 dst.close()
                 src.close()
         elif db['ENGINE'] == 'django.db.backends.mysql':
+            exe = find_mysqldump()
             target = out / f'{stamp}.sql'
-            # Password in an option file, not on the command line, where other users could see it.
-            with tempfile.NamedTemporaryFile('w', suffix='.cnf', delete=False) as cnf:
-                pw = str(db.get('PASSWORD') or '').replace('\\', '\\\\').replace('"', '\\"')
-                cnf.write(f'[client]\npassword="{pw}"\n')
-            try:
-                cmd = [find_mysqldump(), f'--defaults-extra-file={cnf.name}', '--single-transaction', '--routines',
-                       '--triggers', '--default-character-set=utf8mb4', f'--host={db.get("HOST") or "localhost"}',
-                       f'--user={db["USER"]}', f'--result-file={target}', db['NAME']]
-                if db.get('PORT'):
-                    cmd.insert(-1, f'--port={db["PORT"]}')
-                done = subprocess.run(cmd, capture_output=True, text=True)
-            finally:
-                os.unlink(cnf.name)
-            if done.returncode != 0:
-                target.unlink(missing_ok=True)
-                raise CommandError(f'mysqldump failed: {done.stderr.strip()}')
+            problem = mysqldump(db, exe, target) if exe else 'mysqldump not found'
+            if problem:
+                self.stderr.write(f'{problem}. Backing up with Django\'s JSON export instead.')
+                target = out / f'{stamp}.json'
+                try:
+                    json_dump(target)
+                except Exception:
+                    target.unlink(missing_ok=True)
+                    raise
         else:
             raise CommandError(f'backup_db does not handle {db["ENGINE"]}.')
 
         cutoff = timezone.now() - timedelta(days=settings.BACKUP_KEEP_DAYS)
         removed = 0
-        for old in [*out.glob('db-*.sqlite3'), *out.glob('db-*.sql')]:
+        for old in [p for ext in ('sqlite3', 'sql', 'json') for p in out.glob(f'db-*.{ext}')]:
             if old != target and old.stat().st_mtime < cutoff.timestamp():
                 old.unlink()
                 removed += 1

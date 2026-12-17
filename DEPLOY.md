@@ -83,7 +83,7 @@ Each run appears under Settings → Mother Dashboard sync.
 
 ## Using MySQL or MariaDB instead of SQLite
 SQLite is the default. Setting `DATABASE_URL` in `.env` switches the app to MySQL 8+ or MariaDB 10.6+, and nothing else changes.
-`backup_db` then runs `mysqldump` and writes `db-*.sql` files to `BACKUP_DIR`.
+`backup_db` then runs `mysqldump` and writes `db-*.sql` files to `BACKUP_DIR`. If `mysqldump` is missing or fails, it writes a `db-*.json` file with Django's own export instead (see restore below).
 
 **1. Create the database and a user** (in the `mysql` client, as root):
 ```sql
@@ -111,8 +111,13 @@ DATABASE_URL=mysql://ictjobs:a-strong-password@localhost:3306/ict_jobs
   `venv/bin/pip install -r requirements-mysql.txt`, `venv/bin/python manage.py migrate` and `venv/bin/python manage.py loaddata data.json`.
 
 Keep `mpsu_ict_jobrequests.sqlite3` and `data.json` until you've checked the requests, users and reports in the app.
-`backup_db` looks for `mysqldump` on PATH and in `C:\Program Files\MySQL\…\bin` / `C:\Program Files\MariaDB …\bin`.
-To restore, stop the app and run `mysql -u ictjobs -p ict_jobs -e "source C:/ict-jobs/backups/db-20261231-013000.sql"`.
+`backup_db` looks for `mysqldump` (or `mariadb-dump`) on PATH, then in the MySQL, MariaDB, XAMPP (`C:\xampp\mysql\bin`), WAMP and Laragon folders.
+It says so when it falls back to JSON; putting `mysqldump` on the server PC gets the `.sql` backups back.
+
+To restore, stop the app, then:
+- `db-*.sql`: `mysql -u ictjobs -p ict_jobs -e "source C:/ict-jobs/backups/db-20261231-013000.sql"`
+- `db-*.json`: empty the database (drop and create it again), then `venv\Scripts\python manage.py migrate` and
+  `venv\Scripts\python -X utf8 manage.py loaddata backups\db-20261231-013000.json`.
 
 ## Windows server (automatic)
 One script installs everything and makes the app start by itself whenever the PC turns on, even before anyone signs in.
