@@ -199,6 +199,28 @@ story += table(['Item', 'Requirement'], [
     ['Not needed', 'Internet access, Node.js or Microsoft Office.'],
     ['Port 80', 'Must be free. Turn off IIS ("World Wide Web Publishing Service") or any other web server on the PC.'],
 ], [0.27, 0.73])
+story += h2('Software the system runs on')
+story += [P('Everything below must be on the server for the system to work. Only MySQL is installed by hand; the installer '
+            'brings and sets up the rest, with no internet needed.')]
+story += table(['Software', 'Version', 'What it does', 'How it gets there'], [
+    ['MySQL Community Server', '8.4 LTS', 'Holds all the data. Its <b>mysqldump</b> tool makes the nightly backups.',
+     '<b>You install it</b> before the system (section 3, step 2).'],
+    ['Python', '3.13 (64-bit)', 'Runs the app.', 'Installer, if it is missing.'],
+    ['Django and Django REST Framework', '6.1 and 3.18', 'The app itself: requests, sign-in, permissions, reports.',
+     'Installer.'],
+    ['uvicorn', '0.56', 'The app server. Listens only on the server itself (port 8000).', 'Installer.'],
+    ['mysqlclient', '2.3', 'Lets the app talk to MySQL.', 'Installer.'],
+    ['openpyxl', '3.1', 'Makes the Excel report files.', 'Installer.'],
+    ['django-environ', '0.14', 'Reads the settings file (.env).', 'Installer.'],
+    ['nginx', '1.30', 'The web server on port 80: sends the pages to browsers and passes requests to the app.',
+     'Installer.'],
+    ['Web pages (React)', 'built', 'The screens people use, already built, so Node.js is not needed.', 'Installer.'],
+    ['Task Scheduler, Windows Firewall, PowerShell 5.1', 'built in', 'Start the app at boot, run the backup, open port 80, '
+     'run the installer.', 'Part of Windows.'],
+], [0.24, 0.13, 0.39, 0.24])
+story += note('MySQL needs the Visual C++ runtime',
+              'If the MySQL installer asks for the Microsoft Visual C++ Redistributable (x64), download it from '
+              'Microsoft on a PC with internet, bring it by USB, install it, then install MySQL again.')
 story += h2('User PCs (front desk, admin, IT personnel)')
 story += table(['Item', 'Requirement'], [
     ['Browser', 'A current version of Google Chrome, Microsoft Edge or Mozilla Firefox.'],
