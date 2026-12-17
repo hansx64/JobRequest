@@ -264,6 +264,19 @@ def _board_key():
     return SystemSetting.objects.filter(key=BOARD_KEY).values_list('value', flat=True).first()
 
 
+def new_board_key(request, action):
+    key = secrets.token_urlsafe(24)
+    SystemSetting.objects.update_or_create(key=BOARD_KEY, defaults={'value': key})
+    log_activity(request, action)  # the key itself is never logged
+    return key
+
+
+def replace_board_key(request):
+    """Someone who could read the link left (apps/accounts/views.py): the old link stops working."""
+    if _board_key():
+        new_board_key(request, 'BOARD_LINK_REPLACED')
+
+
 def lan_addresses():
     """This server's network IPs: a board link copied on the server itself (localhost) must use one of these."""
     try:
@@ -303,14 +316,8 @@ class BoardLinkView(APIView):
     permission_classes = [roles_required(*BOARD_STAFF)]
 
     def get(self, request):
-        key = _board_key() or self._new(request, 'BOARD_LINK_CREATED')
+        key = _board_key() or new_board_key(request, 'BOARD_LINK_CREATED')
         return Response({'key': key, 'pcs': board_pcs(key), 'addresses': lan_addresses()})
 
     def post(self, request):
-        return Response({'key': self._new(request, 'BOARD_LINK_REPLACED'), 'pcs': 0, 'addresses': lan_addresses()})
-
-    def _new(self, request, action):
-        key = secrets.token_urlsafe(24)
-        SystemSetting.objects.update_or_create(key=BOARD_KEY, defaults={'value': key})
-        log_activity(request, action)  # the key itself is never logged
-        return key
+        return Response({'key': new_board_key(request, 'BOARD_LINK_REPLACED'), 'pcs': 0, 'addresses': lan_addresses()})

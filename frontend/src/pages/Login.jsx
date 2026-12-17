@@ -116,7 +116,10 @@ function AuthForm({ phase, setPhase }) {
     const poll = async () => {
       try {
         const r = await api.post('/auth/login/transfer/', { token: transfer })
-        if (!current) return
+        if (!current) { // cancelled while the answer was on its way: don't stay signed in
+          if (r.status === 200) api.post('/auth/logout/').catch(() => {})
+          return
+        }
         if (r.status === 200) {
           setTransfer(null)
           setUser(r.data)
@@ -143,7 +146,11 @@ function AuthForm({ phase, setPhase }) {
         This account is already signed in on another device. We asked that device to move the login here.
       </p>
       <p className="mt-2 text-sm text-muted">Waiting for an answer, up to 1 minute…</p>
-      <button type="button" className="btn btn-secondary mt-6 w-full" onClick={() => { setTransfer(null); setPhase('form') }}>
+      <button type="button" className="btn btn-secondary mt-6 w-full" onClick={() => {
+        api.post('/auth/login/transfer/', { token: transfer, cancel: true }).catch(() => {})
+        setTransfer(null)
+        setPhase('form')
+      }}>
         Cancel
       </button>
     </div>

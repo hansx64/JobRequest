@@ -46,7 +46,7 @@ class UserSerializer(serializers.ModelSerializer):
 
 
 class LoginSerializer(serializers.Serializer):
-    username = serializers.CharField()
+    username = serializers.CharField(max_length=150)  # like the model: a failed sign-in is logged with what was typed
     password = serializers.CharField(trim_whitespace=False)
 
 

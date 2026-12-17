@@ -24,7 +24,7 @@ export default function TransferPrompt() {
   const answer = async (approve) => {
     setPending(null)
     try {
-      await api.post('/auth/transfer/', { approve })
+      await api.post('/auth/transfer/', { approve, id: pending.id })
     } catch {
       return // the request already ended; this device keeps its login
     }

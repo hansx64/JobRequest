@@ -51,6 +51,15 @@ Get-CimInstance Win32_Process | Where-Object {
     ($_.CommandLine -like '*uvicorn*config.asgi*') -or ($_.CommandLine -like '*waitress*config.wsgi*') -or ($_.Name -eq 'nginx.exe' -and $_.ExecutablePath -like "$nginxDir\*")
 } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 
+Step 'Folder permissions'
+# The startup tasks run files from here as SYSTEM, and .env, the database and the backups are here too: other Windows
+# accounts on this PC get no access (a folder in C:\ lets every user change files). Existing access for your own account stays.
+Run icacls $root /inheritance:d /q
+Run icacls $root /remove:g '*S-1-5-32-545' '*S-1-5-11' '*S-1-1-0' /q   # Users, Authenticated Users, Everyone
+foreach ($f in "$here\ict.ico", "$root\unins000.exe") {   # Windows itself opens these: shortcut icon, Settings > Uninstall
+    if (Test-Path $f) { Run icacls $f /grant '*S-1-5-32-545:RX' /q }
+}
+
 Step 'Python packages'
 if (-not (Test-Path $py)) { Run $basePy -m venv venv }
 if ($packaged) { Run $py -m pip install -q --no-index --find-links "$here\wheels" -r requirements.txt }

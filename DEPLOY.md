@@ -128,8 +128,9 @@ It does the following:
 2. Creates `.env` with a new secret key.
 3. Backs up the database, runs `migrate`, and asks for the admin account if there is none.
 4. Builds the frontend.
-5. Sets up nginx in `deploy\windows\nginx` with `deploy/nginx.conf`.
-6. Registers three Task Scheduler tasks, opens port 80 in the firewall, and puts an "ICT Job Requests" shortcut on the desktop.
+5. Locks the folder: only administrators (and your own account, if it had access of its own) can open it. Windows asks for permission when you open `C:\ict-jobs` in Explorer.
+6. Sets up nginx in `deploy\windows\nginx` with `deploy/nginx.conf`.
+7. Registers three Task Scheduler tasks, opens port 80 in the firewall, and puts an "ICT Job Requests" shortcut on the desktop.
 
 At the end it prints the address for the other PCs, e.g. `http://192.168.1.10/`.
 

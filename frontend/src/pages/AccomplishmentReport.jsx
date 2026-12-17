@@ -22,7 +22,7 @@ function fromServer(data) {
 
 /** IT personnel: the HR office's accomplishment form (MPSU-HRM-F-030), pre-filled from their returned job forms.
  *  The page is the preview: every blank can be edited in place, then saved as PDF from the print window.
- *  Edits are kept in this browser per month until reset. */
+ *  Edits are kept in this browser per month until reset or sign-out. */
 export default function AccomplishmentReport() {
   const { user } = useAuth()
   const [month, setMonth] = useState(thisMonth)
@@ -64,7 +64,7 @@ export default function AccomplishmentReport() {
     <>
       <div className="print:hidden">
         <PageHeader title="Accomplishment report"
-          description="Your HR accomplishment form, with the daily accomplishments filled in from your returned job forms. Click any blank to edit it, then download it as PDF." />
+          description="Your HR accomplishment form, with the daily accomplishments filled in from your returned job forms. Click any blank to edit it, then download it as PDF. Your edits stay on this PC until you sign out." />
         <div className="flex flex-wrap items-end gap-3 px-6 pt-5">
           <div>
             <label htmlFor="ar-month" className="label">Month</label>

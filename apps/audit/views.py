@@ -2,6 +2,7 @@ import asyncio
 
 from asgiref.sync import sync_to_async
 
+from django.contrib.sessions.models import Session
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.handlers.asgi import ASGIRequest
 from django.db.models import Max, Q
@@ -12,7 +13,7 @@ from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.accounts.models import Role
+from apps.accounts.models import Role, User
 from apps.accounts.permissions import roles_required
 from apps.accounts.views import OPEN_APPS
 from apps.job_requests.views import BOARD_PCS, board_key_matches
@@ -70,14 +71,21 @@ async def live(request):
     system logs an activity, so a new id means "something changed"; each page then reloads its own data through the
     normal API, which keeps all permission checks there. Nothing about the change itself is sent."""
     key = request.GET.get('key')  # the wall display's private link, instead of a login
-    key_ok = sync_to_async(board_key_matches)
-    if not (await key_ok(key) if key is not None else (await request.auser()).is_authenticated):
+    user = await request.auser()
+
+    async def allowed():
+        if key is not None:
+            return await sync_to_async(board_key_matches)(key)
+        return (await User.objects.filter(pk=user.pk, is_active=True).aexists()
+                and await Session.objects.filter(session_key=request.session.session_key).aexists())
+
+    if not await allowed():
         return HttpResponse(status=403)
     if not isinstance(request, ASGIRequest):  # runserver or waitress: an endless stream would hold a thread forever
         return HttpResponse(status=204)
 
     # Counted while open: board PCs for the Big screen link dialog, signed-in apps for one-device-per-account.
-    tally, slot = (BOARD_PCS, (key, client_ip(request))) if key is not None else (OPEN_APPS, request.session.session_key)
+    tally, slot = (BOARD_PCS, (key, client_ip(request))) if key is not None else (OPEN_APPS, user.pk)
 
     async def events():
         tally[slot] += 1
@@ -93,8 +101,8 @@ async def live(request):
         last, quiet, seconds = None, 0, 0
         while True:
             seconds += 1
-            if key is not None and seconds % 15 == 0 and not await key_ok(key):
-                return  # the link was replaced: end the stream; reconnecting is refused
+            if seconds % 15 == 0 and not await allowed():
+                return  # the link was replaced or the login ended; the browser's reconnect is checked again
             # shortcut: one tiny query per open page per second; fine for an office LAN, use a message bus for hundreds
             latest = (await ActivityLog.objects.aaggregate(m=Max('id')))['m'] or 0
             if latest != last:

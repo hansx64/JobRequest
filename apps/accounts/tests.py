@@ -37,6 +37,17 @@ class AuthTests(APITestCase):
             self.client.post('/api/auth/login/', {'username': 'desk', 'password': 'nope'})
         self.assertEqual(self.client.post('/api/auth/login/', {'username': 'desk', 'password': PW}).status_code, 429)
 
+    def test_password_change_guesses_are_limited_and_logged(self):
+        self.client.force_authenticate(self.user)
+        codes = [self.client.post('/api/auth/password/', {'current_password': 'nope', 'new_password': 'An0ther-pass-456'})
+                 .status_code for _ in range(11)]
+        self.assertEqual(codes, [400] * 10 + [429])
+        self.assertEqual(ActivityLog.objects.filter(action='PASSWORD_CHANGE_FAILED').count(), 10)
+
+    def test_oversized_username_is_refused_and_not_logged(self):
+        self.assertEqual(self.client.post('/api/auth/login/', {'username': 'x' * 151, 'password': PW}).status_code, 400)
+        self.assertFalse(ActivityLog.objects.exists())
+
     def test_inactive_user_cannot_login(self):
         self.user.is_active = False
         self.user.save()
@@ -123,6 +134,21 @@ class UserManagementTests(APITestCase):
         self.assertEqual(self.admin.role, Role.ADMIN)
 
 
+class BoardLinkRevokeTests(APITestCase):
+    def test_link_is_replaced_when_staff_who_knew_it_leave(self):
+        from apps.job_requests.models import SystemSetting
+        self.client.force_authenticate(make_user('boss', Role.ADMIN))
+        desk, tech = make_user('desk', Role.FRONT_DESK), make_user('tech', Role.IT_PERSONNEL)
+        SystemSetting.objects.create(key='board_key', value='old')
+        key = lambda: SystemSetting.objects.get(key='board_key').value  # noqa: E731
+        self.client.patch(f'/api/users/{desk.pk}/', {'position': 'Clerk'})
+        self.client.patch(f'/api/users/{tech.pk}/', {'is_active': False})
+        self.assertEqual(key(), 'old')
+        self.client.patch(f'/api/users/{desk.pk}/', {'is_active': False})
+        self.assertNotEqual(key(), 'old')
+        self.assertTrue(ActivityLog.objects.filter(action='BOARD_LINK_REPLACED').exists())
+
+
 class RolesRequiredTests(APITestCase):
     def test_inactive_session_user_is_rejected(self):
         admin = make_user('admin', Role.ADMIN)
@@ -146,11 +172,52 @@ class OneDeviceTests(APITestCase):
         return list(ActivityLog.objects.values_list('action', flat=True).order_by('id'))
 
     def try_b(self):
-        self.open_apps[self.a.session.session_key] = 1  # A has the app open (its live connection)
+        self.open_apps[self.user.pk] = 1  # A has the app open (its live connection)
         r = self.b.post('/api/auth/login/', {'username': 'desk', 'password': PW})
         self.assertEqual(r.status_code, 409)
         self.assertEqual(self.b.post('/api/auth/login/transfer/', {'token': r.data['transfer']}).status_code, 202)
         return r.data['transfer']
+
+    def shown(self):
+        return self.a.get('/api/auth/transfer/').data['request']['id']
+
+    def test_answer_only_counts_for_the_request_shown(self):
+        self.try_b()
+        shown = self.shown()
+        token = self.try_b()  # a newer request replaced the one on screen
+        r = self.a.post('/api/auth/transfer/', {'approve': True, 'id': shown}, format='json')
+        self.assertEqual(r.status_code, 409)
+        self.assertEqual(self.b.post('/api/auth/login/transfer/', {'token': token}).status_code, 202)  # still waiting
+
+    def test_cancelled_request_is_gone(self):
+        token = self.try_b()
+        self.assertEqual(self.b.post('/api/auth/login/transfer/', {'token': token, 'cancel': True}, format='json').status_code, 204)
+        self.assertIsNone(self.a.get('/api/auth/transfer/').data['request'])
+        self.assertEqual(self.b.post('/api/auth/login/transfer/', {'token': token}).status_code, 410)
+        self.assertEqual(self.actions()[-1], 'LOGIN_TRANSFER_CANCELLED')
+
+    def test_password_reset_ends_an_approved_move(self):
+        token = self.try_b()
+        self.a.post('/api/auth/transfer/', {'approve': True, 'id': self.shown()}, format='json')
+        self.client.force_authenticate(make_user('boss', Role.ADMIN))
+        self.client.patch(f'/api/users/{self.user.pk}/', {'password': 'An0ther-pass-456'}, format='json')
+        self.assertEqual(self.b.post('/api/auth/login/transfer/', {'token': token}).status_code, 410)
+        self.assertEqual(self.b.get('/api/auth/me/').status_code, 403)
+
+    def test_still_asks_after_a_password_change(self):
+        self.a.post('/api/auth/password/', {'current_password': PW, 'new_password': 'An0ther-pass-456'})
+        self.open_apps[self.user.pk] = 1
+        r = self.b.post('/api/auth/login/', {'username': 'desk', 'password': 'An0ther-pass-456'})
+        self.assertEqual(r.status_code, 409)
+
+    def test_parallel_logins_leave_one(self):
+        from unittest import mock
+        stale = User.objects.get(pk=self.user.pk)
+        stale.session_key = ''  # read before A's sign-in finished
+        with mock.patch('apps.accounts.views.authenticate', return_value=stale):
+            self.assertEqual(self.b.post('/api/auth/login/', {'username': 'desk', 'password': PW}).status_code, 200)
+        self.assertEqual(self.a.get('/api/auth/me/').status_code, 403)
+        self.assertEqual(self.b.get('/api/auth/me/').status_code, 200)
 
     def test_another_account_signs_in_on_the_same_browser(self):
         admin = make_user('boss', Role.ADMIN)
@@ -168,7 +235,7 @@ class OneDeviceTests(APITestCase):
     def test_first_device_moves_login(self):
         token = self.try_b()
         self.assertIsNotNone(self.a.get('/api/auth/transfer/').data['request']['ip'])
-        self.assertEqual(self.a.post('/api/auth/transfer/', {'approve': True}, format='json').data, {'moved': True})
+        self.assertEqual(self.a.post('/api/auth/transfer/', {'approve': True, 'id': self.shown()}, format='json').data, {'moved': True})
         self.assertEqual(self.a.get('/api/auth/me/').status_code, 403)
         self.assertEqual(self.b.post('/api/auth/login/transfer/', {'token': token}).status_code, 200)
         self.assertEqual(self.b.get('/api/auth/me/').status_code, 200)
@@ -178,7 +245,7 @@ class OneDeviceTests(APITestCase):
 
     def test_first_device_keeps_login(self):
         token = self.try_b()
-        self.assertEqual(self.a.post('/api/auth/transfer/', {'approve': False}, format='json').status_code, 200)
+        self.assertEqual(self.a.post('/api/auth/transfer/', {'approve': False, 'id': self.shown()}, format='json').status_code, 200)
         self.assertEqual(self.b.post('/api/auth/login/transfer/', {'token': token}).status_code, 403)
         self.assertEqual(self.a.get('/api/auth/me/').status_code, 200)
         self.assertEqual(self.b.get('/api/auth/me/').status_code, 403)
@@ -195,7 +262,7 @@ class OneDeviceTests(APITestCase):
         self.assertEqual(self.actions()[-1], 'LOGIN_TRANSFER_EXPIRED')
 
     def test_password_reset_frees_the_account(self):
-        self.open_apps[self.a.session.session_key] = 1
+        self.open_apps[self.user.pk] = 1
         admin = make_user('boss', Role.ADMIN)
         self.client.force_authenticate(admin)
         self.client.patch(f'/api/users/{self.user.pk}/', {'password': 'An0ther-pass-456'}, format='json')

@@ -101,6 +101,21 @@ class LiveUpdateTests(TestCase):
         from apps.job_requests.views import board_pcs
         self.assertEqual(board_pcs('old'), 0)  # the cut-off screen no longer counts
 
+    async def test_open_stream_ends_when_the_login_ends(self):
+        import asyncio
+        from unittest import mock
+        from django.contrib.sessions.models import Session
+        user = await User.objects.acreate_user(username='desk', password='x', role=Role.FRONT_DESK)
+        for end in (Session.objects.all().adelete, lambda: User.objects.filter(pk=user.pk).aupdate(is_active=False)):
+            await self.async_client.aforce_login(user)
+            stream = aiter((await self.async_client.get('/api/live/')).streaming_content)
+            await anext(stream)
+            await end()
+            with mock.patch('apps.audit.views.asyncio.sleep', mock.AsyncMock()):  # skip the 15 s wait
+                async def drain():
+                    return [chunk async for chunk in stream]
+                await asyncio.wait_for(drain(), 5)  # ends by itself; a hang fails here
+
     def test_wsgi_servers_get_no_endless_stream(self):
         self.client.force_login(User.objects.create_user(username='desk', password='x', role=Role.FRONT_DESK))
         self.assertEqual(self.client.get('/api/live/').status_code, 204)

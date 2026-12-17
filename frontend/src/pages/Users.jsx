@@ -125,6 +125,9 @@ function UserDialog({ user, onClose, onSaved }) {
 
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
 
+  const isStaff = (u) => u.is_active && ['ADMIN', 'FRONT_DESK'].includes(u.role)
+  const losesBoard = !isNew && isStaff(user) && !isStaff(form) // they know the big screen link, so the server replaces it
+
   const submit = async () => {
     setBusy(true)
     setErrors({})
@@ -171,6 +174,11 @@ function UserDialog({ user, onClose, onSaved }) {
             <p id="u-active-help" className={errors.is_active ? 'field-error' : 'hint'}>
               {errors.is_active || (isSelf ? 'You can’t deactivate your own account.' : 'Inactive users can’t sign in. Their records stay.')}
             </p>
+            {losesBoard && (
+              <p role="status" className="mt-2 text-sm font-medium">
+                This also replaces the big screen link. Open the new link on the big screen afterwards (Job board, Big screen link).
+              </p>
+            )}
           </div>
         )}
       </div>
