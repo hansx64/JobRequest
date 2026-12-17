@@ -225,8 +225,19 @@ story += steps(
     'Click through the wizard. Keep the folder <b>C:\\ict-jobs</b>.',
     'A black setup window opens and works for a few minutes. It installs Python, sets up the database, the startup tasks, '
     'the nightly backup and the firewall rule.',
-    'On a first install it asks you to create the <b>admin account</b>. Typing the password shows nothing on screen; '
-    'that is normal.')
+    'On a first install it asks which <b>database</b> to use. Type <b>1</b> for the MySQL database the office already created, '
+    'then its server, port, database name, user and password (the password shows nothing on screen). It tests the connection '
+    'and asks again if something is wrong. Type <b>2</b> instead to use the built-in SQLite database.')
+story += code('''Database: 1 = MySQL/MariaDB (already created on the server), 2 = SQLite (built in). Type 1 or 2: 1
+MySQL server [localhost]:
+Port [3306]:
+Database name: ict_jobs
+User name: ictjobs
+Password:
+Connected to the database. Saved in .env.''')
+story += steps(
+    'Then it asks you to create the <b>admin account</b>. Typing the password shows nothing on screen; '
+    'that is normal.', start=6)
 story += code('''No admin account yet. Create it now:
 Username: admin
 First name: Juan
@@ -235,7 +246,7 @@ Password:
 Password (again):
 Superuser created successfully.''')
 story += steps(
-    'At the end it shows <b>Done</b> and the addresses to use, for example:', start=6)
+    'At the end it shows <b>Done</b> and the addresses to use, for example:', start=7)
 story += code('''Done. The app starts by itself whenever this PC turns on.
 On this PC:      http://localhost/  (shortcut on the desktop)
 Other PCs:       http://192.168.1.10/''')

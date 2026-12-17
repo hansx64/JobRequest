@@ -104,7 +104,9 @@ DATABASE_URL=mysql://ictjobs:a-strong-password@localhost:3306/ict_jobs
 ```
 
 **4. Install the driver, create the tables, load the data:**
-- Windows server: run the installer again. It sees `DATABASE_URL`, installs `mysqlclient` from `requirements-mysql.txt`, backs up the MySQL database and runs `migrate`. Then run `venv\Scripts\python -X utf8 manage.py loaddata data.json`.
+- Windows server, first install: the installer asks *SQLite or MySQL*. For MySQL it asks the server, port, database name, user and password, tests the connection (asking again if it fails), and writes `DATABASE_URL` to `.env` for you. Skip step 3.
+- Windows server already installed: set `DATABASE_URL` (step 3) and run the installer again. It installs `mysqlclient` from `requirements-mysql.txt`, backs up the MySQL database and runs `migrate`.
+- To copy old data in afterwards: `venv\Scripts\python -X utf8 manage.py loaddata data.json`.
 - Linux: `sudo apt install pkg-config default-libmysqlclient-dev build-essential`, then
   `venv/bin/pip install -r requirements-mysql.txt`, `venv/bin/python manage.py migrate` and `venv/bin/python manage.py loaddata data.json`.
 
@@ -126,7 +128,7 @@ One script installs everything and makes the app start by itself whenever the PC
 2. Copy the exe to the server by USB.
    - Downloaded or emailed files get the "Windows protected your PC" screen; a USB copy usually doesn't.
 3. Double-click it and click **Yes**. The exe isn't code-signed, so Windows shows "Unknown publisher".
-   - It installs to `C:\ict-jobs`, then opens the setup window, which installs Python if needed and asks for the admin account on a first install.
+   - It installs to `C:\ict-jobs`, then opens the setup window, which installs Python if needed. On a first install it asks SQLite or MySQL (and the MySQL login details), then the admin account.
    - With the zip: extract it to `C:\`, open `C:\ict-jobs` and double-click **`Install ICT Job Requests.cmd`**.
 
 **Uninstall:** Settings → Apps → *ICT Job Request System* → Uninstall.
@@ -150,7 +152,7 @@ To update later, build a new package and run the new exe on the server. With the
 
 It does the following:
 1. Sets up the venv and the packages.
-2. Creates `.env` with a new secret key.
+2. Creates `.env` with a new secret key. On a first install it asks SQLite or MySQL; for MySQL it asks the login details, tests them and saves `DATABASE_URL`. Updates keep the choice.
 3. Backs up the database, runs `migrate`, and asks for the admin account if there is none.
 4. Builds the frontend.
 5. Locks the folder: only administrators (and your own account, if it had access of its own) can open it. Windows asks for permission when you open `C:\ict-jobs` in Explorer.

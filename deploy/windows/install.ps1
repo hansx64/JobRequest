@@ -66,7 +66,8 @@ if ($packaged) { Run $py -m pip install -q --no-index --find-links "$here\wheels
 else { Run $py -m pip install -q -r requirements.txt }   # needs internet only the first time
 
 Step 'Settings (.env)'
-if (-not (Test-Path "$root\.env")) { Copy-Item "$root\.env.example" "$root\.env" }
+$firstRun = -not (Test-Path "$root\.env")
+if ($firstRun) { Copy-Item "$root\.env.example" "$root\.env" }
 $envText = Get-Content "$root\.env" -Raw
 if ($envText -match '(?m)^SECRET_KEY=change-me\s*$') {
     $key = & $py -c "from django.core.management.utils import get_random_secret_key as g; print(g())"
@@ -76,9 +77,40 @@ if ($envText -match '(?m)^SECRET_KEY=change-me\s*$') {
 }
 # DEBUG and ALLOWED_HOSTS are set by start-app.ps1 at every boot, so .env can keep its development values.
 $mysql = $envText -match '(?m)^DATABASE_URL=\S'   # MySQL/MariaDB instead of SQLite (see DEPLOY.md)
+if ($firstRun) {   # updates keep the database chosen here; to change it later, edit DATABASE_URL in .env
+    do { $choice = Read-Host 'Database: 1 = MySQL/MariaDB (already created on the server), 2 = SQLite (built in). Type 1 or 2' }
+    until ($choice -in '1', '2')
+    $mysql = $choice -eq '1'
+}
 if ($mysql) {
     if ($packaged) { Run $py -m pip install -q --no-index --find-links "$here\wheels" -r requirements-mysql.txt }
     else { Run $py -m pip install -q -r requirements-mysql.txt }
+}
+if ($firstRun -and $mysql) {
+    if (Test-Path "$root\mpsu_ict_jobrequests.sqlite3") {
+        Write-Host 'Note: the data in mpsu_ict_jobrequests.sqlite3 is not copied to MySQL (see DEPLOY.md: dumpdata / loaddata).' -ForegroundColor Yellow
+    }
+    while ($true) {
+        $dbHost = Read-Host 'MySQL server [localhost]'; if (-not $dbHost) { $dbHost = 'localhost' }
+        do { $port = Read-Host 'Port [3306]'; if (-not $port) { $port = '3306' } } until ($port -match '^\d+$')
+        do { $name = Read-Host 'Database name' } until ($name)
+        do { $user = Read-Host 'User name' } until ($user)
+        $secure = Read-Host 'Password' -AsSecureString
+        $pass = [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure))
+        # URL-encode, so characters such as @ : / # in the password survive
+        $url = "mysql://$([uri]::EscapeDataString($user)):$([uri]::EscapeDataString($pass))@${dbHost}:$port/$([uri]::EscapeDataString($name))"
+        $envText = ((Get-Content "$root\.env" -Raw) -replace '(?m)^DATABASE_URL=.*(\r?\n)?', '').TrimEnd() + "`r`nDATABASE_URL=$url`r`n"
+        Set-Content "$root\.env" $envText -NoNewline -Encoding ascii
+        # Prints the error to stdout: under Stop, PowerShell 5.1 turns a native command's stderr into a terminating error.
+        $test = "from django.db import connection`ntry: connection.ensure_connection()`nexcept Exception as e: print(e); raise SystemExit(1)"
+        $ErrorActionPreference = 'Continue'
+        $err = & $py manage.py shell -v 0 -c $test 2>$null
+        $code = $LASTEXITCODE
+        $ErrorActionPreference = 'Stop'
+        if ($code -eq 0) { Write-Host 'Connected to the database. Saved in .env.' -ForegroundColor Green; break }
+        Write-Host "Could not connect: $err" -ForegroundColor Red
+        Write-Host 'Enter the database details again.'
+    }
 }
 
 Step 'Database'
