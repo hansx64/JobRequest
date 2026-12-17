@@ -23,8 +23,11 @@ def find_mysqldump():
     for name in DUMP_NAMES:
         if found := shutil.which(name):
             return found
-    found = sorted(f for d in DUMP_DIRS for name in DUMP_NAMES for f in glob.glob(rf'{d}\{name}.exe'))
-    return found[-1] if found else None  # sorted: the newest version folder last
+    for d in DUMP_DIRS:  # in DUMP_DIRS order: a real MySQL install wins over XAMPP's older MariaDB client
+        found = sorted(f for name in DUMP_NAMES for f in glob.glob(rf'{d}\{name}.exe'))
+        if found:
+            return found[-1]  # sorted: the newest version folder last
+    return None
 
 
 def mysqldump(db, exe, target):

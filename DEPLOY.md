@@ -85,6 +85,10 @@ Each run appears under Settings → Mother Dashboard sync.
 SQLite is the default. Setting `DATABASE_URL` in `.env` switches the app to MySQL 8.4+ or MariaDB 10.11+ (the oldest Django 6.1 accepts; XAMPP's MariaDB 10.4 is too old), and nothing else changes.
 `backup_db` then runs `mysqldump` and writes `db-*.sql` files to `BACKUP_DIR`. If `mysqldump` is missing or fails, it writes a `db-*.json` file with Django's own export instead (see restore below).
 
+**XAMPP:** its "MySQL" is MariaDB 10.4, which is too old. Leave XAMPP running for its other systems and install
+MySQL 8.4 LTS next to it (MSI from dev.mysql.com, copied by USB): choose port **3307** in its setup, since XAMPP holds 3306,
+and run the SQL below in `"C:\Program Files\MySQL\MySQL Server 8.4\bin\mysql.exe" -u root -p -P 3307`. Enter port 3307 in the installer.
+
 **1. Create the database and a user** (in the `mysql` client, as root):
 ```sql
 CREATE DATABASE ict_jobs CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;

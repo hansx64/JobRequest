@@ -1,3 +1,4 @@
+import fnmatch
 import os
 import shutil
 import sqlite3
@@ -89,6 +90,19 @@ class BackupTests(TransactionTestCase):
                     self.assertIn('peñaflor', backup.read_text(encoding='utf-8'))
                 finally:
                     shutil.rmtree(tmp, ignore_errors=True)
+
+
+class FindMysqldumpTests(TestCase):
+    def test_real_mysql_wins_over_xampp(self):
+        from apps.audit.management.commands.backup_db import find_mysqldump
+        files = {r'C:\xampp\mysql\bin\mysqldump.exe',
+                 r'C:\Program Files\MySQL\MySQL Server 8.0\bin\mysqldump.exe',
+                 r'C:\Program Files\MySQL\MySQL Server 8.4\bin\mysqldump.exe'}
+        fake_glob = lambda pattern: sorted(f for f in files if fnmatch.fnmatch(f, pattern))  # noqa: E731
+        with mock.patch('shutil.which', return_value=None), mock.patch('glob.glob', fake_glob):
+            self.assertEqual(find_mysqldump(), r'C:\Program Files\MySQL\MySQL Server 8.4\bin\mysqldump.exe')
+        with mock.patch('shutil.which', return_value=None), mock.patch('glob.glob', lambda p: []):
+            self.assertIsNone(find_mysqldump())
 
 
 class LiveUpdateTests(TestCase):
