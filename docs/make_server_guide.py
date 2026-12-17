@@ -200,7 +200,7 @@ story += table(['Item', 'Requirement'], [
 story += h2('User PCs (front desk, admin, IT personnel)')
 story += table(['Item', 'Requirement'], [
     ['Browser', 'A current version of Google Chrome, Microsoft Edge or Mozilla Firefox.'],
-    ['Screen', '1366 × 768 or larger. The system is designed for desktop PCs; phones are not supported.'],
+    ['Screen', '1366 × 768 or larger on PCs. Phones on the same network also work; printing is best done from a PC.'],
     ['Network', 'Connected to the same office network as the server.'],
     ['Printer (front desk)', 'A printer that takes <b>long bond paper (8.5 × 13 in)</b>, for the IT Solutions Form, which '
                              'prints in landscape.'],
