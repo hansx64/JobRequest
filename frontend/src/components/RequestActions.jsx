@@ -101,7 +101,7 @@ function PersonnelPicker({ value, onChange, error }) {
       {people === null ? <p className="text-sm text-muted" role="status">Loading personnel…</p>
         : people.length === 0 ? <p className="text-sm text-muted">No active IT personnel. The admin can add them under Users.</p>
           : (
-            <div className="grid max-h-64 grid-cols-2 gap-2 overflow-y-auto">
+            <div className="grid max-h-64 grid-cols-1 gap-2 sm:grid-cols-2 overflow-y-auto">
               {people.map((p) => (
                 <label key={p.id} className={`flex cursor-pointer items-start gap-2 rounded-md border px-3 py-2 text-sm ${value.includes(p.id) ? 'border-brand bg-brand-soft' : 'border-line hover:bg-paper'}`}>
                   <input type="checkbox" className="mt-0.5 size-4 accent-brand" checked={value.includes(p.id)} onChange={() => toggle(p.id)} />
@@ -120,10 +120,10 @@ function PersonnelPicker({ value, onChange, error }) {
 
 function ResultFields({ form, set, errors }) {
   return (
-    <div className="grid grid-cols-2 gap-4">
-      <fieldset className="col-span-2">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <fieldset className="col-span-full">
         <legend className="label">Outcome on the returned form</legend>
-        <div className="flex gap-3">
+        <div className="flex gap-3 max-sm:flex-col">
           {[['COMPLETED', 'Completed', 'The job is done.'], ['FOR_RECOMMENDATION', 'For recommendation', 'Can’t finish yet, e.g. a part is needed.']].map(([v, l, d]) => (
             <label key={v} className={`flex flex-1 cursor-pointer items-start gap-2 rounded-md border px-3 py-2 text-sm ${form.outcome === v ? 'border-brand bg-brand-soft' : 'border-line'}`}>
               <input type="radio" name="outcome" value={v} checked={form.outcome === v} onChange={set('outcome')} className="mt-0.5 accent-brand" />
@@ -132,14 +132,14 @@ function ResultFields({ form, set, errors }) {
           ))}
         </div>
       </fieldset>
-      <Field as="textarea" id="r-work" label="Work performed" required rows={3} className="col-span-2" value={form.work_performed} onChange={set('work_performed')} error={errors.work_performed} />
-      <Field as="textarea" id="r-findings" label="Technical findings" required rows={3} className="col-span-2" value={form.technical_findings} onChange={set('technical_findings')} error={errors.technical_findings} />
+      <Field as="textarea" id="r-work" label="Work performed" required rows={3} className="col-span-full" value={form.work_performed} onChange={set('work_performed')} error={errors.work_performed} />
+      <Field as="textarea" id="r-findings" label="Technical findings" required rows={3} className="col-span-full" value={form.technical_findings} onChange={set('technical_findings')} error={errors.technical_findings} />
       {form.outcome === 'FOR_RECOMMENDATION' && (
-        <Field as="textarea" id="r-rec" label="Recommendation (part or action needed)" required rows={2} className="col-span-2" value={form.recommendation} onChange={set('recommendation')} error={errors.recommendation} />
+        <Field as="textarea" id="r-rec" label="Recommendation (part or action needed)" required rows={2} className="col-span-full" value={form.recommendation} onChange={set('recommendation')} error={errors.recommendation} />
       )}
       <Field type="date" id="r-performed" label="Date performed" required max={today()} value={form.date_performed} onChange={set('date_performed')} error={errors.date_performed} />
       <Field type="date" id="r-returned" label="Date returned" required max={today()} value={form.date_returned} onChange={set('date_returned')} error={errors.date_returned} />
-      <Field as="textarea" id="r-remarks" label="Remarks (optional)" rows={2} className="col-span-2" value={form.remarks} onChange={set('remarks')} error={errors.remarks} />
+      <Field as="textarea" id="r-remarks" label="Remarks (optional)" rows={2} className="col-span-full" value={form.remarks} onChange={set('remarks')} error={errors.remarks} />
     </div>
   )
 }

@@ -40,7 +40,7 @@ export default function Performance({ data, toast }) {
 
   return (
     <section aria-label="This period's performance" className="grid grid-cols-[5fr_8fr] gap-4 max-[760px]:grid-cols-1">
-      <div className="panel rounded-[22px] p-6">
+      <div className="panel rounded-[22px] p-4 sm:p-6">
         <p className="text-xs font-semibold tracking-wide text-muted uppercase">Requests received</p>
         <h2 className="mt-1 text-[30px] leading-tight font-semibold">{title}</h2>
         <PeriodSwitch value={period} onChange={setPeriod} />
@@ -89,7 +89,7 @@ function PersonnelBoard({ rows, toast, period, periodTitle }) {
   const avg = rows.length ? rows.reduce((n, r) => n + r.completed, 0) / rows.length : 0
   const scale = Math.max(1, ...rows.map((r) => r.completed), avg) * 1.25 // bars fill 80% at the top count
   return (
-    <div className="panel relative overflow-hidden rounded-[22px] p-6">
+    <div className="panel relative overflow-hidden rounded-[22px] p-4 sm:p-6">
       <CompletionToast toast={toast} />
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-lg font-semibold">IT personnel</h2>
@@ -128,7 +128,7 @@ function PersonRow({ row, rank, scale, avg, onOpen }) {
       style={{ transform: `translateY(${(rank - 1) * ROW}px)`, transition: SPRING }}>
       <button type="button" onClick={onOpen} aria-haspopup="dialog"
         className="grid h-full w-full cursor-pointer grid-cols-[1.5rem_2.25rem_minmax(0,11rem)_1fr_7.5rem] items-center gap-3 rounded-md px-1 text-left hover:bg-paper
-          max-[760px]:grid-cols-[1.5rem_1fr_6.5rem] max-[760px]:grid-rows-2 max-[760px]:gap-y-0">
+          max-[760px]:grid-cols-[1.5rem_1fr_7.5rem] max-[760px]:grid-rows-2 max-[760px]:gap-y-0">
         <span className="text-sm font-semibold text-muted tabular-nums max-[760px]:row-span-2"><span className="sr-only">Rank </span>{rank}</span>
         <span aria-hidden="true" className="grid size-9 place-items-center rounded-full bg-brand-soft text-xs font-semibold text-brand max-[760px]:hidden">{initials}</span>
         <span className="min-w-0 max-[760px]:col-start-2">
@@ -163,7 +163,7 @@ function ServiceBars({ items, total }) {
       {items.map(({ service, completed }, i) => {
         const pct = Math.round((completed / total) * 100)
         return (
-          <li key={service} className="grid grid-cols-[minmax(0,13rem)_1fr_4.5rem] items-center gap-4" style={{ '--d': `${i * 120}ms` }}>
+          <li key={service} className="grid grid-cols-[minmax(0,1fr)_4rem_4.5rem] items-center gap-3 sm:grid-cols-[minmax(0,13rem)_1fr_4.5rem] sm:gap-4" style={{ '--d': `${i * 120}ms` }}>
             <span className="truncate text-sm" title={service}>{service}</span>
             <span role="progressbar" aria-valuenow={pct} aria-label={`${service}: ${completed} of ${total} jobs`}
               className="h-[9px] overflow-hidden rounded-full bg-brand-soft">

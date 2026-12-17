@@ -1,6 +1,7 @@
 import { formatDuration } from '../api'
 import { Bar, BarChart, CartesianGrid, LabelList, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
+const NARROW = window.matchMedia('(max-width: 639px)').matches // phones: long group names wrap so the bars keep their room
 const ANIMATE = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 // Theme tokens, so the charts follow light and dark mode.
@@ -115,7 +116,7 @@ export function RequestTimesChart({ jobs }) {
  *  The caller provides the table view (the report table, or ChartTable). */
 export function TotalsChart({ rows, time, label = 'Bar chart of total requests per group. The table below has the same numbers.',
   labelWidth = 170 }) {
-  const height = time ? 256 : Math.max(120, rows.length * 30 + 40)
+  const height = time ? 256 : Math.max(120, rows.length * (NARROW ? 46 : 30) + 40)
   return (
     <div style={{ height }} role="img" aria-label={label}>
       <ResponsiveContainer width="100%" height="100%">
@@ -129,7 +130,8 @@ export function TotalsChart({ rows, time, label = 'Bar chart of total requests p
           ) : (
             <>
               <XAxis type="number" allowDecimals={false} {...AXIS} />
-              <YAxis type="category" dataKey="label" width={labelWidth} {...AXIS} axisLine={false} />
+              <YAxis type="category" dataKey="label" width={NARROW ? 116 : labelWidth} {...AXIS}
+                tickFormatter={NARROW ? (v) => v.replaceAll('/', '/ ') : undefined} axisLine={false} />
             </>
           )}
           <Tooltip {...TOOLTIP} />

@@ -21,7 +21,7 @@ This project uses three skills. Load each one at the moments below. Don't skip a
   - table, form, button and empty-state patterns
 - Record the design system as Tailwind theme tokens in the frontend's main CSS file (Tailwind v4 `@theme`) plus a short `docs/design-system.md`.
 - After that, check every new screen against its UX guidelines: forms, data tables, accessibility, keyboard use, and loading/error/empty states.
-- Target users are office staff on desktop workstations (1366×768 and up). Design for desktop first; mobile is not required.
+- Target users are office staff on desktop workstations (1366×768 and up). Design for desktop first, but every screen must also work on phones (360 px wide and up): see "Small screens" in `docs/design-system.md`.
 
 ### 3. `frontend-design`: for the visual direction
 - Use it together with `ui-ux-pro-max` when setting up the design system, and whenever a screen needs a new layout:

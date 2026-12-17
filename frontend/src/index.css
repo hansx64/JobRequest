@@ -96,8 +96,8 @@
 @layer base {
   body { @apply bg-paper text-ink antialiased; }
   /* Windows display scaling of 125% or more on a laptop-size screen: every rem-based size (text, buttons, spacing,
-     sidebar) shrinks to 87.5% so screens fit the smaller viewport. Printed forms use in/mm/pt and are unaffected. */
-  @media screen and (min-resolution: 1.2dppx) and (max-width: 1600px) { html { font-size: 87.5%; } }
+     sidebar) shrinks to 87.5% so screens fit the smaller viewport. Not on phones, where text and touch targets need their full size. Printed forms use in/mm/pt and are unaffected. */
+  @media screen and (min-resolution: 1.2dppx) and (min-width: 1024px) and (max-width: 1600px) { html { font-size: 87.5%; } }
   :focus-visible { outline: 3px solid color-mix(in oklab, var(--color-brand) 55%, transparent); outline-offset: 1px; }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
@@ -131,7 +131,7 @@
 
   .panel { @apply rounded-xl border border-ink/[0.06] bg-surface shadow-[0_1px_2px_rgb(0_0_0/0.04),0_6px_16px_-8px_rgb(0_0_0/0.10)]; }
   /* macOS lists: small grey column headers, zebra rows instead of row lines */
-  .table { @apply w-full text-left text-sm; }
+  .table { @apply w-full text-left text-sm max-lg:relative; } /* relative: keeps sr-only labels inside the scroll box */
   .table th { @apply border-b border-line px-4 py-2 text-xs font-medium text-muted; }
   .table td { @apply px-4 py-2 align-middle; }
   .table tbody tr:nth-child(even) { @apply bg-zebra; }
@@ -209,7 +209,7 @@
   .acct-thumb { transition: transform 587ms var(--spring); }
 
   /* Job request card (RequestCard.jsx). Only transform, clip-path and opacity animate: never width or height.
-     Open = :hover or :focus-within. Closing mirrors the delays: details leave at once, the tile waits for them. */
+     Open = :hover, :focus-within, or always on touch screens ([data-open]). Closing mirrors the delays: details leave at once, the tile waits for them. */
   .jcard {
     position: relative; height: 244px; overflow: hidden; container-type: inline-size;
     transition: box-shadow 200ms;
@@ -233,11 +233,11 @@
   .jcard-d { opacity: 0; transform: translateY(9px); visibility: hidden;
     transition: opacity 200ms, transform 200ms, visibility 0s 200ms; }
 
-  .jcard:is(:hover, :focus-within) { box-shadow: 0 2px 4px rgb(0 0 0 / 0.05), 0 14px 30px -12px rgb(0 0 0 / 0.22); }
-  .jcard:is(:hover, :focus-within) .jcard-tile { transform: scale(0.4545); clip-path: inset(0 round 50%); transition-delay: 0s; }
-  .jcard:is(:hover, :focus-within) .jcard-name { max-width: calc(100cqw - 124px); transform: translate(52px, 2px); transition-delay: 0s; }
-  .jcard:is(:hover, :focus-within) .jcard-rest { opacity: 0; transition: opacity 120ms; }
-  .jcard:is(:hover, :focus-within) .jcard-d { opacity: 1; transform: none; visibility: visible;
+  .jcard:is(:hover, :focus-within, [data-open]) { box-shadow: 0 2px 4px rgb(0 0 0 / 0.05), 0 14px 30px -12px rgb(0 0 0 / 0.22); }
+  .jcard:is(:hover, :focus-within, [data-open]) .jcard-tile { transform: scale(0.4545); clip-path: inset(0 round 50%); transition-delay: 0s; }
+  .jcard:is(:hover, :focus-within, [data-open]) .jcard-name { max-width: calc(100cqw - 124px); transform: translate(52px, 2px); transition-delay: 0s; }
+  .jcard:is(:hover, :focus-within, [data-open]) .jcard-rest { opacity: 0; transition: opacity 120ms; }
+  .jcard:is(:hover, :focus-within, [data-open]) .jcard-d { opacity: 1; transform: none; visibility: visible;
     transition: opacity 700ms var(--spring) var(--d), transform 700ms var(--spring) var(--d), visibility 0s var(--d); }
   /* No motion: the card still opens, but in one step. */
   @media (prefers-reduced-motion: reduce) { .jcard, .jcard * { transition: none !important; } }
@@ -255,6 +255,12 @@
     .svc-value, .svc-in .svc-value { animation: none; opacity: 1; }
   }
 }
+
+/* iPhones zoom the page in when a focused field's text is under 16px. */
+@media (pointer: coarse) { .input, .auth-input { font-size: 16px; } }
+/* The page behind the open phone menu stays put, and the tap that closes the menu doesn't also press what is under it. */
+body:has(#main-menu:popover-open) { overflow: hidden; }
+body:has(#main-menu:popover-open) #main { pointer-events: none; }
 
 /* IT Solutions Form: the office's own typeface, printed on long bond landscape. */
 .it-form { font-family: 'Bookman Old Style', 'URW Bookman', 'Bookman', Georgia, serif; }

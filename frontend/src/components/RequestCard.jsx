@@ -3,6 +3,8 @@ import { Link } from 'react-router'
 import { STATUS_LABELS, stage } from '../api'
 import StatusBadge, { STATUS_STYLES } from './StatusBadge'
 
+const TOUCH = window.matchMedia('(hover: none)').matches // nothing to hover with: show the details right away
+
 /**
  * Job request card. At rest: a status-tinted tile with the control number, the client and the status.
  * On hover or keyboard focus the tile shrinks to a corner avatar and the details slide in (CSS: .jcard in index.css).
@@ -12,7 +14,7 @@ export default function RequestCard({ job, canPrint, place }) {
   const cut = job.tracking_no.lastIndexOf('-') // ICT26-0001: prefix with year, then the number
   const { who, note, when } = stage(job)
   return (
-    <article className="jcard panel">
+    <article className="jcard panel" data-open={TOUCH || undefined}>
       <Link to={`/requests/${job.id}`} className="jcard-link"
         aria-label={`${place ? `Number ${place} in the queue, ` : ''}${job.tracking_no}, ${job.client_name}, ${STATUS_LABELS[job.status]}${who ? `, with ${who}` : ''}, ${when}`} />
       {place && <span className="jcard-place" aria-hidden="true">#{place}</span>}

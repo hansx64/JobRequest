@@ -33,7 +33,7 @@ export default function LookupManager({ title, description, endpoint, noun, fiel
           <Plus size={16} aria-hidden="true" /> Add {noun}
         </button>
       </PageHeader>
-      <div className="px-6 py-5">
+      <div className="px-2 py-4 sm:px-6 sm:py-5">
         <div className="panel overflow-x-auto">
           <table className="table">
             <thead>
@@ -62,10 +62,10 @@ export default function LookupManager({ title, description, endpoint, noun, fiel
                       ? <span className="badge bg-success-soft text-success">Active</span>
                       : <span className="badge bg-st-cancelled-bg text-st-cancelled">Inactive</span>}
                   </td>
-                  <td className="text-right">
+                  <td className="text-right max-sm:sticky max-sm:right-0 max-sm:bg-surface max-sm:px-0">
                     <button type="button" className="btn btn-ghost px-3" onClick={() => setEditing(row)}
                       aria-label={`Edit ${row[fields[0].key]}`}>
-                      <Pencil size={15} aria-hidden="true" /> Edit
+                      <Pencil size={15} aria-hidden="true" /> <span className="max-sm:hidden">Edit</span>
                     </button>
                   </td>
                 </tr>

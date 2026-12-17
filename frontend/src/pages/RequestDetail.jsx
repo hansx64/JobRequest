@@ -32,7 +32,7 @@ export default function RequestDetail() {
 
   return (
     <>
-      <header className="px-6 pt-5 pb-1">
+      <header className="px-2 pt-5 pb-1 sm:px-6">
         <Link to="/requests" className="inline-flex items-center gap-1 text-sm text-muted hover:text-ink">
           <ArrowLeft size={14} aria-hidden="true" /> Job requests
         </Link>
@@ -58,10 +58,10 @@ export default function RequestDetail() {
       </header>
 
       {notice && (
-        <p role="status" className="mx-8 mt-6 rounded-md border border-st-pending/30 bg-st-pending-bg px-4 py-3 text-sm text-st-pending">{notice}</p>
+        <p role="status" className="mx-2 mt-6 sm:mx-8 rounded-md border border-st-pending/30 bg-st-pending-bg px-4 py-3 text-sm text-st-pending">{notice}</p>
       )}
 
-      <div className="grid grid-cols-[minmax(0,1fr)_20rem] gap-5 px-6 py-5">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_20rem] gap-5 px-2 py-4 sm:px-6 sm:py-5">
         <div className="space-y-6">
           {job.approval?.decision === 'DISAPPROVED' && (
             <p className="rounded-md border border-st-disapproved/30 bg-st-disapproved-bg px-4 py-3 text-sm text-st-disapproved">
@@ -149,19 +149,19 @@ function Cycle({ cycle }) {
 
 export function Section({ title, children, actions }) {
   return (
-    <section className="panel p-6">
+    <section className="panel p-4 sm:p-6">
       <div className="flex items-center justify-between">
         <h2 className="font-semibold">{title}</h2>
         {actions}
       </div>
-      <dl className="mt-4 grid grid-cols-3 gap-x-6 gap-y-4 text-sm">{children}</dl>
+      <dl className="mt-4 grid grid-cols-2 gap-x-6 sm:grid-cols-3 gap-y-4 text-sm">{children}</dl>
     </section>
   )
 }
 
 export function Item({ label, children, wide }) {
   return (
-    <div className={wide ? 'col-span-3' : ''}>
+    <div className={wide ? 'col-span-full' : ''}>
       <dt className="text-muted">{label}</dt>
       <dd className="mt-0.5">{children || '—'}</dd>
     </div>

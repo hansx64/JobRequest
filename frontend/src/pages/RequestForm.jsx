@@ -63,12 +63,12 @@ export default function RequestForm() {
       <PageHeader title={id ? `Edit ${tracking}` : 'New job request'}
         description={id ? 'Fix mistakes in the request details. Changes are logged.'
           : 'Enter the job request as written on the form. Then assign IT personnel from its page.'} />
-      <div className="px-6 py-5">
+      <div className="px-2 py-4 sm:px-6 sm:py-5">
         {errors.detail && <p role="alert" className="mb-4 max-w-4xl rounded-md border border-danger/30 bg-danger-soft px-3 py-2 text-sm text-danger">{errors.detail}</p>}
         {!form || !lookups ? (!errors.detail && <p className="text-sm text-muted" role="status">Loading…</p>) : (
           <form onSubmit={submit} noValidate className="max-w-4xl space-y-6">
-            <fieldset className="panel grid grid-cols-2 gap-4 p-6">
-              <legend className="float-left col-span-2 mb-1 font-semibold">IT Solutions Form</legend>
+            <fieldset className="panel grid grid-cols-1 gap-4 p-4 sm:grid-cols-2 sm:p-6">
+              <legend className="float-left col-span-full mb-1 font-semibold">IT Solutions Form</legend>
               {field('client_name', 'Name', { required: true, autoFocus: !id })}
               <Combobox id="department" label="Office/Unit" required placeholder="Type or pick an office or unit"
                 options={options(lookups.departments, form.department)} value={form.department}
@@ -85,14 +85,14 @@ export default function RequestForm() {
                 </div>
                 {errors.client_gender && <p id="client_gender-error" className="field-error">{errors.client_gender}</p>}
               </fieldset>
-              <fieldset className="col-span-2" aria-describedby={errors.categories ? 'categories-error' : 'categories-hint'}>
+              <fieldset className="col-span-full" aria-describedby={errors.categories ? 'categories-error' : 'categories-hint'}>
                 <legend className="label">Services<span className="text-danger" aria-hidden="true"> *</span></legend>
                 <p id="categories-hint" className="hint mt-0 mb-2">Tick every service the request needs.</p>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
                   {lookups.categories.filter((c) => (c.is_active || form.categories.includes(c.id)) && !isOther(c)).map((c) => {
                     const on = form.categories.includes(c.id)
                     return (
-                      <label key={c.id} className={`flex min-h-10 cursor-pointer items-center gap-2.5 rounded-lg border px-3 py-2 text-sm transition-colors
+                      <label key={c.id} className={`flex min-h-11 cursor-pointer sm:min-h-10 items-center gap-2.5 rounded-lg border px-3 py-2 text-sm transition-colors
                         ${on ? 'border-brand bg-brand-soft font-medium' : 'border-line-strong/40 hover:bg-zebra'}`}>
                         <input type="checkbox" checked={on} onChange={() => toggleService(c.id)} className="size-4 shrink-0 accent-brand" />
                         {c.name}
@@ -102,13 +102,13 @@ export default function RequestForm() {
                   {lookups.categories.filter((c) => isOther(c) && (c.is_active || form.categories.includes(c.id))).map((c) => {
                     const on = form.categories.includes(c.id)
                     return ( // always last, like the paper form, with a blank to say what it is
-                      <div key={c.id} className={`col-span-3 flex min-h-10 items-center gap-2.5 rounded-lg border px-3 py-1.5 text-sm transition-colors
+                      <div key={c.id} className={`col-span-full flex min-h-10 items-center max-sm:flex-wrap max-sm:pb-3 gap-2.5 rounded-lg border px-3 py-1.5 text-sm transition-colors
                         ${on ? 'border-brand bg-brand-soft' : 'border-line-strong/40'}`}>
                         <label className={`flex shrink-0 cursor-pointer items-center gap-2.5 ${on ? 'font-medium' : ''}`}>
                           <input type="checkbox" checked={on} onChange={() => toggleService(c.id)} className="size-4 shrink-0 accent-brand" />
                           {c.name}, please specify:
                         </label>
-                        <input type="text" className="input h-8 flex-1 bg-surface text-sm" maxLength={150} value={form.other_service}
+                        <input type="text" className="input h-8 flex-1 bg-surface text-sm max-sm:h-11 max-sm:basis-full" maxLength={150} value={form.other_service}
                           aria-label="Other service, please specify" aria-invalid={!!errors.other_service}
                           aria-describedby={errors.other_service ? 'other_service-error' : undefined}
                           placeholder="e.g. CCTV check"
@@ -121,10 +121,10 @@ export default function RequestForm() {
                 {errors.categories && <p id="categories-error" role="alert" className="field-error">{errors.categories}</p>}
                 {errors.other_service && <p id="other_service-error" role="alert" className="field-error">{errors.other_service}</p>}
               </fieldset>
-              {field('description', 'Details', { as: 'textarea', rows: 4, required: true, className: 'col-span-2' })}
+              {field('description', 'Details', { as: 'textarea', rows: 4, required: true, className: 'col-span-full' })}
               {field('time_to_accomplish', 'Required period of time to accomplish', { placeholder: 'e.g. 3 days' })}
               {lookups.departments.length === 0 && (
-                <p className="hint col-span-2">No offices or units yet. Ask the admin to add them under Offices.</p>
+                <p className="hint col-span-full">No offices or units yet. Ask the admin to add them under Offices.</p>
               )}
             </fieldset>
 

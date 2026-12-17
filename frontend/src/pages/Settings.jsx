@@ -34,7 +34,7 @@ export default function Settings() {
   return (
     <>
       <PageHeader title="Settings" description="Office details for printed forms, and the Mother Dashboard sync history." />
-      <div className="grid items-start gap-5 px-6 py-5 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 items-start gap-5 px-2 py-4 sm:px-6 sm:py-5 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]">
         {errors.detail && <p role="alert" className="field-error lg:col-span-2">{errors.detail}</p>}
         {form && (
           <form onSubmit={submit} noValidate className="panel space-y-4 p-5">

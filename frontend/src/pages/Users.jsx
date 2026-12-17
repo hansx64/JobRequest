@@ -43,14 +43,14 @@ export default function Users() {
         </button>
       </PageHeader>
 
-      <div className="px-6 py-5">
-        <div className="mb-4 flex gap-3">
-          <div className="relative w-80">
+      <div className="px-2 py-4 sm:px-6 sm:py-5">
+        <div className="mb-4 flex flex-wrap gap-3">
+          <div className="relative w-full sm:w-80">
             <Search size={16} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" aria-hidden="true" />
             <input type="search" className="input pl-9" placeholder="Search name, username or position"
               aria-label="Search users" value={query} onChange={(e) => setQuery(e.target.value)} />
           </div>
-          <select className="input w-48" aria-label="Filter by role" value={role} onChange={(e) => setRole(e.target.value)}>
+          <select className="input sm:w-48" aria-label="Filter by role" value={role} onChange={(e) => setRole(e.target.value)}>
             <option value="">All roles</option>
             {Object.entries(ROLE_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
@@ -97,10 +97,10 @@ export default function Users() {
                       : <span className="badge bg-st-cancelled-bg text-st-cancelled">Inactive</span>}
                   </td>
                   <td className="whitespace-nowrap text-muted">{u.last_login ? formatDateTime(u.last_login) : 'Never'}</td>
-                  <td className="text-right">
+                  <td className="text-right max-sm:sticky max-sm:right-0 max-sm:bg-surface max-sm:px-0">
                     <button type="button" className="btn btn-ghost px-3" onClick={() => setEditing(u)}
                       aria-label={`Edit ${u.full_name}`}>
-                      <Pencil size={15} aria-hidden="true" /> Edit
+                      <Pencil size={15} aria-hidden="true" /> <span className="max-sm:hidden">Edit</span>
                     </button>
                   </td>
                 </tr>
@@ -152,8 +152,8 @@ function UserDialog({ user, onClose, onSaved }) {
   return (
     <Dialog title={isNew ? 'Add user' : `Edit ${user.full_name}`} onClose={onClose} onSubmit={submit}
       footer={<SubmitButton busy={busy}>{isNew ? 'Add user' : 'Save changes'}</SubmitButton>}>
-      <div className="grid grid-cols-2 gap-4">
-        {errors.detail && <p role="alert" className="field-error col-span-2">{errors.detail}</p>}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        {errors.detail && <p role="alert" className="field-error col-span-full">{errors.detail}</p>}
         {field('first_name', 'First name', { required: true, autoFocus: true })}
         {field('middle_name', 'Middle name', {}, 'Optional. e.g. Santos or S.')}
         {field('last_name', 'Last name', { required: true })}
@@ -167,7 +167,7 @@ function UserDialog({ user, onClose, onSaved }) {
         {field('password', isNew ? 'Password' : 'New password', { type: 'password', autoComplete: 'new-password', required: isNew },
           isNew ? 'At least 8 characters. Give it to the user in person.' : 'Leave blank to keep the current password.')}
         {!isNew && (
-          <div className="col-span-2">
+          <div className="col-span-full">
             <label className="flex items-center gap-2 text-sm font-medium">
               <input type="checkbox" className="size-4 accent-brand" checked={form.is_active} onChange={set('is_active')}
                 disabled={isSelf} aria-describedby="u-active-help" />

@@ -55,7 +55,7 @@ export default function Dashboard() {
   return (
     <>
       <PageHeader title="Job Request Monitoring Dashboard" />
-      <div className="space-y-5 px-6 py-5">
+      <div className="space-y-5 px-2 py-4 sm:px-6 sm:py-5">
         {error && <p className="text-sm text-danger" role="alert">Couldn’t load the dashboard. Reload the page to try again.</p>}
         {!data && !error && <p className="text-sm text-muted" role="status">Loading…</p>}
         {data && isTech && <Queues queues={data.queues} />}
@@ -66,14 +66,14 @@ export default function Dashboard() {
               onChange={(id) => setParams({ tab: id }, { replace: true })} />
             <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="space-y-5">
               {tab === 'work' && <>
-              <section aria-label="Open requests by status" className="grid grid-cols-5 gap-4">
+              <section aria-label="Open requests by status" className="grid grid-cols-2 gap-3 md:grid-cols-5 md:gap-4">
                 {TILES.map((s) => (
                   <Link key={s} to={`/requests?${SECTION_OF[s]}`} className="panel px-4 py-3 hover:border-line-strong">
                     <p className="text-sm text-muted">{STATUS_LABELS[s]}</p>
                     <p className="mt-1 text-2xl font-semibold tabular-nums">{data.counts[s] || 0}</p>
                   </Link>
                 ))}
-                <div className="panel px-4 py-3">
+                <div className="panel px-4 py-3 max-md:col-span-full">
                   <p className="text-sm text-muted">Completed this month</p>
                   <p className="mt-1 text-2xl font-semibold tabular-nums">{data.completed_this_month}</p>
                 </div>
@@ -84,7 +84,7 @@ export default function Dashboard() {
               </>}
               {tab === 'flow' && <>
                 <Funnel data={data.funnel} services={data.services} />
-                <section className="panel p-6" aria-labelledby="trend-heading">
+                <section className="panel p-4 sm:p-6" aria-labelledby="trend-heading">
                   <h2 id="trend-heading" className="text-lg font-semibold">Requests per month</h2>
                   <p className="mb-4 text-sm text-muted">Job requests received and completed over the last six months.</p>
                   <TrendChart data={data.trend} />
@@ -107,13 +107,13 @@ function WaitingTime({ data }) {
   const format = (minutes) => (minutes / MINUTES_IN[unit])
     .toLocaleString('en-PH', { maximumFractionDigits: { minutes: 0, hours: 1, days: 2 }[unit] })
   return (
-    <section className="panel p-6" aria-labelledby="waiting-heading">
+    <section className="panel p-4 sm:p-6" aria-labelledby="waiting-heading">
       <div className="flex flex-wrap items-start justify-between gap-x-6">
         <div>
           <h2 id="waiting-heading" className="text-lg font-semibold">Job Request Waiting Time</h2>
           <p className="text-sm text-muted">Average time from encoding a job request until IT personnel are assigned.</p>
         </div>
-        <div className="-mt-4 w-80"><PeriodSwitch value={unit} onChange={setUnit} options={UNITS} label="Show waiting time in" /></div>
+        <div className="w-full sm:-mt-4 sm:w-80"><PeriodSwitch value={unit} onChange={setUnit} options={UNITS} label="Show waiting time in" /></div>
       </div>
       {data.requests === 0 ? (
         <p className="py-10 text-center text-sm text-muted">No job requests yet.</p>
@@ -137,7 +137,7 @@ function WaitingTime({ data }) {
 }
 
 function Queues({ queues }) {
-  return <div className="grid grid-cols-2 gap-5">{queues.map((q) => <Queue key={q.status} queue={q} />)}</div>
+  return <div className="grid grid-cols-1 gap-5 md:grid-cols-2">{queues.map((q) => <Queue key={q.status} queue={q} />)}</div>
 }
 
 function Queue({ queue }) {

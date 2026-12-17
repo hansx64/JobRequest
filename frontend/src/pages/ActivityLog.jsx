@@ -37,9 +37,9 @@ export default function ActivityLog() {
   return (
     <>
       <PageHeader title="Activity log" description="Every sign-in, edit, status change and print, newest first." />
-      <div className="px-6 py-5">
+      <div className="px-2 py-4 sm:px-6 sm:py-5">
         <div className="mb-4 flex flex-wrap items-center gap-3">
-          <form role="search" className="relative w-72" onSubmit={(e) => { e.preventDefault(); setFilter('search', search.trim()) }}>
+          <form role="search" className="relative w-full sm:w-72" onSubmit={(e) => { e.preventDefault(); setFilter('search', search.trim()) }}>
             <Search size={16} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" aria-hidden="true" />
             <input type="search" className="input pl-9" placeholder="Control no., username, any detail" aria-label="Search the log"
               value={search} onChange={(e) => setSearch(e.target.value)} />

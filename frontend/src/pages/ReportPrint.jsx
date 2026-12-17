@@ -25,9 +25,9 @@ export default function ReportPrint() {
   const t = doc.totals
   return (
     <div className="min-h-screen bg-paper print:min-h-0 print:bg-white">
-      <div className="sticky top-0 z-10 flex items-center justify-between border-b border-ink/[0.08] bg-paper/80 px-6 py-2.5 backdrop-blur-xl print:hidden">
+      <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-y-1 border-b border-ink/[0.08] bg-paper/80 px-2 py-2.5 sm:px-6 backdrop-blur-xl print:hidden">
         <Link to={`/reports?${query}`} className="btn btn-ghost"><ArrowLeft size={16} aria-hidden="true" /> Back to reports</Link>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 max-sm:px-2">
           <p className="text-sm text-muted">PDF preview · A4 landscape. In the print window, choose “Save as PDF” to keep a file.</p>
           <button type="button" className="btn btn-primary" onClick={() => window.print()}>
             <Printer size={16} aria-hidden="true" /> Print or save PDF
@@ -35,6 +35,7 @@ export default function ReportPrint() {
         </div>
       </div>
 
+      <div className="overflow-x-auto print:overflow-visible">{/* paper-size sheet: on a small screen only the sheet scrolls sideways */}
       <article className="report-sheet mx-auto my-8 w-[297mm] bg-white px-[10mm] py-[10mm] text-[9pt] leading-snug text-black shadow-sm print:m-0 print:w-auto print:p-0">
         <img src="/mpsu-header.jpg" alt="Mountain Province State University, Bontoc, Mountain Province"
           className="mb-[3mm] block h-auto w-full [print-color-adjust:exact]" />
@@ -71,6 +72,7 @@ export default function ReportPrint() {
           </div>
         </footer>
       </article>
+      </div>
     </div>
   )
 }

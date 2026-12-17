@@ -108,7 +108,7 @@ export default function AccomplishmentReport() {
       <div className="print:hidden">
         <PageHeader title="Accomplishment report"
           description="Your HR accomplishment form, with the daily accomplishments filled in from your returned job forms. Click any blank to edit it, then download it as PDF. Your edits are saved to your account, and only you can see them." />
-        <div className="flex flex-wrap items-end gap-3 px-6 pt-5">
+        <div className="flex flex-wrap items-end gap-3 px-2 pt-5 sm:px-6">
           <div>
             <label htmlFor="ar-month" className="label">Month</label>
             <input id="ar-month" type="month" className="input w-auto" value={month} max={thisMonth()} required
@@ -125,11 +125,12 @@ export default function AccomplishmentReport() {
           </p>
           <p role="status" className="min-h-5 basis-full text-sm font-medium">{saveState}</p>
         </div>
-        {error && <p role="alert" className="field-error px-6 pt-3">{error}</p>}
-        {!form && !error && <p className="px-6 pt-3 text-sm text-muted" role="status">Loading…</p>}
+        {error && <p role="alert" className="field-error px-2 sm:px-6 pt-3">{error}</p>}
+        {!form && !error && <p className="px-2 pt-3 sm:px-6 text-sm text-muted" role="status">Loading…</p>}
       </div>
 
-      {form && <Sheet form={form} set={set} setRow={setRow} />}
+      {/* paper-size sheet: on a small screen only the sheet scrolls sideways */}
+      {form && <div className="overflow-x-auto print:overflow-visible"><Sheet form={form} set={set} setRow={setRow} /></div>}
     </>
   )
 }

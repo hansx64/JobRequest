@@ -52,9 +52,9 @@ export default function JobOrderPrint() {
 
   return (
     <div className="min-h-screen bg-paper print:bg-white">
-      <div className="sticky top-0 z-10 flex items-center justify-between border-b border-ink/[0.08] bg-paper/80 px-6 py-2.5 backdrop-blur-xl print:hidden">
+      <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-y-1 border-b border-ink/[0.08] bg-paper/80 px-2 py-2.5 sm:px-6 backdrop-blur-xl print:hidden">
         <Link to={`/requests/${id}`} className="btn btn-ghost"><ArrowLeft size={16} aria-hidden="true" /> Back to {job.tracking_no}</Link>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 max-sm:px-2">
           {error && <p className="text-sm text-danger" role="alert">{error}</p>}
           <p className="text-sm text-muted">Paper: long bond (8.5 × 13 in), landscape.</p>
           <button type="button" className="btn btn-primary" onClick={print} disabled={busy}>
@@ -63,6 +63,7 @@ export default function JobOrderPrint() {
         </div>
       </div>
 
+      <div className="overflow-x-auto print:overflow-visible">{/* paper-size sheet: on a small screen only the sheet scrolls sideways */}
       <div className="it-form-sheet mx-auto my-8 h-[8.5in] w-[13in] bg-white px-[0.3in] py-[0.2in] shadow-sm print:m-0 print:h-auto print:w-auto print:p-0 print:shadow-none">
         <article className="it-form relative w-[5.75in] text-[9.5pt] leading-[1.25] text-black">
           <p className="text-right text-[9pt]">Control No: <Blank value={job.tracking_no} width="1.55in" /></p>
@@ -110,6 +111,7 @@ export default function JobOrderPrint() {
           <div className="mt-[22pt] flex justify-center"><Signature name={director} role="ICT Director" /></div>
 
         </article>
+      </div>
       </div>
     </div>
   )

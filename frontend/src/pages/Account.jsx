@@ -40,8 +40,8 @@ export default function Account() {
   return (
     <>
       <PageHeader title="My account" />
-      <div className="grid items-start grid-cols-2 gap-5 px-6 py-5">
-        <section className="panel p-6" aria-labelledby="profile-heading">
+      <div className="grid grid-cols-1 items-start md:grid-cols-2 gap-5 px-2 py-4 sm:px-6 sm:py-5">
+        <section className="panel p-4 sm:p-6" aria-labelledby="profile-heading">
           <h2 id="profile-heading" className="font-semibold">Profile</h2>
           <dl className="mt-4 space-y-3 text-sm">
             {[['Name', user.full_name], ['Username', user.username], ['Role', ROLE_LABELS[user.role]],
@@ -55,7 +55,7 @@ export default function Account() {
           <p className="hint mt-4">Ask the admin to correct any of these details.</p>
         </section>
 
-        <form onSubmit={submit} className="panel space-y-4 p-6" noValidate aria-labelledby="password-heading">
+        <form onSubmit={submit} className="panel space-y-4 p-4 sm:p-6" noValidate aria-labelledby="password-heading">
           <h2 id="password-heading" className="font-semibold">Change password</h2>
           {saved && <p role="status" className="rounded-md bg-success-soft px-3 py-2 text-sm text-success">Password changed.</p>}
           {errors.detail && <p role="alert" className="field-error">{errors.detail}</p>}

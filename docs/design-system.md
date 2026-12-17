@@ -4,7 +4,7 @@ The tokens live in `frontend/src/index.css` (Tailwind v4 `@theme`). Use the toke
 `border-line`, …). Don't put raw hex values in components.
 
 ## Direction
-A calm, dense desktop tool for office staff who use it all day (1366×768 and up, also at 125% Windows scaling: rem sizes drop to 87.5% when the screen is scaled 1.2× or more and the window is at most 1600 px wide), styled like a macOS app: a floating,
+A calm, dense desktop tool for office staff who use it all day (1366×768 and up, also at 125% Windows scaling: rem sizes drop to 87.5% when the screen is scaled 1.2× or more and the window is 1024 to 1600 px wide; phones get the layout in "Small screens"), styled like a macOS app: a floating,
 translucent sidebar (source list) with an accent pill for the selected item, large bold page titles, white rounded cards
 with hairline borders and soft shadows on a grey window background, zebra-striped lists, compact 7px-radius buttons and
 fields with a soft accent halo on focus, and sheet-like dialogs. The system font is used where it exists (SF on Macs),
@@ -57,9 +57,18 @@ scale: page title `text-xl` semibold, section `font-semibold`, body and tables `
 Use `tabular-nums` for control numbers, dates and counts. Don't use a monospace font, and don't use all-caps labels.
 
 ## Spacing and shape
-- Page padding is `px-6 py-5`, with `gap-5` between panels. Pages use the full width: side-by-side panels (`grid-cols-2`, or a form column next to a table as on Settings) rather than narrow `max-w-*` columns. Only long forms (new request) keep a reading width.
+- Page padding is `px-2 py-4 sm:px-6 sm:py-5`, with `gap-5` between panels. Pages use the full width: side-by-side panels (`grid-cols-2`, or a form column next to a table as on Settings) rather than narrow `max-w-*` columns. Only long forms (new request) keep a reading width.
 - Corners: `rounded-md` on controls, `rounded-lg` on panels and dialogs, `rounded-full` on badges.
 - Buttons and fields are 44px high (`h-11`, 16px text, `rounded-lg`), row actions included.
+
+## Small screens
+Desktop comes first and starts at 1024 px (`lg`). Below that the same screens adapt; there are no separate mobile pages.
+- **Navigation:** a top bar with a Menu button; the sidebar becomes a slide-in popover (`#main-menu` in `Layout.jsx`).
+- **Grids:** start at one column, or two for number tiles, and add columns with `sm:` / `md:`. Span a whole row with `col-span-full`, never `col-span-2`, which would force a second column.
+- **Tables:** scroll sideways inside their panel, never the page. A row's Edit button stays pinned to the right edge.
+- **Printed forms** keep their paper size and scroll sideways in their own box.
+- **Touch:** targets are 44px, fields use 16px text (smaller makes iPhones zoom in), and nothing depends on hover: job cards show their details right away.
+- Check new screens at 360 px: the page itself must not scroll sideways.
 
 ## Patterns
 - **Buttons:** `btn` plus `btn-primary` (one per view), `btn-secondary` or `btn-ghost`. Labels say what happens ("Add user", "Save changes"). While saving, a button is disabled and shows a spinner.

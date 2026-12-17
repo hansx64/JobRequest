@@ -53,8 +53,8 @@ export default function Board() {
   if (!key && user && !staff) return <Navigate to="/" replace />
 
   return (
-    <div className="flex h-screen flex-col gap-[1em] overflow-hidden bg-paper p-[1.2em] text-[1.8vh] text-ink">
-      <header className="flex items-center gap-[0.8em]">
+    <div className="flex h-screen flex-col gap-[1em] overflow-hidden bg-paper p-[1.2em] text-[1.8vh] text-ink max-md:h-auto max-md:min-h-screen max-md:p-3 max-md:text-[14px]">
+      <header className="flex items-center gap-[0.8em] max-md:flex-wrap">
         <img src="/ict-logo.png" alt="ICT" className="h-[2.6em]" />
         <h1 className="text-[1.9em] font-bold">ICT Job Board</h1>
         {error && (
@@ -62,23 +62,23 @@ export default function Board() {
             {error === 'signed-out' ? <>Signed out. <Link to="/login" className="underline">Log in again</Link></> : error}
           </p>
         )}
-        <p className="ml-auto text-[2.2em] font-bold tabular-nums">
+        <p className="ml-auto text-[2.2em] max-md:ml-0 font-bold tabular-nums">
           {now.toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit' })}
           <span className="ml-[0.5em] text-[0.45em] font-medium text-muted">{now.toLocaleDateString('en-PH', { weekday: 'long', month: 'long', day: 'numeric' })}</span>
         </p>
         {!full && staff && !key && (
-          <button type="button" className="btn btn-secondary" onClick={() => setLinkOpen(true)}>
+          <button type="button" className="btn btn-secondary max-md:px-3" onClick={() => setLinkOpen(true)}>
             <Link2 size={16} aria-hidden="true" /> Big screen link
           </button>
         )}
-        {!full && (
-          <button type="button" className="btn btn-secondary" onClick={() => document.documentElement.requestFullscreen()}>
+        {!full && document.fullscreenEnabled && ( // not on iPhones
+          <button type="button" className="btn btn-secondary max-md:px-3" onClick={() => document.documentElement.requestFullscreen()}>
             <Maximize size={16} aria-hidden="true" /> Full screen
           </button>
         )}
       </header>
 
-      <main className="grid min-h-0 flex-1 grid-cols-2 gap-[1.2em]">
+      <main className="grid min-h-0 flex-1 max-md:content-start md:grid-cols-2 gap-[1.2em]">
         {COLUMNS.map((c) => <Column key={c.section} column={c} page={data[c.section]} />)}
       </main>
       {linkOpen && <LinkDialog onClose={() => setLinkOpen(false)} />}
@@ -192,10 +192,10 @@ function Column({ column: c, page }) {
       {page && jobs.length === 0 && <p className="m-auto text-[1.4em] text-muted">{c.empty}</p>}
       <ol ref={list} className="min-h-0 flex-1 divide-y divide-line overflow-hidden">
         {jobs.map((j, i) => (
-          <li key={j.id} className="grid grid-cols-[2.2em_9.2em_minmax(0,1fr)_auto] items-center gap-[0.8em] px-[0.9em] py-[0.5em]">
+          <li key={j.id} className="grid grid-cols-[2.2em_9.2em_minmax(0,1fr)_auto] items-center gap-[0.8em] max-md:grid-cols-[2.2em_minmax(0,1fr)_auto] max-md:gap-y-1 px-[0.9em] py-[0.5em]">
             <span className="text-[1.3em] font-bold text-muted tabular-nums">#{i + 1}</span>
             <span className="whitespace-nowrap text-[1.5em] font-bold text-brand tabular-nums">{j.tracking_no}</span>
-            <div className="min-w-0">
+            <div className="min-w-0 max-md:col-span-2 max-md:col-start-2">
               <p className="truncate text-[1.3em] font-semibold">{j.client_name} <span className="font-normal text-muted">· {j.department_name}</span></p>
               <p className="truncate text-muted">{j.category_names.join(', ')}</p>
               {/* every name in full: lines break between names, never inside one */}
@@ -206,7 +206,7 @@ function Column({ column: c, page }) {
                 )).reduce((acc, el) => [...acc, ' ', el], [])}</span>
               </p>
             </div>
-            <span className="text-[1.3em] font-semibold text-muted tabular-nums">{c.time(j) ? since(c.time(j)) : ''}</span>
+            <span className="text-[1.3em] font-semibold text-muted tabular-nums max-md:col-start-3 max-md:row-start-1">{c.time(j) ? since(c.time(j)) : ''}</span>
           </li>
         ))}
       </ol>

@@ -16,18 +16,18 @@ export default function Funnel({ data, services }) {
   const f = data[period]
 
   return (
-    <section className="panel p-6" aria-labelledby="funnel-heading">
+    <section className="panel p-4 sm:p-6" aria-labelledby="funnel-heading">
       <div className="flex flex-wrap items-start justify-between gap-x-6">
         <div>
           <h2 id="funnel-heading" className="text-lg font-semibold">Request flow</h2>
           <p className="text-sm text-muted">How far this {period}’s requests have got, and what they asked for.</p>
         </div>
-        <div className="-mt-4 w-80"><PeriodSwitch value={period} onChange={setPeriod} options={OPTIONS} /></div>
+        <div className="w-full sm:-mt-4 sm:w-80"><PeriodSwitch value={period} onChange={setPeriod} options={OPTIONS} /></div>
       </div>
       {f.encoded === 0 ? (
         <p className="py-10 text-center text-sm text-muted">No job requests this {period} yet.</p>
       ) : (
-        <div className="mt-6 grid grid-cols-2 gap-8">
+        <div className="mt-6 grid grid-cols-1 gap-8 md:grid-cols-2">
           <div>
             <h3 className="mb-3 text-sm font-semibold">Workflow steps reached</h3>
             <ol className="space-y-3">
@@ -53,7 +53,7 @@ function Step({ label, value, of, delay, ready }) {
   const shown = useCountUp(value, 700)
   const share = value / of
   return (
-    <li className="grid grid-cols-[9rem_1fr_6.5rem] items-center gap-4">
+    <li className="grid grid-cols-[6rem_1fr_5rem] items-center gap-3 sm:grid-cols-[9rem_1fr_6.5rem] sm:gap-4">
       <span className="text-sm font-medium">{label}</span>
       <div className="h-9 overflow-hidden rounded-md bg-paper" aria-hidden="true">
         <div className="h-full origin-left bg-brand"

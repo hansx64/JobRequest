@@ -1,5 +1,5 @@
-import { BarChart3, Building2, FileText, History, LayoutDashboard, Monitor, Settings, Tags, Users } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { BarChart3, Building2, FileText, History, LayoutDashboard, Menu, Monitor, Settings, Tags, Users, X } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router'
 import api from '../api'
 import { connectLive, useLiveTick } from '../live'
@@ -29,7 +29,9 @@ const linkClass = ({ isActive }) =>
 
 export default function Layout() {
   const { user } = useAuth()
-  const { pathname } = useLocation()
+  const { pathname, key } = useLocation()
+  const menu = useRef(null)
+  useEffect(() => { menu.current.hidePopover?.() }, [key]) // phones: picking a page closes the menu
 
   // Unread badges: the count of new work, hidden once the item is opened until the count changes again.
   const seenKey = `navSeen:${user.id}`
@@ -59,12 +61,22 @@ export default function Layout() {
   }
 
   return (
-    <div className="flex min-h-screen gap-2 p-2 print:block print:p-0">
+    <div className="min-h-screen gap-2 p-2 lg:flex print:block print:p-0">
       <a href="#main" className="sr-only z-10 rounded-md bg-surface px-3 py-2 focus:not-sr-only focus:absolute focus:top-2 focus:left-2">
         Skip to content
       </a>
-      <aside className="sticky top-2 flex h-[calc(100vh-1rem)] w-72 shrink-0 flex-col rounded-xl border border-ink/[0.08]
-        bg-nav/80 text-nav-text shadow-[0_8px_24px_-12px_rgb(0_0_0/0.18)] backdrop-blur-xl print:hidden">
+      <div className="sticky top-0 z-20 -mx-2 -mt-2 mb-2 flex items-center gap-2 border-b border-ink/[0.08] bg-nav px-2 py-1.5 text-nav-text lg:hidden print:hidden">
+        <button type="button" popoverTarget="main-menu" className="flex h-11 cursor-pointer items-center gap-2 rounded-lg px-2.5 font-medium hover:bg-ink/5">
+          <Menu size={22} className="text-brand" aria-hidden="true" /> Menu
+          {badge('requests')}
+        </button>
+        <img src="/ict-logo.png" alt="ICT" className="ml-auto h-9 rounded-md bg-white p-1" />
+      </div>
+      {/* A column on desktop. Below 1024px it is a popover that slides in: the browser handles Esc, taps outside and focus. */}
+      <aside ref={menu} id="main-menu" popover="auto" className="sticky inset-auto top-2 h-[calc(100vh-1rem)] w-72 shrink-0 flex-col overflow-visible rounded-xl border border-ink/[0.08]
+        bg-nav/80 text-nav-text shadow-[0_8px_24px_-12px_rgb(0_0_0/0.18)] backdrop-blur-xl lg:flex print:hidden
+        max-lg:fixed max-lg:top-0 max-lg:left-0 max-lg:h-dvh max-lg:-translate-x-full max-lg:rounded-l-none max-lg:bg-nav max-lg:backdrop:bg-black/40
+        max-lg:transition-[translate,display,overlay] max-lg:duration-200 max-lg:transition-discrete max-lg:open:flex max-lg:open:translate-x-0 max-lg:starting:open:-translate-x-full">
         <div className="flex items-center gap-3 px-4 pt-4 pb-3">
           <span className="grid h-10 w-14 shrink-0 place-items-center rounded-lg bg-white p-1 ring-1 ring-black/5">
             <img src="/ict-logo.png" alt="ICT" className="max-h-full" />
@@ -73,6 +85,10 @@ export default function Layout() {
             <p className="font-semibold">Job Requests</p>
             <p className="text-xs text-nav-muted">ICT Unit, MPSU</p>
           </div>
+          <button type="button" popoverTarget="main-menu" popoverTargetAction="hide" aria-label="Close menu"
+            className="ml-auto grid size-11 cursor-pointer place-items-center rounded-lg text-nav-muted hover:bg-ink/5 lg:hidden">
+            <X size={20} aria-hidden="true" />
+          </button>
         </div>
 
         <nav aria-label="Main" className="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 py-2">
