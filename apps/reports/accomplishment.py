@@ -17,5 +17,5 @@ def daily_accomplishments(user, year, month):
         job = r.assignment.job_request
         work = ' '.join(r.work_performed.split())  # one line: the form's cell has no room for paragraphs
         days.setdefault(r.date_performed.day, []).append(
-            f'{services_text(job)}: {job.client_name}, {job.department.name}. {work}')
+            f'{services_text(job)}: {job.client_name}, {job.department.name}. {work}'.rstrip())
     return days

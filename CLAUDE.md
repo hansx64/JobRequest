@@ -102,7 +102,7 @@ FOR RECOMMENDATION means the job can't be finished yet, e.g. a replacement part 
 | T8 | FOR_RECOMMENDATION → ASSIGNED | Resume job | Front desk | Part available date, new cycle (2, 3, …). |
 | T9 | FOR_RECOMMENDATION → CLOSED_UNRESOLVED | Close unresolved | Admin | **Reason required** |
 | T10 | FOR_RECOMMENDATION → COMPLETED | Finished | Front desk | **Remarks required** (how it was finished). Added 2026-12-11. |
-| T11 | new → COMPLETED | Add past request | Front desk | A job already finished on paper: its own control no. (blank = next free one), date received, who did it, work performed, findings, dates. Counts in totals, not in average times. Added 2026-12-18. |
+| T11 | new → COMPLETED | Add past request | Front desk | A job already finished on paper: its own control no. (blank = next free one), date received, who did it, dates; work performed and findings optional. Counts in totals, not in average times. Added 2026-12-18. |
 
 Rules:
 - Put all status changes in **one service module** in the backend (e.g. `apps/job_requests/services.py`).

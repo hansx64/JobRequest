@@ -134,8 +134,8 @@ export function ResultFields({ form, set, errors, past }) {
           ))}
         </div>
       </fieldset>}
-      <Field as="textarea" id="r-work" label="Work performed" required rows={3} className="col-span-full" value={form.work_performed} onChange={set('work_performed')} error={errors.work_performed} />
-      <Field as="textarea" id="r-findings" label="Technical findings" required rows={3} className="col-span-full" value={form.technical_findings} onChange={set('technical_findings')} error={errors.technical_findings} />
+      <Field as="textarea" id="r-work" label={past ? 'Work performed (optional)' : 'Work performed'} required={!past} rows={3} className="col-span-full" value={form.work_performed} onChange={set('work_performed')} error={errors.work_performed} />
+      <Field as="textarea" id="r-findings" label={past ? 'Technical findings (optional)' : 'Technical findings'} required={!past} rows={3} className="col-span-full" value={form.technical_findings} onChange={set('technical_findings')} error={errors.technical_findings} />
       {form.outcome === 'FOR_RECOMMENDATION' && (
         <Field as="textarea" id="r-rec" label="Recommendation (part or action needed)" required rows={2} className="col-span-full" value={form.recommendation} onChange={set('recommendation')} error={errors.recommendation} />
       )}

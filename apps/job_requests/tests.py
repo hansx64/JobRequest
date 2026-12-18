@@ -160,14 +160,21 @@ class PastRequestTests(Base):
             self.assertEqual(self.client.post('/api/requests/past/', self.past()).status_code, 403)
 
     def test_every_mistake_shows_at_once_and_nothing_is_saved(self):
-        errors = self.add(400, client_name='', date_received='', work_performed='', personnel=[])
-        self.assertEqual(set(errors), {'client_name', 'date_received', 'work_performed', 'personnel'})
+        errors = self.add(400, client_name='', date_received='', personnel=[])
+        self.assertEqual(set(errors), {'client_name', 'date_received', 'personnel'})
         self.assertIn('date_received', self.add(400, date_received='0025-03-03'))
         self.assertIn('date_performed', self.add(400, date_performed='2025-03-01'))
         self.assertIn('date_returned', self.add(400, date_returned='2025-03-03'))
         self.assertIn('date_returned', self.add(400, date_returned='2999-01-01'))
         self.assertIn('personnel', self.add(400, personnel=[self.desk.pk]))
         self.assertFalse(JobRequest.objects.exists())
+
+    def test_work_performed_and_findings_are_optional(self):
+        result = self.add(work_performed='', technical_findings='')['assignments'][0]['result']
+        self.assertEqual((result['work_performed'], result['technical_findings']), ('', ''))
+        self.client.force_login(self.tech)
+        days = self.client.get('/api/reports/accomplishment/?month=2025-03').data['days']
+        self.assertEqual(days, [{'day': 4, 'lines': ['PC Repair: Juan Dela Cruz, Registrar.']}])
 
     def test_busy_or_former_personnel_can_be_picked(self):
         gone = make_user('gone', Role.IT_PERSONNEL)

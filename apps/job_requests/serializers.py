@@ -121,6 +121,8 @@ class PastInput(ResultInput):
     class Meta(ResultInput.Meta):
         fields = ['tracking_no', 'date_received', 'personnel', 'work_performed', 'technical_findings',
                   'date_performed', 'date_returned', 'remarks']
+        extra_kwargs = {**ResultInput.Meta.extra_kwargs,  # old forms don't always say
+                        **{f: {'required': False, 'allow_blank': True} for f in ('work_performed', 'technical_findings')}}
 
     def validate_tracking_no(self, value):
         return value.upper()
