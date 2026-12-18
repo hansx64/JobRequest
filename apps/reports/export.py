@@ -4,6 +4,7 @@ A sheet is {'name', 'columns': [(label, kind)], 'rows': [[...]], 'total': [...] 
 kind tells every renderer how to show a value: text, long (wrapped text), int, hours, datetime.
 """
 import io
+from datetime import time
 
 from django.conf import settings
 from django.utils import timezone
@@ -21,6 +22,7 @@ from .metrics import build_report, hours, personnel_names
 NOTES = [
     'Completion time runs from encoding to completion and leaves out time spent waiting for parts (For recommendation).',
     'Wait for assignment runs from encoding to the first assignment of IT personnel.',
+    'Past job requests added from paper forms count in the totals but not in the average times.',
     'In the summary, a request with several services or IT personnel counts once under each.',
 ]
 
@@ -127,6 +129,8 @@ def workbook_bytes(doc):
                 if isinstance(value, str) and value.startswith('='):  # typed text must never run as a formula
                     cell.data_type = 's'
                 cell.number_format = FORMATS.get(kind, 'General')
+                if kind == 'datetime' and value and value.time() == time.min:  # past request: only the date is known
+                    cell.number_format = 'mmm d, yyyy'
                 cell.alignment = Alignment(vertical='top', wrap_text=kind == 'long')
                 cell.border = Border(bottom=THIN)
         if sheet['total']:

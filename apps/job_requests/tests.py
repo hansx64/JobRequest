@@ -122,6 +122,80 @@ class CreateRequestTests(Base):
         self.assertEqual(r.status_code, 200, r.data)
 
 
+class PastRequestTests(Base):
+    """A job finished on paper before the system, added straight as Completed."""
+    def past(self, **kw):
+        return self.payload(**{'tracking_no': 'ict25-0042', 'date_received': '2025-03-03', 'date_performed': '2025-03-04',
+                               'date_returned': '2025-03-05', 'personnel': [self.tech.pk], 'work_performed': 'Replaced fuser',
+                               'technical_findings': 'Worn fuser', **kw})
+
+    def add(self, status=201, **kw):
+        self.client.force_login(self.desk)
+        r = self.client.post('/api/requests/past/', self.past(**kw))
+        self.assertEqual(r.status_code, status, r.data)
+        return r.data
+
+    def test_saved_as_completed_under_its_own_number_and_dates(self):
+        data = self.add()
+        self.assertEqual((data['tracking_no'], data['status'], data['actions']), ('ICT25-0042', 'COMPLETED', ['print_job_order']))
+        job = JobRequest.objects.get(pk=data['id'])
+        local = lambda dt: timezone.localtime(dt).strftime('%Y-%m-%d %H:%M')  # noqa: E731
+        self.assertEqual((local(job.created_at), local(job.closed_at)), ('2025-03-03 00:00', '2025-03-05 00:00'))
+        self.assertEqual(list(job.history.values_list('from_status', 'to_status')), [('', 'COMPLETED')])
+        self.assertEqual(data['assignments'][0]['personnel'][0]['full_name'], 'Tech')
+        self.assertEqual(data['assignments'][0]['result']['work_performed'], 'Replaced fuser')
+        self.assertIsNone(data['turnaround_hours'])
+        self.assertTrue(ActivityLog.objects.filter(action='PAST_REQUEST_ADDED', target_id=str(job.pk)).exists())
+
+    def test_numbers_are_never_given_twice(self):
+        year = date.today().year % 100
+        self.add(tracking_no=f'ICT{year}-0001')
+        self.assertEqual(self.create()['tracking_no'], f'ICT{year}-0002')  # skips the typed one
+        self.assertIn('tracking_no', self.add(400, tracking_no=f' ict{year}-0002 '))
+        self.assertEqual(self.add(tracking_no='')['tracking_no'], 'ICT25-0001')  # blank: next of the year received
+
+    def test_only_front_desk(self):
+        for user in (self.admin, self.tech):
+            self.client.force_login(user)
+            self.assertEqual(self.client.post('/api/requests/past/', self.past()).status_code, 403)
+
+    def test_every_mistake_shows_at_once_and_nothing_is_saved(self):
+        errors = self.add(400, client_name='', date_received='', work_performed='', personnel=[])
+        self.assertEqual(set(errors), {'client_name', 'date_received', 'work_performed', 'personnel'})
+        self.assertIn('date_received', self.add(400, date_received='0025-03-03'))
+        self.assertIn('date_performed', self.add(400, date_performed='2025-03-01'))
+        self.assertIn('date_returned', self.add(400, date_returned='2025-03-03'))
+        self.assertIn('date_returned', self.add(400, date_returned='2999-01-01'))
+        self.assertIn('personnel', self.add(400, personnel=[self.desk.pk]))
+        self.assertFalse(JobRequest.objects.exists())
+
+    def test_busy_or_former_personnel_can_be_picked(self):
+        gone = make_user('gone', Role.IT_PERSONNEL)
+        gone.is_active = False
+        gone.save()
+        self.client.force_login(self.desk)
+        ids = lambda q: {p['id'] for p in self.client.get(f'/api/personnel/{q}').data}  # noqa: E731
+        self.assertEqual((ids('?past=1'), ids('')), ({self.tech.pk, gone.pk}, {self.tech.pk}))
+        self.add(personnel=[gone.pk])
+
+    def test_counts_in_totals_but_not_in_average_times(self):
+        today = timezone.localdate().isoformat()
+        self.add(date_received=today, date_performed=today, date_returned=today)
+        self.client.force_login(self.admin)
+        r = self.client.get('/api/dashboard/').data
+        self.assertEqual((r['waiting_time']['requests'], r['waiting_time']['minutes']), (0, None))
+        self.assertEqual(r['funnel']['month'], {'encoded': 1, 'assigned': 1, 'in_progress': 1, 'completed': 1})
+        self.assertEqual((r['completed_this_month'], r['performance']['month']['avg_hours']), (1, None))
+        totals = self.client.get('/api/reports/').data['totals']
+        self.assertEqual((totals['completed'], totals['avg_active_hours'], totals['avg_assignment_wait_hours']), (1, None, None))
+        self.assertEqual(self.client.get('/api/reports/export/').status_code, 200)
+        self.client.force_login(self.tech)
+        mine = self.client.get('/api/dashboard/').data['mine']['periods']['month']
+        self.assertEqual((mine['completed'], mine['avg_total'], mine['jobs']), (1, None, []))
+        days = self.client.get(f'/api/reports/accomplishment/?month={today[:7]}').data['days']
+        self.assertIn('Replaced fuser', days[0]['lines'][0])
+
+
 class EditRequestTests(Base):
     def test_edit_logs_changes(self):
         data = self.create()

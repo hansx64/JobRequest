@@ -1,4 +1,4 @@
-import { CheckCircle2, Hourglass, LayoutGrid, LayoutList, List, PauseCircle, Plus, Search, UserCheck, Wrench } from 'lucide-react'
+import { CheckCircle2, History, Hourglass, LayoutGrid, LayoutList, List, PauseCircle, Plus, Search, UserCheck, Wrench } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import api, { STATUS_LABELS } from '../api'
@@ -82,7 +82,10 @@ export default function Requests() {
       <PageHeader title={isTech ? 'My jobs' : 'Job requests'}
         description={isTech ? 'Jobs you are or were assigned to.' : 'Search and open any request.'}>
         {user.role === 'FRONT_DESK' && (
-          <Link to="/requests/new" className="btn btn-primary"><Plus size={16} aria-hidden="true" /> New request</Link>
+          <div className="flex flex-wrap gap-2">
+            <Link to="/requests/past" className="btn btn-secondary"><History size={16} aria-hidden="true" /> Add past request</Link>
+            <Link to="/requests/new" className="btn btn-primary"><Plus size={16} aria-hidden="true" /> New request</Link>
+          </div>
         )}
       </PageHeader>
 

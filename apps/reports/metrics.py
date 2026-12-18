@@ -8,7 +8,7 @@ from apps.job_requests.models import OPEN_STATUSES, Status
 def timings(history):
     """From a request's status history (oldest first):
     assignment_wait = encoded -> first ASSIGNED; active = encoded -> COMPLETED minus every FOR_RECOMMENDATION period.
-    Either is None when the request hasn't reached that point."""
+    Either is None when the request hasn't reached that point, and for past requests added from paper (never ASSIGNED here)."""
     encoded = history[0].changed_at if history else None
     assigned = completed = pause_start = None
     paused = timedelta(0)
@@ -24,7 +24,7 @@ def timings(history):
             completed = h.changed_at
     return {
         'assignment_wait': assigned - encoded if assigned else None,
-        'active': completed - encoded - paused if completed else None,
+        'active': completed - encoded - paused if completed and assigned else None,
     }
 
 

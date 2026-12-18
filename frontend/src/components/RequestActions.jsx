@@ -90,16 +90,17 @@ export default function ActionDialog({ action, job, onClose, onDone }) {
   )
 }
 
-function PersonnelPicker({ jobId, value, onChange, error }) {
+/** `past`: everyone who may have done an old job, also busy or deactivated personnel. */
+export function PersonnelPicker({ jobId, past, value, onChange, error }) {
   const [people, setPeople] = useState(null)
-  useEffect(() => { api.get('/personnel/', { params: { job: jobId } }).then((r) => setPeople(r.data)).catch(() => setPeople([])) }, [jobId])
+  useEffect(() => { api.get('/personnel/', { params: past ? { past: 1 } : { job: jobId } }).then((r) => setPeople(r.data)).catch(() => setPeople([])) }, [jobId, past])
   const toggle = (id) => onChange(value.includes(id) ? value.filter((v) => v !== id) : [...value, id])
 
   return (
     <fieldset aria-describedby={error ? 'a-personnel-error' : undefined}>
-      <legend className="label">IT personnel <span className="font-normal text-muted">(one or more; anyone already on an assigned or in-progress job isn’t listed)</span></legend>
+      <legend className="label">IT personnel <span className="font-normal text-muted">{past ? '(everyone who did the job)' : '(one or more; anyone already on an assigned or in-progress job isn’t listed)'}</span></legend>
       {people === null ? <p className="text-sm text-muted" role="status">Loading personnel…</p>
-        : people.length === 0 ? <p className="text-sm text-muted">No free IT personnel: everyone is on an assigned or in-progress job, or none have been added under Users.</p>
+        : people.length === 0 ? <p className="text-sm text-muted">{past ? 'No IT personnel yet. Ask the admin to add them under Users.' : 'No free IT personnel: everyone is on an assigned or in-progress job, or none have been added under Users.'}</p>
           : (
             <div className="grid max-h-64 grid-cols-1 gap-2 sm:grid-cols-2 overflow-y-auto">
               {people.map((p) => (
@@ -118,10 +119,11 @@ function PersonnelPicker({ jobId, value, onChange, error }) {
   )
 }
 
-function ResultFields({ form, set, errors }) {
+/** `past`: an old job that is always Completed, so no outcome to pick. */
+export function ResultFields({ form, set, errors, past }) {
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-      <fieldset className="col-span-full">
+      {!past && <fieldset className="col-span-full">
         <legend className="label">Outcome on the returned form</legend>
         <div className="flex gap-3 max-sm:flex-col">
           {[['COMPLETED', 'Completed', 'The job is done.'], ['FOR_RECOMMENDATION', 'For recommendation', 'Can’t finish yet, e.g. a part is needed.']].map(([v, l, d]) => (
@@ -131,7 +133,7 @@ function ResultFields({ form, set, errors }) {
             </label>
           ))}
         </div>
-      </fieldset>
+      </fieldset>}
       <Field as="textarea" id="r-work" label="Work performed" required rows={3} className="col-span-full" value={form.work_performed} onChange={set('work_performed')} error={errors.work_performed} />
       <Field as="textarea" id="r-findings" label="Technical findings" required rows={3} className="col-span-full" value={form.technical_findings} onChange={set('technical_findings')} error={errors.technical_findings} />
       {form.outcome === 'FOR_RECOMMENDATION' && (

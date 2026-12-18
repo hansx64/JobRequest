@@ -4,16 +4,20 @@ import api, { GENDER_LABELS, fieldErrors } from '../api'
 import Combobox from '../components/Combobox'
 import Field from '../components/Field'
 import PageHeader from '../components/PageHeader'
+import { PersonnelPicker, ResultFields } from '../components/RequestActions'
 import SubmitButton from '../components/SubmitButton'
 
 // Only what the IT Solutions Form asks for.
 const BLANK = { client_name: '', department: '', client_gender: '', categories: [], other_service: '', description: '', time_to_accomplish: '' }
+// A past job request also needs what the old form says about the finished job. Dates start blank: none is a safe guess.
+const BLANK_PAST = { ...BLANK, tracking_no: '', date_received: '', personnel: [], work_performed: '', technical_findings: '', date_performed: '', date_returned: '', remarks: '' }
 const isOther = (c) => c.name.trim().toLowerCase() === 'other'
 
-export default function RequestForm() {
+/** New request, edit (with an :id), or `past`: a job already finished on paper, saved straight as Completed. */
+export default function RequestForm({ past }) {
   const { id } = useParams()
   const navigate = useNavigate()
-  const [form, setForm] = useState(id ? null : BLANK)
+  const [form, setForm] = useState(id ? null : past ? BLANK_PAST : BLANK)
   const [tracking, setTracking] = useState('')
   const [lookups, setLookups] = useState(null)
   const [errors, setErrors] = useState({})
@@ -41,7 +45,7 @@ export default function RequestForm() {
     setBusy(true)
     setErrors({})
     try {
-      const r = id ? await api.patch(`/requests/${id}/`, form) : await api.post('/requests/', form)
+      const r = id ? await api.patch(`/requests/${id}/`, form) : await api.post(past ? '/requests/past/' : '/requests/', form)
       // The form can only be printed once IT personnel are assigned, so a new request opens its page.
       navigate(`/requests/${id || r.data.id}`, { replace: !!id })
     } catch (err) {
@@ -60,8 +64,9 @@ export default function RequestForm() {
 
   return (
     <>
-      <PageHeader title={id ? `Edit ${tracking}` : 'New job request'}
+      <PageHeader title={id ? `Edit ${tracking}` : past ? 'Add past job request' : 'New job request'}
         description={id ? 'Fix mistakes in the request details. Changes are logged.'
+          : past ? 'For a job already finished on paper. It is saved as Completed and can’t be edited afterwards, so check it before saving.'
           : 'Enter the job request as written on the form. Then assign IT personnel from its page.'} />
       <div className="px-2 py-4 sm:px-6 sm:py-5">
         {errors.detail && <p role="alert" className="mb-4 max-w-4xl rounded-md border border-danger/30 bg-danger-soft px-3 py-2 text-sm text-danger">{errors.detail}</p>}
@@ -69,7 +74,9 @@ export default function RequestForm() {
           <form onSubmit={submit} noValidate className="max-w-4xl space-y-6">
             <fieldset className="panel grid grid-cols-1 gap-4 p-4 sm:grid-cols-2 sm:p-6">
               <legend className="float-left col-span-full mb-1 font-semibold">IT Solutions Form</legend>
-              {field('client_name', 'Name', { required: true, autoFocus: !id })}
+              {past && field('tracking_no', 'Control no.', { maxLength: 20, autoFocus: true, hint: 'As written on the old form. Leave blank if it has none.' })}
+              {past && field('date_received', 'Date received', { type: 'date', required: true, max: new Date().toLocaleDateString('en-CA') })}
+              {field('client_name', 'Name', { required: true, autoFocus: !id && !past })}
               <Combobox id="department" label="Office/Unit" required placeholder="Type or pick an office or unit"
                 options={options(lookups.departments, form.department)} value={form.department}
                 onChange={(v) => setForm((f) => ({ ...f, department: v }))} error={errors.department} />
@@ -128,8 +135,18 @@ export default function RequestForm() {
               )}
             </fieldset>
 
+            {past && (
+              <fieldset className="panel space-y-4 p-4 sm:p-6">
+                <legend className="float-left mb-1 w-full font-semibold">Work done</legend>
+                <div className="clear-both">
+                  <PersonnelPicker past value={form.personnel} onChange={(personnel) => setForm((f) => ({ ...f, personnel }))} error={errors.personnel} />
+                </div>
+                <ResultFields past form={form} set={set} errors={errors} />
+              </fieldset>
+            )}
+
             <div className="flex gap-3">
-              <SubmitButton busy={busy}>{id ? 'Save changes' : 'Save and preview form'}</SubmitButton>
+              <SubmitButton busy={busy}>{id ? 'Save changes' : past ? 'Save past request' : 'Save and preview form'}</SubmitButton>
               <Link to={id ? `/requests/${id}` : '/requests'} className="btn btn-secondary">Cancel</Link>
             </div>
           </form>

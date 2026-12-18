@@ -35,8 +35,13 @@ export const STATUS_LABELS = {
 export const GENDER_LABELS = { F: 'F', M: 'M', LGBTQ: 'LGBTQ' }
 
 
-export const formatDateTime = (iso) =>
-  iso ? new Date(iso).toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short' }) : '—'
+// Exactly midnight = only the date is known (past job requests added from paper), so no time is shown.
+export const formatDateTime = (iso, dateStyle = 'medium') => {
+  if (!iso) return '—'
+  const d = new Date(iso)
+  const midnight = d.getTime() === new Date(d).setHours(0, 0, 0, 0)
+  return d.toLocaleString('en-PH', midnight ? { dateStyle } : { dateStyle, timeStyle: 'short' })
+}
 export const formatDate = (iso) => (iso ? new Date(iso).toLocaleDateString('en-PH', { dateStyle: 'medium' }) : '—')
 
 /** Field errors from a DRF 400 response, as { field: 'message' }. */

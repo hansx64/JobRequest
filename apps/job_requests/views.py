@@ -77,7 +77,7 @@ class JobRequestViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, mixins.R
     pagination_class = RequestPagination
 
     def get_permissions(self):
-        if self.action == 'create':
+        if self.action in ('create', 'past'):
             return [roles_required(Role.FRONT_DESK)()]
         if self.action in ('update', 'partial_update'):
             return [roles_required(*services.EDITORS)()]
@@ -144,6 +144,17 @@ class JobRequestViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, mixins.R
 
     def perform_update(self, serializer):
         serializer.instance = services.update_request(self.request, serializer.instance, serializer.validated_data)
+
+    @action(detail=False, methods=['post'])
+    def past(self, request):
+        """A job already finished on paper, added to the records as Completed."""
+        job, past = self.get_serializer(data=request.data), sz.PastInput(data=request.data)
+        if not all([job.is_valid(), past.is_valid()]):  # check both, so every mistake shows at once
+            raise ValidationError({**job.errors, **past.errors})
+        self.kwargs['pk'] = services.add_past_request(request, job.validated_data, past.validated_data).pk
+        response = self._respond()
+        response.status_code = 201
+        return response
 
     # --- Status actions: input is validated here, every rule lives in services.py ------------------------------
 

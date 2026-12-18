@@ -101,12 +101,42 @@ class ResultInput(serializers.ModelSerializer):
         model = JobResult
         fields = ['outcome', 'work_performed', 'technical_findings', 'recommendation', 'date_performed',
                   'date_returned', 'remarks']
-        extra_kwargs = {'date_performed': {'validators': [not_future]}, 'date_returned': {'validators': [not_future]}}
+        extra_kwargs = {f: {'validators': [not_future], 'error_messages': {'invalid': 'Enter a date.'}}
+                        for f in ('date_performed', 'date_returned')}
 
     def validate(self, attrs):
         if attrs['date_returned'] < attrs['date_performed']:
             raise serializers.ValidationError({'date_returned': 'The form can’t come back before the work was done.'})
         return attrs
+
+
+class PastInput(ResultInput):
+    """What a past job request needs on top of the request's own fields."""
+    tracking_no = serializers.CharField(max_length=20, allow_blank=True, default='')  # on the old form; blank = give one
+    date_received = serializers.DateField(validators=[not_future], error_messages={'invalid': 'Enter a date.'})
+    personnel = serializers.PrimaryKeyRelatedField(  # people who have since left may have done it
+        many=True, queryset=User.objects.filter(role=Role.IT_PERSONNEL), allow_empty=False,
+        error_messages={'does_not_exist': 'Pick IT personnel only.', 'empty': 'Pick who did the job.', 'required': 'Pick who did the job.'})
+
+    class Meta(ResultInput.Meta):
+        fields = ['tracking_no', 'date_received', 'personnel', 'work_performed', 'technical_findings',
+                  'date_performed', 'date_returned', 'remarks']
+
+    def validate_tracking_no(self, value):
+        return value.upper()
+
+    def validate_date_received(self, value):
+        if value.year < 2000:  # a year typed as 26 arrives as 0026
+            raise serializers.ValidationError('Check the year.')
+        return value
+
+    def validate_personnel(self, value):
+        return list(dict.fromkeys(value))
+
+    def validate(self, attrs):
+        if attrs['date_performed'] < attrs['date_received']:
+            raise serializers.ValidationError({'date_performed': 'The work can’t be done before the request was received.'})
+        return super().validate(attrs)
 
 
 class PrintLogSerializer(serializers.ModelSerializer):

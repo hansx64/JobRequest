@@ -224,11 +224,13 @@ class UserViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, mixins.Retriev
 
 
 class PersonnelView(APIView):
-    """Active IT personnel who are free, for the assignment picker. ?job=<id> keeps that job's own people."""
+    """Active IT personnel who are free, for the assignment picker. ?job=<id> keeps that job's own people.
+    ?past=1 lists everyone, also busy or deactivated: who did an old job, for a past job request."""
     permission_classes = [roles_required(Role.ADMIN, Role.FRONT_DESK)]
 
     def get(self, request):
         job = request.query_params.get('job', '')
-        users = (User.objects.filter(role=Role.IT_PERSONNEL, is_active=True)
-                 .exclude(pk__in=busy_personnel(int(job) if job.isdigit() else None)))
+        users = User.objects.filter(role=Role.IT_PERSONNEL)
+        if not request.query_params.get('past'):
+            users = users.filter(is_active=True).exclude(pk__in=busy_personnel(int(job) if job.isdigit() else None))
         return Response([{'id': u.id, 'full_name': u.full_name, 'position': u.position} for u in users])

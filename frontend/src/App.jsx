@@ -39,7 +39,8 @@ export default function App() {
           <Route element={<RequireAuth><Layout /></RequireAuth>}>
             <Route index element={<Dashboard />} />
             <Route path="requests" element={<Requests />} />
-            <Route path="requests/new" element={<RequireAuth roles={['FRONT_DESK']}><RequestForm /></RequireAuth>} />
+            <Route path="requests/new" element={<RequireAuth roles={['FRONT_DESK']}><RequestForm key="new" /></RequireAuth>} />
+            <Route path="requests/past" element={<RequireAuth roles={['FRONT_DESK']}><RequestForm key="past" past /></RequireAuth>} />
             <Route path="requests/:id" element={<RequestDetail />} />
             <Route path="requests/:id/edit" element={<RequireAuth roles={['ADMIN', 'FRONT_DESK']}><RequestForm /></RequireAuth>} />
             <Route path="reports" element={<RequireAuth roles={['ADMIN', 'FRONT_DESK']}><Reports /></RequireAuth>} />

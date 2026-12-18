@@ -95,7 +95,9 @@ FUNNEL = [S.ASSIGNED, S.IN_PROGRESS, S.COMPLETED]
 
 def funnel(start, end):
     """Of the requests encoded in [start, end): how many ever reached each workflow step."""
-    reached = {s.lower(): Count('id', filter=Q(history__to_status=s), distinct=True) for s in FUNNEL}
+    # Reaching a later step counts for the earlier ones: past requests added from paper went straight to COMPLETED.
+    reached = {s.lower(): Count('id', filter=Q(history__to_status__in=FUNNEL[i:]), distinct=True)
+               for i, s in enumerate(FUNNEL)}
     return JobRequest.objects.filter(created_at__date__gte=start, created_at__date__lt=end) \
         .aggregate(encoded=Count('id', distinct=True), **reached)
 
@@ -118,12 +120,14 @@ def last_months(n=6):
 
 def waiting_time():
     """Average wait, of every request ever encoded and per month encoded: from encoding to its first assignment. A request
-    closed without one stops waiting when it was closed; one still waiting counts up to now."""
+    closed without one stops waiting when it was closed; one still waiting counts up to now. Past requests added from
+    paper (COMPLETED but never ASSIGNED here) are left out."""
     ended = Min('history__changed_at', filter=Q(history__to_status__in=[S.ASSIGNED, *CLOSED_OTHER]))
     now = timezone.now()
     # shortcut: averages in Python over every request; fine for an office's volume (thousands).
     waits = [(local_date(created).replace(day=1), (end or now) - created)
-             for created, end in JobRequest.objects.order_by().annotate(ended=ended).values_list('created_at', 'ended')]
+             for created, end in JobRequest.objects.order_by().annotate(ended=ended)
+             .exclude(status=S.COMPLETED, ended=None).values_list('created_at', 'ended')]
     average = lambda xs: sum(xs, timedelta(0)).total_seconds() / 60 / len(xs) if xs else None  # noqa: E731
     months = []
     for m in last_months():
@@ -156,19 +160,21 @@ def my_performance(user):
         if user not in job_personnel(job):
             continue
         t = timings(list(job.history.all()))
-        wait = t['assignment_wait'].total_seconds() / 60
+        # No times for a past request added from paper.
+        wait = None if t['assignment_wait'] is None else t['assignment_wait'].total_seconds() / 60
         done.append({'id': job.id, 'tracking_no': job.tracking_no, 'at': h.changed_at, 'day': local_date(h.changed_at),
                      'services': [c.name for c in job.categories.all()],
-                     'wait': wait, 'work': t['active'].total_seconds() / 60 - wait})
+                     'wait': wait, 'work': None if wait is None else t['active'].total_seconds() / 60 - wait})
 
     def summary(start, end):
         jobs = [j for j in done if start <= j['day'] < end]
         avg = lambda xs: sum(xs) / len(xs) if xs else None  # noqa: E731
         services = Counter(name for j in jobs for name in j['services'])
-        return {'completed': len(jobs), 'avg_wait': avg([j['wait'] for j in jobs]),
-                'avg_work': avg([j['work'] for j in jobs]), 'avg_total': avg([j['wait'] + j['work'] for j in jobs]),
+        timed = [j for j in jobs if j['wait'] is not None]
+        return {'completed': len(jobs), 'avg_wait': avg([j['wait'] for j in timed]),
+                'avg_work': avg([j['work'] for j in timed]), 'avg_total': avg([j['wait'] + j['work'] for j in timed]),
                 'services': [{'label': k, 'total': n} for k, n in sorted(services.items(), key=lambda x: (-x[1], x[0]))],
-                'jobs': [{k: j[k] for k in ('id', 'tracking_no', 'at', 'wait', 'work')} for j in jobs[:10]]}
+                'jobs': [{k: j[k] for k in ('id', 'tracking_no', 'at', 'wait', 'work')} for j in timed[:10]]}
 
     per_month = Counter(j['day'].replace(day=1) for j in done)
     return {'periods': {k: summary(*bounds) for k, bounds in periods.items()},

@@ -23,6 +23,7 @@ export default function RequestDetail() {
   if (error) return <p className="p-8 text-sm text-danger" role="alert">{error}</p>
   if (!job) return <p className="p-8 text-sm text-muted" role="status">Loading…</p>
 
+  const past = job.history[0]?.to_status === 'COMPLETED' // added from an old paper form: its steps were never recorded
   const can = (a) => job.actions.includes(a)
   const done = (data) => {
     setAction(null)
@@ -76,7 +77,7 @@ export default function RequestDetail() {
             <Item label="Time to accomplish">{job.time_to_accomplish}</Item>
             <Item label="Details" wide><span className="whitespace-pre-line">{job.description}</span></Item>
           </Section>
-          {[...job.assignments].reverse().map((a) => <Cycle key={a.id} cycle={a} />)}
+          {[...job.assignments].reverse().map((a) => <Cycle key={a.id} cycle={a} past={past} />)}
         </div>
 
         <aside className="space-y-6">
@@ -86,7 +87,7 @@ export default function RequestDetail() {
               {job.history.map((h) => (
                 <li key={h.id} className="relative">
                   <span className="absolute top-1.5 -left-[1.4rem] size-2.5 rounded-full border-2 border-surface bg-brand" aria-hidden="true" />
-                  <p className="text-sm font-semibold">{h.from_status ? STATUS_LABELS[h.to_status] : 'Job request received'}</p>
+                  <p className="text-sm font-semibold">{past ? 'Completed (past job request, added from its paper form)' : h.from_status ? STATUS_LABELS[h.to_status] : 'Job request received'}</p>
                   <p className="text-xs text-muted">{formatDateTime(h.changed_at)} · {h.changed_by_name}</p>
                   {h.remarks && <p className="mt-1 text-sm whitespace-pre-line">{h.remarks}</p>}
                 </li>
@@ -106,7 +107,7 @@ export default function RequestDetail() {
               </ul>
             </section>
           )}
-          <p className="text-xs text-muted">Received by {job.created_by_name} on {formatDateTime(job.created_at)}</p>
+          <p className="text-xs text-muted">{past ? `Received on ${formatDateTime(job.created_at)}. Added by ${job.created_by_name}.` : `Received by ${job.created_by_name} on ${formatDateTime(job.created_at)}`}</p>
         </aside>
       </div>
 
@@ -115,10 +116,10 @@ export default function RequestDetail() {
   )
 }
 
-function Cycle({ cycle }) {
+function Cycle({ cycle, past }) {
   const r = cycle.result
   return (
-    <Section title={`Assignment cycle ${cycle.cycle_no}`}>
+    <Section title={past ? 'Work done' : `Assignment cycle ${cycle.cycle_no}`}>
       <Item label="Personnel" wide>
         <ul className="flex flex-wrap gap-2">
           {cycle.personnel.map((p) => (
@@ -128,7 +129,7 @@ function Cycle({ cycle }) {
           ))}
         </ul>
       </Item>
-      <Item label="Assigned">{formatDateTime(cycle.assigned_at)} by {cycle.assigned_by_name}</Item>
+      {!past && <Item label="Assigned">{formatDateTime(cycle.assigned_at)} by {cycle.assigned_by_name}</Item>}
       {cycle.released_at && <Item label="Form released">{`${formatDateTime(cycle.released_at)} by ${cycle.released_by_name}`}</Item>}
       {cycle.part_available_at && <Item label="Part available">{formatDate(cycle.part_available_at)}</Item>}
       {r && (

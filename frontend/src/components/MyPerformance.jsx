@@ -35,9 +35,10 @@ export default function MyPerformance({ data }) {
           <div>
             <h3 className="text-sm font-semibold">Time per request</h3>
             <p className="mb-2 text-xs text-muted">
-              {p.completed > p.jobs.length ? `Your latest ${p.jobs.length}, newest first.` : 'Newest first.'} Time paused for a recommendation isn’t counted.
+              {p.jobs.length === 0 ? 'No times to show: past requests added from paper forms have none.'
+                : `${p.completed > p.jobs.length ? `The latest ${p.jobs.length} with recorded times, newest first.` : 'Newest first.'} Time paused for a recommendation isn’t counted.`}
             </p>
-            <RequestTimesChart key={period} jobs={p.jobs} />
+            {p.jobs.length > 0 && <><RequestTimesChart key={period} jobs={p.jobs} />
             <details className="mt-2 overflow-x-auto text-sm">
               <summary className="cursor-pointer text-muted hover:text-ink">Show as table</summary>
               <table className="table mt-2">
@@ -60,7 +61,7 @@ export default function MyPerformance({ data }) {
                   ))}
                 </tbody>
               </table>
-            </details>
+            </details></>}
           </div>
           <div>
             <h3 className="text-sm font-semibold">Completed by service</h3>

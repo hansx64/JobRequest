@@ -3,6 +3,8 @@
 Each action locks the request row, checks the current status and the user's role against RULES, then writes the
 status, a request_status_history row and an activity log entry in one transaction. Views never set `status`.
 """
+from datetime import datetime, time
+
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
@@ -60,14 +62,18 @@ def on_open_cycle(user):
              assignments__result__isnull=True)
 
 
-def next_tracking_no():
+def next_tracking_no(year=None):
     """ICTYY-NNNN (e.g. ICT26-0001) from the year's locked counter; the number restarts every year.
-    Must run inside the caller's transaction."""
-    year = timezone.localdate().year
+    Skips numbers already typed in from old paper forms (add_past_request). Must run inside the caller's transaction."""
+    year = year or timezone.localdate().year
     counter, _ = TrackingCounter.objects.select_for_update().get_or_create(year=year)
-    counter.last_number += 1
+    while True:
+        counter.last_number += 1
+        number = f'ICT{year % 100:02d}-{counter.last_number:04d}'
+        if not JobRequest.objects.filter(tracking_no=number).exists():
+            break
     counter.save(update_fields=['last_number'])
-    return f'ICT{year % 100:02d}-{counter.last_number:04d}'
+    return number
 
 
 def _lock(job, user, action):
@@ -148,6 +154,35 @@ def create_request(request, data):
     RequestStatusHistory.objects.create(job_request=job, to_status=S.FOR_ASSIGNMENT,
                                         changed_by=request.user, changed_at=job.created_at)
     log_activity(request, 'REQUEST_CREATED', target=job, details={'tracking_no': job.tracking_no})
+    return job
+
+
+@transaction.atomic
+def add_past_request(request, data, past):
+    """A job finished on paper before it was in the system: saved as COMPLETED under its original dates.
+    Its history is one row, straight to COMPLETED: the real steps and times are unknown, so the reports leave it out
+    of the average times (they need an ASSIGNED row). Who added it, and when, is in the activity log."""
+    data, past = dict(data), dict(past)
+    categories, personnel = data.pop('categories'), past.pop('personnel')
+    received, number = past.pop('date_received'), past.pop('tracking_no')
+    # Lock the counters even for a typed number, so it can't also be given to a new request at the same moment.
+    list(TrackingCounter.objects.select_for_update())
+    if number and JobRequest.objects.filter(tracking_no=number).exists():
+        raise ValidationError({'tracking_no': f'{number} is already in the system.'})
+    midnight = lambda day: timezone.make_aware(datetime.combine(day, time.min))  # noqa: E731  00:00 = time not known
+    began, ended = midnight(received), midnight(past['date_returned'])
+    job = JobRequest.objects.create(**data, tracking_no=number or next_tracking_no(received.year),
+                                    created_by=request.user, status=S.COMPLETED, closed_at=ended)
+    JobRequest.objects.filter(pk=job.pk).update(created_at=began)  # auto_now_add ignores a value given to create()
+    job.categories.set(categories)
+    cycle = RequestAssignment.objects.create(job_request=job, cycle_no=1, assigned_by=request.user, assigned_at=began)
+    AssignmentPersonnel.objects.bulk_create(
+        AssignmentPersonnel(assignment=cycle, personnel=p, added_by=request.user) for p in personnel)
+    JobResult.objects.create(assignment=cycle, outcome=Outcome.COMPLETED, encoded_by=request.user, **past)
+    RequestStatusHistory.objects.create(job_request=job, to_status=S.COMPLETED, changed_by=request.user, changed_at=ended)
+    log_activity(request, 'PAST_REQUEST_ADDED', target=job,
+                 details={'tracking_no': job.tracking_no, 'date_received': received.isoformat(),
+                          'personnel': [p.full_name for p in personnel]})
     return job
 
 

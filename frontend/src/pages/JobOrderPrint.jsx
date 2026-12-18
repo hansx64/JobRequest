@@ -1,13 +1,13 @@
 import { ArrowLeft, Printer } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
-import api, { GENDER_LABELS, STATUS_LABELS, formatHours } from '../api'
+import api, { GENDER_LABELS, STATUS_LABELS, formatDateTime, formatHours } from '../api'
 
 // The office's IT Solutions Form (MPSU-IT-Solutions-Form.docx), pre-filled. Sizes copy the file: long bond
 // (8.5 x 13 in) landscape, the form on the left half, Bookman Old Style 9.5 pt.
 
 // Short date and time so it fits the form's blanks, e.g. 12/09/2026, 9:54 AM.
-const stamp = (iso) => (iso ? new Date(iso).toLocaleString('en-PH', { dateStyle: 'short', timeStyle: 'short' }) : '')
+const stamp = (iso) => (iso ? formatDateTime(iso, 'short') : '')
 
 const SERVICES = [
   ['Video Conferencing', 'Update/Revision of Existing System'],
